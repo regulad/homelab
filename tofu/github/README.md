@@ -51,9 +51,11 @@ Every value is derived; none is typed into GitHub.
 
 - **SOPS:** issued tokens and keys live in `secrets.sops.yaml`, under keys that say what each
   is for, apart from the personal access tokens, which are
-  [`tofu/github-user`](../github-user/README.md)'s, and the Sentry organization tokens, which
+  [`tofu/github-user`](../github-user/README.md)'s, the Sentry organization tokens, which
   are [`tofu/sentry`](../sentry/README.md)'s `org-tokens.sops.yaml`, by their names in Sentry, and which
-  `prepare.sh` reads as `sentry_auth_tokens`. A token several repositories use is one key. Issued values carry no provenance
+  `prepare.sh` reads as `sentry_auth_tokens`, and the Figma personal access tokens, which are
+  [`tofu/figma`](../figma/README.md)'s `secrets.sops.yaml`, by their names in Figma, and which
+  `prepare.sh` reads as `figma_pats`. A token several repositories use is one key. Issued values carry no provenance
   comment; generated ones do. Fill or change one with `sops edit`, then apply.
 - **Ansible's Nexus data:** the Nexus CI logins, `svc-redroid` for redroid-script and
   `nx-aaoracled` for aaoracled's `nexus-ios` environment, take their names from

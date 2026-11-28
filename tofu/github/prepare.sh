@@ -3,8 +3,9 @@
 # workspace's GitHub App private key and the state backend's credentials, and
 # decrypt the OpenTofu inputs, with regulad's and regubot's personal access
 # tokens from tofu/github-user's personal.sops.yaml and bot.sops.yaml, the
-# Sentry organization tokens from tofu/sentry's org-tokens.sops.yaml, and the
-# Nexus CI users' passwords from
+# Sentry organization tokens from tofu/sentry's org-tokens.sops.yaml, the Figma
+# personal access tokens from tofu/figma's secrets.sops.yaml, and the Nexus CI
+# users' passwords from
 # ansible-generated/inventory/group_vars/nexus_servers.sops.yml, their only
 # copies, and tofu/tailscale's state passphrase, into the gitignored
 # secrets.auto.tfvars.json file.
@@ -33,7 +34,7 @@ _homelab_sops() {
 _homelab_github_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext pats bot_pats sentry nexus tailscale azure provider backend name value user key workspace
+    local root dir destination plaintext pats bot_pats sentry figma nexus tailscale azure provider backend name value user key workspace
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/github"
     destination="$dir/secrets.auto.tfvars.json"
@@ -79,11 +80,16 @@ _homelab_github_prepare() {
     # tofu/sentry's org-tokens.sops.yaml.
     sentry=$(_homelab_sops decrypt --extract '["org_tokens"]' --output-type json \
         "$root/tofu/sentry/org-tokens.sops.yaml") || return 1
+    # The Figma personal access tokens, by their names in Figma, from their
+    # only copy, tofu/figma's secrets.sops.yaml.
+    figma=$(_homelab_sops decrypt --extract '["figma_pats"]' --output-type json \
+        "$root/tofu/figma/secrets.sops.yaml") || return 1
     plaintext=$({
         printf '%s\n' "$plaintext"
         printf '%s' "$pats" | jq '{github_pats: {pat, fine_grained}}'
         printf '%s' "$bot_pats" | jq '{bot_github_pats: {pat, fine_grained}}'
         printf '%s' "$sentry" | jq '{sentry_auth_tokens: .}'
+        printf '%s' "$figma" | jq '{figma_pats: .}'
     } | jq -s add) || return 1
     # An empty value is a slot scaffolded for a secret not yet issued
     # (AGENTS.md, Secrets to add by hand): it is left out of the input, so a

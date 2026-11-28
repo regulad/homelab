@@ -58,6 +58,15 @@ variable "sentry_auth_tokens" {
   nullable  = false
 }
 
+# Figma personal access tokens, issued by Figma, each under its name there,
+# terraform-<user>--figma, which prepare.sh reads from
+# tofu/figma/secrets.sops.yaml, their only copy.
+variable "figma_pats" {
+  type      = map(string)
+  sensitive = true
+  nullable  = false
+}
+
 # The other values the repositories' workflows use, issued by their services
 # or made by hand, by repository.
 variable "doppelganger" {
