@@ -1,7 +1,8 @@
 # redirect: the Worker that sends every request to the hosts it serves, for
 # good, to the homepage at regulad.net: each parked zone's apex and www host,
-# www.regulad.net, and regulad.xyz's apex and www host, the site's earlier
-# address. The well-known Worker answers regulad.xyz's /.well-known/ instead.
+# www.regulad.net, regulad.xyz's apex and www host, the site's earlier
+# address, and t.regulad.xyz. The well-known Worker answers regulad.xyz's
+# /.well-known/ instead.
 
 locals {
   # The zones that serve no site of their own, by name.
@@ -12,7 +13,7 @@ locals {
 
   # The hosts the Worker serves, by host name, with their zone's id: each
   # parked zone's apex and www host, the www host of regulad.net, whose apex
-  # serves the site, and regulad.xyz's apex and www host.
+  # serves the site, regulad.xyz's apex and www host, and t.regulad.xyz.
   redirect_hosts = merge(concat(
     [
       for zone, id in local.parked_zones : {
@@ -24,6 +25,7 @@ locals {
       ("www.${cloudflare_zone.regulad_net.name}") = cloudflare_zone.regulad_net.id
       (cloudflare_zone.regulad_xyz.name)          = cloudflare_zone.regulad_xyz.id
       ("www.${cloudflare_zone.regulad_xyz.name}") = cloudflare_zone.regulad_xyz.id
+      ("t.${cloudflare_zone.regulad_xyz.name}")   = cloudflare_zone.regulad_xyz.id
     }],
   )...)
 }
