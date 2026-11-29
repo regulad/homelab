@@ -46,6 +46,13 @@ a single `FROM` that pins a release by its digest, and Vercel's Container runtim
 it. regulad/regulad's README embeds its cards from the project's production domain,
 `github-readme-stats-five-mocha-74.vercel.app`.
 
+A new release is pinned by the shared `maintenance.yml`'s `github-stats-extended` play, run from
+either stage on the controller alone, and then committed and applied:
+
+```bash
+cd ansible-hardware && ansible-playbook playbooks/maintenance.yml --tags github-stats-extended --skip-tags always
+```
+
 A deployment is immutable, so a new release, a change to that `FROM` line, plans as a replacement
 of the deployment, and so does a change to `PAT_1` or `WHITELIST`, which reaches only deployments
 built after it. Vercel keeps each deployment replaced. The provider waits for the new one's build,

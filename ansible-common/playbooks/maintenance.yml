@@ -128,3 +128,60 @@
       ansible.builtin.include_role:
         name: luks
         tasks_from: bind
+
+# Pin the image tofu/vercel's github-readme-stats deploys, GitHub Stats
+# Extended's, to its newest release by its digest, in the FROM line of
+# tofu/vercel/files/github-readme-stats/Dockerfile, on the controller alone:
+# --tags github-stats-extended --skip-tags always, which leaves out the AIDE
+# hold and refresh around it, as it changes no host; --limit cannot name the
+# implicit localhost. Then commit the change and deploy it with
+# bin/do_task vercel:apply.
+- name: GitHub Stats Extended's image pinned to its newest release
+  hosts: localhost
+  gather_facts: false
+  tags: [github-stats-extended]
+  vars:
+    github_stats_extended_dockerfile: "{{ playbook_dir }}/../../tofu/vercel/files/github-readme-stats/Dockerfile"
+    # The image's repository on ghcr.io, as the FROM line names it.
+    github_stats_extended_repository: >-
+      {{ lookup('ansible.builtin.file', github_stats_extended_dockerfile)
+         | regex_search('(?<=^FROM ghcr[.]io/)[^:@ ]+', multiline=True) }}
+    # Releases are tagged X.Y.Z; upstream moves its X.Y and X tags along with them.
+    github_stats_extended_release: >-
+      {{ github_stats_extended_tags.json.tags
+         | select('match', '^[0-9]+[.][0-9]+[.][0-9]+$')
+         | community.general.version_sort | last }}
+  tasks:
+    # The lookups read only, so they run in check mode too, and --check --diff
+    # shows the new FROM line.
+    - name: Get the anonymous token GHCR gives for pulling a public image
+      ansible.builtin.uri:
+        url: https://ghcr.io/token?scope=repository:{{ github_stats_extended_repository }}:pull
+      check_mode: false
+      register: github_stats_extended_token
+
+    - name: List the image's tags
+      ansible.builtin.uri:
+        url: https://ghcr.io/v2/{{ github_stats_extended_repository }}/tags/list
+        headers:
+          Authorization: Bearer {{ github_stats_extended_token.json.token }}
+      check_mode: false
+      register: github_stats_extended_tags
+
+    - name: Resolve the newest release's index of its platforms' images
+      ansible.builtin.uri:
+        url: https://ghcr.io/v2/{{ github_stats_extended_repository }}/manifests/{{ github_stats_extended_release }}
+        method: HEAD
+        headers:
+          Authorization: Bearer {{ github_stats_extended_token.json.token }}
+          Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json
+      check_mode: false
+      register: github_stats_extended_index
+
+    - name: Pin the FROM line to it
+      ansible.builtin.lineinfile:
+        path: "{{ github_stats_extended_dockerfile }}"
+        regexp: "^FROM "
+        line: >-
+          FROM ghcr.io/{{ github_stats_extended_repository }}:{{ github_stats_extended_release
+          }}@{{ github_stats_extended_index.docker_content_digest }}
