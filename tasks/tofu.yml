@@ -62,6 +62,7 @@ tasks:
       - tofu/{{.ROOT}}/.terraform.lock.hcl
       - tofu/{{.ROOT}}/prepare.sh
       - tofu/{{.ROOT}}/snippets/**/*
+      - tofu/{{.ROOT}}/files/**/*
       - tofu/shared/*.tf
       - tofu/modules/**/*
       - .task/upstream/{{.STEP}}
