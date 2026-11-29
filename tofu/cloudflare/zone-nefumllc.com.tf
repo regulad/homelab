@@ -155,3 +155,35 @@ resource "cloudflare_dns_record" "nefumllc_com_submission_tcp_srv" {
     target   = cloudflare_dns_record.regulad_xyz_mail_a.name
   }
 }
+
+# Every name under the zone that has no records of its own: a wildcard answers
+# only such names. The AAAA is proxied for the redirect Worker's route, which
+# sends them to regulad.net. They send and receive no mail, as M3AAWG's
+# practice for parked domains has it: RFC 7505's null MX, which turns mail for
+# them away at once rather than leaving senders to retry against the AAAA, and
+# an SPF policy that authorizes no host.
+resource "cloudflare_dns_record" "nefumllc_com_wildcard_aaaa" {
+  name    = "*.${cloudflare_zone.nefumllc_com.name}"
+  zone_id = cloudflare_zone.nefumllc_com.id
+  type    = "AAAA"
+  content = "100::" # RFC 6666's discard prefix: no origin serves the name
+  ttl     = 1       # Automatic
+  proxied = true
+}
+
+resource "cloudflare_dns_record" "nefumllc_com_wildcard_mx" {
+  name     = "*.${cloudflare_zone.nefumllc_com.name}"
+  zone_id  = cloudflare_zone.nefumllc_com.id
+  type     = "MX"
+  content  = "." # Null MX: accepts no mail
+  priority = 0
+  ttl      = 1 # Automatic
+}
+
+resource "cloudflare_dns_record" "nefumllc_com_wildcard_txt" {
+  name    = "*.${cloudflare_zone.nefumllc_com.name}"
+  zone_id = cloudflare_zone.nefumllc_com.id
+  type    = "TXT"
+  content = "\"v=spf1 -all\""
+  ttl     = 1 # Automatic
+}

@@ -11,7 +11,7 @@ settings in which `regulad.xyz` differs from a new zone, the `git` tunnel and it
 | `tunnel-git.tf` | The `git` tunnel, which cloudflared on `git.regulad.internal` runs, and its routes |
 | `worker-mta--sts.tf` | The `mta-sts` Worker, which serves the MTA-STS policy at `mta-sts.` in each zone mail receives for |
 | `worker-autoconfig.tf` | The `autoconfig` Worker, which serves Mozilla's autoconfig file, mail's IMAP and SMTP settings, at `autoconfig.` in each zone mail receives for |
-| `worker-redirect.tf` | The `redirect` Worker, which sends the apex and `www` host of each parked zone, `www.regulad.net`, `regulad.xyz` and its `www` host, and `t.regulad.xyz` to `regulad.net`, with `utm_source=redirect`, `utm_medium=referral` and the host as `utm_campaign` wherever the incoming link sets none of its own |
+| `worker-redirect.tf` | The `redirect` Worker, which sends the apex and `www` host of each parked zone, `www.regulad.net`, `regulad.xyz` and its `www` host, `t.regulad.xyz`, and every name in each zone that has no records of its own (through the zone's proxied wildcard AAAA) to `regulad.net`, with `utm_source=redirect`, `utm_medium=referral` and the host as `utm_campaign` wherever the incoming link sets none of its own |
 | `worker-well--known.tf` | The `well-known` Worker, which answers every path under `regulad.xyz`'s `/.well-known/`: Matrix's discovery files for the server name `regulad.xyz`, and a 400 for any other path |
 | `tokens.tf` | The account's API tokens, other than this root's own |
 | `oracle.tf` | `tofu/oracle`'s outputs, read from its state |
@@ -36,6 +36,15 @@ DKIM record read their values from `tofu/oracle`'s outputs, so no GUA is written
 `regulad.net`'s apex A records read Vercel's recommendation from `tofu/vercel`'s. After an apply
 to either root changes one, apply this root for its records to follow; the pipeline plans it
 after both.
+
+No HTTP traffic reaches a host of ours through Cloudflare's proxy: every record that points
+at a host's web server is DNS-only, and so is every new one. The proxy carries HTTP only for
+what Cloudflare itself serves: the Workers, on their custom domains and on each zone's
+wildcard AAAA, which is proxied only so that the `redirect` Worker's route takes the zone's
+names that have no records of their own. The `git` tunnel's `git-ssh.regulad.xyz` is proxied
+too, but carries SSH, to Forgejo. The wildcard routes rely on this. A route matches every
+proxied host in its zone, so only the other Workers' custom domains and the tunnel's host
+need routes of their own (`redirect_route_exceptions` in `worker-redirect.tf`).
 
 `regulad.xyz` declares only the settings in which it differs from a new zone, as
 `regulad.net` showed on 2026-11-04; the other four zones use the new-zone settings, and none

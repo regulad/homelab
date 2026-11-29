@@ -177,3 +177,14 @@ resource "cloudflare_dns_record" "doppelgangerhq_com_wildcard_txt" {
   content = "\"v=spf1 -all\""
   ttl     = 1 # Automatic
 }
+
+# Proxied, so clients get Cloudflare's addresses, and the redirect Worker's
+# route sends every such name to regulad.net.
+resource "cloudflare_dns_record" "doppelgangerhq_com_wildcard_aaaa" {
+  name    = "*.${cloudflare_zone.doppelgangerhq_com.name}"
+  zone_id = cloudflare_zone.doppelgangerhq_com.id
+  type    = "AAAA"
+  content = "100::" # RFC 6666's discard prefix: no origin serves the name
+  ttl     = 1       # Automatic
+  proxied = true
+}
