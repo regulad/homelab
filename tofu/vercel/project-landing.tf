@@ -92,3 +92,16 @@ resource "vercel_project_environment_variable" "landing_next_public_sentry_dsn" 
   target     = ["production", "preview"]
   value      = data.terraform_remote_state.sentry.outputs.dsn.landing
 }
+
+# landing's OpenGraph image routes load jsdom 31, which require()s ES modules
+# (@exodus/bytes). Vercel's function runtime refuses that by default, and
+# answers every image request with a 500 (ERR_REQUIRE_ESM). Vercel's docs give
+# this variable as the switch ("Advanced Node.js Usage", "Experimental Node.js
+# require() of ES Module").
+resource "vercel_project_environment_variable" "landing_node_options" {
+  key        = "NODE_OPTIONS"
+  project_id = vercel_project.landing.id
+  sensitive  = false
+  target     = ["production", "preview"]
+  value      = "--experimental-require-module"
+}

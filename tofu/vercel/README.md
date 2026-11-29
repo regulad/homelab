@@ -8,7 +8,7 @@ project, its custom domains and its environment variables.
 |---|---|---|---|
 | `battleship-visualizer` | `regulad/battleship-visualizer` | | |
 | `github-readme-stats` | None: [GitHub Stats Extended](#github-readme-stats)'s image | | `PAT_1`, `WHITELIST` |
-| `landing` | `regulad/landing` | `regulad.net` | `NEXT_PUBLIC_GA_TAG`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` |
+| `landing` | `regulad/landing` | `regulad.net` | `NEXT_PUBLIC_GA_TAG`, `NEXT_PUBLIC_SENTRY_DSN`, `NODE_OPTIONS`, `SENTRY_AUTH_TOKEN` |
 | `ml4webedit` | `regulad/ml4webedit` | | `SENTRY_AUTH_TOKEN`, `VITE_SENTRY_DSN` |
 | `picture-triangulator` | `regulad/picture-triangulator` | | |
 
