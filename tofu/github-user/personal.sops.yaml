@@ -7,7 +7,7 @@
 pat:
     #ENC[AES256_GCM,data:yMJnHaw4s2YGdDIb5gg6vCuK6553,iv:0g8KTA3jgwMXophLdjFP2VoI3Vj50QuAJIIZRx5LoIo=,tag:Zw0vpSpfzvKo6Ho0GP6XAA==,type:comment]
     #ENC[AES256_GCM,data:5zQ4il55YPzy2Q816twPkkecKLw2RnXOtS4TmoQ=,iv:Zke1XedofyfTZQXrFeStfgtEhMz291qrnb2mXMDxo6I=,tag:pYzwXThzkOUzlDzXHpMRTA==,type:comment]
-    terraform-github--readme--stats: ENC[AES256_GCM,data:q9xCQbWel4gP6BJ+mhhwtkkDuMnXlWB0yNNLRzvr05o1J4XOkx4IzA==,iv:dsWpPzkw5JjJKdkzGqD4Asgo4+4MtuHxgm2sen2zXt4=,tag:9reqN531+lqiWrcTDfMgmw==,type:str]
+    terraform-github--readme--stats: ENC[AES256_GCM,data:lKCrKqjfoAN3OYSLpLgDLb23dkEqL3AOf2fVzf5BfJod5VTipbrgKw==,iv:b2tkWsT+xN0nSrH5raZfInUDk+htjmEW1sqt/+cCjI4=,tag:9gy9teLLMmmEr8cM9yA6Qg==,type:str]
     #ENC[AES256_GCM,data:yMJnHaw4s2YGdDIb5gg6vCuK6553,iv:0g8KTA3jgwMXophLdjFP2VoI3Vj50QuAJIIZRx5LoIo=,tag:Zw0vpSpfzvKo6Ho0GP6XAA==,type:comment]
     #ENC[AES256_GCM,data:Seb/4c2VSnTz4zCX7/RdCtCrqp4q4Np8vqsv,iv:JTKJObIy8YC6IpTFITOByJcs2FPMWgx6a/wXwA9gABg=,tag:/HZZu3MaFNXpob73p9y3CA==,type:comment]
     terraform-nexus--ghcr: ENC[AES256_GCM,data:YyoJmUgW9ernw7v/6KaR2+VQApybLGu4fNjM7ZUa0sAdkxk93jFnrw==,iv:2emDEqSOZ6epqbaCernMgsdyzpzdpMP6XJakkniF1/M=,tag:w22I/Ysi8SleZ3r82pqtAw==,type:str]
@@ -101,7 +101,7 @@ sops:
             +aY5w2Pu43cmK55fV9aZYmi2a8QuIWiAsnBxt08LDWpeOt5+LgIoMA==
             -----END AGE ENCRYPTED FILE-----
           recipient: age14e7wj4lltcvva2jy9vzzul8y7yuj5xk9vtqfxt9erzz58xqwmpjqurdhep
-    lastmodified: "2026-11-25T18:37:37Z"
-    mac: ENC[AES256_GCM,data:R+smZfl9NqmOGhPPZm7hfSmLcnixR6t43n1I2FkADOHNZ/sL1BQBpOINp2dCCMF8Zg57JVwJQyd+1EDwPMFxRGzNc5jx9nT3ZbQ4oiqOI+k0s2MmcHEYM8POOz4xMGi3ovIWnNZMm+malcHQpi8/VfZEx4TQ5Wzo8rxa2AATKrA=,iv:cgvrmcpknhxonLKIcJ+jj5qzLNDfTBxW1m5bX8qSi7U=,tag:SCfhJMYVnKaucOREbFi64A==,type:str]
+    lastmodified: "2026-11-29T15:15:57Z"
+    mac: ENC[AES256_GCM,data:Tb4eaqqqcLtBCLMyvMLN7R7uO25fQYqzU9pYPxippjupqxFmp7GENxhikgPHtMxc/rptBtA5JP3pywjlFHjmsox5l4Muhpu4wk1TLC9G5LXoyWJdr6PZ7j/TV+K/ULUrPlWJyFK8x6a1uUDOraWbiJbpUblxCKxrSfG4EwDhwMQ=,iv:72iSSYMUEMXUWuCoS2eH9Fcvy3f1WiQUke2Z7u9JbuU=,tag:OiWe/rwQFjvjml/nFd0wRw==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.13.3
