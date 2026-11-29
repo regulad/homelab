@@ -99,6 +99,8 @@ homelab/
 ├── AIDE.md                      # how a role's writes on a host reach AIDE's baseline
 ├── bin/do_task                  # the pipeline's entry point: go-task at go.mod's version, its state shared by every checkout
 ├── go.mod, go.sum               # pins go-task, which bin/do_task runs as `go tool task`
+├── Cargo.toml, Cargo.lock       # pins ssh-agent-mux, which ansible-common/bin/with-machine-keys builds on first use into the gitignored target/; Cargo reads both at the package's root
+├── src/                         # main.rs: ssh-agent-mux's agent from its library, as Cargo has no tool dependencies
 ├── Taskfile.yml                 # the pipeline, for go-task: its steps, their order, and the whole-pipeline tasks (§ Tasks)
 ├── .alock.json                  # alock's OpenTofu roots, each with the inventory of the hosts it creates
 ├── .claude/                     # settings.json (pins the alock plugin; denies bare tofu applies and site.yml runs), worktrees/ (gitignored)
@@ -116,6 +118,7 @@ homelab/
 │   │   └── *.tf                 # flat: OpenTofu loads no subdirectories into a module, so files group by name prefix
 │   └── modules/                 # reusable child modules, e.g. lxc-guest/, vm-guest/
 ├── ansible-common/
+│   ├── bin/                     # with-machine-keys: runs a command with each host's machine_ssh_private_key in a throwaway agent, behind ssh-agent-mux
 │   ├── exports/                 # ssh_config.j2, known_hosts.j2: the exported groups' SSH client configuration and host keys, for regulad/dotfiles (tasks/exports.sh)
 │   ├── group_vars/              # all.sops.yml: secrets both stages share, linked from each stage's inventory/group_vars/
 │   ├── playbooks/               # site.yml, maintenance.yml: plays both stages share, imported first by each stage's own, each beginning with aide-hold.yml, which holds AIDE's daily check for the run; aide-refresh.yml: AIDE's refresh and the hold's release, imported last; roles -> ../roles

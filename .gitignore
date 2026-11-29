@@ -57,6 +57,9 @@ ansible-*/collections
 # --- go-task: signals, upstream digests and pending plans (AGENTS.md § Tasks) ---
 .task/
 
+# --- Cargo: the root package's build, which ansible-common/bin/with-machine-keys makes on first use ---
+/target/
+
 # --- Python / tooling -------------------------------------------------------
 .venv/
 venv/

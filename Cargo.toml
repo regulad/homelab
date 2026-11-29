@@ -1,0 +1,21 @@
+# The repository's Rust tools, pinned with every crate they build from in
+# Cargo.lock, as go.mod pins go-task. Cargo has no tool dependencies
+# (rust-lang/cargo#2267), so each tool is a binary of this package, built from
+# its crate's library. So far ssh-agent-mux, for
+# ansible-common/bin/with-machine-keys: the crate's own binary is a service
+# manager around its library, so this builds only the library's agent, with a
+# main that takes the paths on its command line.
+[package]
+name = "homelab-ssh-agent-mux"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+
+[[bin]]
+name = "ssh-agent-mux"
+path = "src/main.rs"
+
+[dependencies]
+ssh-agent-mux = "=0.2.0"
+tokio = { version = "1", features = ["macros", "rt"] }
