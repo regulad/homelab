@@ -75,6 +75,10 @@ data "vercel_project_directory" "github_readme_stats" {
 
 # A deployment is immutable: a change to its file replaces it, as does one to an environment
 # variable, which reaches only deployments built after it. Vercel keeps each one replaced.
+#
+# Its top languages card counts only a user's first 100 repositories, which GitHub returns
+# oldest first, so regulad's newest are left out:
+# https://github.com/anuraghazra/github-readme-stats/issues/1852
 resource "vercel_deployment" "github_readme_stats" {
   project_id  = vercel_project.github_readme_stats.id
   files       = data.vercel_project_directory.github_readme_stats.files
