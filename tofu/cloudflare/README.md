@@ -11,7 +11,7 @@ settings in which `regulad.xyz` differs from a new zone, the `git` tunnel and it
 | `tunnel-git.tf` | The `git` tunnel, which cloudflared on `git.regulad.internal` runs, and its routes |
 | `worker-mta--sts.tf` | The `mta-sts` Worker, which serves the MTA-STS policy at `mta-sts.` in each zone mail receives for |
 | `worker-autoconfig.tf` | The `autoconfig` Worker, which serves Mozilla's autoconfig file, mail's IMAP and SMTP settings, at `autoconfig.` in each zone mail receives for |
-| `worker-redirect.tf` | The `redirect` Worker, which sends the apex and `www` host of each parked zone, `www.regulad.net`, `regulad.xyz` and its `www` host, and `t.regulad.xyz` to `regulad.net` |
+| `worker-redirect.tf` | The `redirect` Worker, which sends the apex and `www` host of each parked zone, `www.regulad.net`, `regulad.xyz` and its `www` host, and `t.regulad.xyz` to `regulad.net`, with `utm_source=redirect`, `utm_medium=referral` and the host as `utm_campaign` wherever the incoming link sets none of its own |
 | `worker-well--known.tf` | The `well-known` Worker, which answers every path under `regulad.xyz`'s `/.well-known/`: Matrix's discovery files for the server name `regulad.xyz`, and a 400 for any other path |
 | `tokens.tf` | The account's API tokens, other than this root's own |
 | `oracle.tf` | `tofu/oracle`'s outputs, read from its state |

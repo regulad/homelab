@@ -1,8 +1,9 @@
 # redirect: the Worker that sends every request to the hosts it serves, for
 # good, to the homepage at regulad.net: each parked zone's apex and www host,
 # www.regulad.net, regulad.xyz's apex and www host, the site's earlier
-# address, and t.regulad.xyz. The well-known Worker answers regulad.xyz's
-# /.well-known/ instead.
+# address, and t.regulad.xyz, tagged for Google Analytics with the host it
+# came through. The well-known Worker answers regulad.xyz's /.well-known/
+# instead.
 
 locals {
   # The zones that serve no site of their own, by name.
@@ -36,12 +37,30 @@ resource "cloudflare_workers_script" "redirect" {
   main_module        = "redirect.js"
   compatibility_date = "2026-11-24"
   content            = <<-EOT
-    // Every request, whatever its path, goes to the homepage for good.
+    // Every request, whatever its path, goes to the homepage for good. The
+    // browser keeps the linking page as the Referer across a redirect, so the
+    // host it came through travels as UTM parameters, which the site's Google
+    // Analytics tag reads: each utm_* parameter the incoming link carries is
+    // kept, and these fill in the names it lacks.
     const target = ${jsonencode("https://${cloudflare_zone.regulad_net.name}/")};
 
     export default {
-      async fetch() {
-        return Response.redirect(target, 301);
+      async fetch(request) {
+        const incoming = new URL(request.url);
+        const params = new URLSearchParams(
+          [...incoming.searchParams].filter(([name]) => name.startsWith("utm_")),
+        );
+        const tags = {
+          utm_source: "redirect",
+          utm_medium: "referral",
+          utm_campaign: incoming.hostname,
+        };
+        for (const [name, value] of Object.entries(tags)) {
+          if (!params.has(name)) params.set(name, value);
+        }
+        const destination = new URL(target);
+        destination.search = params.toString();
+        return Response.redirect(destination.href, 301);
       },
     };
   EOT
