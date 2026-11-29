@@ -7,14 +7,15 @@ project, its custom domains and its environment variables.
 | Project | Repository | Custom domains | Environment |
 |---|---|---|---|
 | `battleship-visualizer` | `regulad/battleship-visualizer` | | |
-| `github-readme-stats` | `regulad/github-readme-stats` | | `PAT_1` |
+| `github-readme-stats` | None: [GitHub Stats Extended](#github-readme-stats)'s image | | `PAT_1`, `WHITELIST` |
 | `landing` | `regulad/landing` | `regulad.net` | `NEXT_PUBLIC_GA_TAG`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` |
 | `ml4webedit` | `regulad/ml4webedit` | | `SENTRY_AUTH_TOKEN`, `VITE_SENTRY_DSN` |
 | `picture-triangulator` | `regulad/picture-triangulator` | | |
 
 | Location | Configuration |
 |---|---|
-| `project-<name>.tf` | One file per project: the project, then its custom domains and its environment variables |
+| `project-<name>.tf` | One file per project: the project, then its custom domains, its environment variables, and the deployment of a project with no repository |
+| `files/<project>/` | The files such a deployment uploads, byte for byte |
 | `providers.tf`, `versions.tf` | Provider auth, the default team and the pinned version |
 | `state.tf` | Enforced state encryption |
 | `variables.tf` | The state passphrase, the GitHub personal access tokens, the Sentry organization tokens, and `tofu/ga4`'s and `tofu/sentry`'s state passphrases |
@@ -35,6 +36,20 @@ Every project is adopted as Vercel shows it; the first pass describes and later 
 prescribe. Each project's `<name>.vercel.app` domain, which Vercel assigns itself, is not
 declared. The custom domains' DNS records, such as `_vercel` verification records, are
 `tofu/cloudflare`'s.
+
+### github-readme-stats
+
+The project runs [GitHub Stats Extended](https://github.com/stats-organization/github-stats-extended),
+the maintained successor of anuraghazra/github-readme-stats, from the image upstream publishes,
+with no repository of its own. `vercel_deployment` uploads `files/github-readme-stats/Dockerfile`,
+a single `FROM` that pins a release by its digest, and Vercel's Container runtime builds and runs
+it. regulad/regulad's README embeds its cards from the project's production domain,
+`github-readme-stats-five-mocha-74.vercel.app`.
+
+A deployment is immutable, so a new release, a change to that `FROM` line, plans as a replacement
+of the deployment, and so does a change to `PAT_1` or `WHITELIST`, which reaches only deployments
+built after it. Vercel keeps each deployment replaced. The provider waits for the new one's build,
+and a build that fails fails the apply and leaves production on the one before.
 
 ## Environment variables
 
