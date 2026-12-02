@@ -39,6 +39,11 @@ nexus_secrets_file:
 # - svc-pam-rssh-ci, with which Jenkins's pam_rssh pipeline uploads, may read,
 #   browse, add and edit in pam_rssh's hosted repositories (below), and
 #   nothing else.
+# - nx-dotfiles, with which regulad/dotfiles' machines deploy their Maven
+#   artifacts and fetch through Nexus, may read, browse, add and edit in the
+#   maven-releases and maven-snapshots hosted repositories, and read and browse
+#   the maven-central, maven-sonatype and crates-io proxies, and nothing else.
+#   dotfiles keeps its own copy of the password, which homelab hands it.
 # tofu/github reads the GitHub CI users' names here, and their passwords from
 # nexus_servers.sops.yml, to set them as those repositories' secrets.
 nexus_security_roles:
@@ -85,6 +90,25 @@ nexus_security_roles:
       {%- endfor -%}
       {{ out }}
     roles: []
+  - id: nx-dotfiles
+    name: nx-dotfiles
+    description: Deploys regulad/dotfiles' Maven artifacts and reads the proxies it builds with
+    privileges:
+      - nx-repository-view-maven2-maven-releases-add
+      - nx-repository-view-maven2-maven-releases-browse
+      - nx-repository-view-maven2-maven-releases-edit
+      - nx-repository-view-maven2-maven-releases-read
+      - nx-repository-view-maven2-maven-snapshots-add
+      - nx-repository-view-maven2-maven-snapshots-browse
+      - nx-repository-view-maven2-maven-snapshots-edit
+      - nx-repository-view-maven2-maven-snapshots-read
+      - nx-repository-view-maven2-maven-central-browse
+      - nx-repository-view-maven2-maven-central-read
+      - nx-repository-view-maven2-maven-sonatype-browse
+      - nx-repository-view-maven2-maven-sonatype-read
+      - nx-repository-view-cargo-crates-io-browse
+      - nx-repository-view-cargo-crates-io-read
+    roles: []
 nexus_security_users:
   - userId: svc-doppelganger
     firstName: Doppelganger
@@ -128,6 +152,13 @@ nexus_security_users:
     password: "{{ nexus_svc_pam_rssh_ci_password }}"
     status: active
     roles: [svc-pam-rssh-ci]
+  - userId: nx-dotfiles
+    firstName: Dotfiles
+    lastName: Machines
+    emailAddress: nx-dotfiles@regulad.xyz
+    password: "{{ nexus_nx_dotfiles_password }}"
+    status: active
+    roles: [nx-dotfiles]
 
 # Rut Auth: Nexus takes the user that the X-Homelab-Peer header names as
 # authenticated. Caddy on ingress sets it to svc-homelab on Docker API requests
