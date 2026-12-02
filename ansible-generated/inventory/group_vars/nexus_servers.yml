@@ -44,6 +44,10 @@ nexus_secrets_file:
 #   maven-releases and maven-snapshots hosted repositories, and read and browse
 #   the maven-central, maven-sonatype and crates-io proxies, and nothing else.
 #   dotfiles keeps its own copy of the password, which homelab hands it.
+# - admin, Nexus's own administrator, is for signing in when the LDAP realm
+#   can't; its password is only in nexus_servers.sops.yml. People administer
+#   Nexus as themselves, through FreeIPA's nx-admin group, which the LDAP realm
+#   maps to the nx-admin role by name.
 # tofu/github reads the GitHub CI users' names here, and their passwords from
 # nexus_servers.sops.yml, to set them as those repositories' secrets.
 nexus_security_roles:
@@ -159,6 +163,13 @@ nexus_security_users:
     password: "{{ nexus_nx_dotfiles_password }}"
     status: active
     roles: [nx-dotfiles]
+  - userId: admin
+    firstName: Parker
+    lastName: Wahle
+    emailAddress: nobody@example.com
+    password: "{{ nexus_admin_password }}"
+    status: active
+    roles: [nx-admin]
 
 # Rut Auth: Nexus takes the user that the X-Homelab-Peer header names as
 # authenticated. Caddy on ingress sets it to svc-homelab on Docker API requests
