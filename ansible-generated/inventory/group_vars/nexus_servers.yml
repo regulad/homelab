@@ -42,7 +42,7 @@ nexus_secrets_file:
 # - nx-dotfiles, with which regulad/dotfiles' machines deploy their Maven
 #   artifacts and fetch through Nexus, may read, browse, add and edit in the
 #   maven-releases and maven-snapshots hosted repositories, and read and browse
-#   the maven-central, maven-sonatype and crates-io proxies, and nothing else.
+#   the maven-central and crates-io proxies, and nothing else.
 #   dotfiles keeps its own copy of the password, which homelab hands it.
 # - admin, Nexus's own administrator, is for signing in when the LDAP realm
 #   can't; its password is only in nexus_servers.sops.yml. People administer
@@ -108,8 +108,6 @@ nexus_security_roles:
       - nx-repository-view-maven2-maven-snapshots-read
       - nx-repository-view-maven2-maven-central-browse
       - nx-repository-view-maven2-maven-central-read
-      - nx-repository-view-maven2-maven-sonatype-browse
-      - nx-repository-view-maven2-maven-sonatype-read
       - nx-repository-view-cargo-crates-io-browse
       - nx-repository-view-cargo-crates-io-read
     roles: []
@@ -243,10 +241,24 @@ nexus_repositories_cargo:
       httpClient: {blocked: false, autoBlock: true}
       cargo: {requireAuthentication: false}
 
+# maven-public: the Maven group of the maven-releases and maven-snapshots hosted
+# repositories and the maven-central proxy. Only its members are listed; its
+# other settings are left as Nexus has them. maven-central is the only Maven
+# proxy: maven-sonatype, of OSSRH's public group, was removed once OSSRH, shut
+# down on 2025-06-30, redirected it to Maven Central.
+nexus_repositories_maven:
+  - format: maven
+    type: group
+    name: maven-public
+    settings:
+      group: {memberNames: [maven-releases, maven-snapshots, maven-central]}
+
 # Every repository the nexus_repositories role creates where missing and
-# converges: the proxies above, crates-io, keys, and pam_rssh's (below).
+# converges: the proxies above, crates-io, maven-public, keys, and pam_rssh's
+# (below).
 nexus_repositories_managed: >-
-  {{ nexus_repositories_proxies + nexus_repositories_cargo + nexus_repositories_keys + nexus_pam_rssh_repositories }}
+  {{ nexus_repositories_proxies + nexus_repositories_cargo + nexus_repositories_maven + nexus_repositories_keys
+     + nexus_pam_rssh_repositories }}
 
 # keys: each signed repository's public key, at
 # <nexus_url>/repository/keys/<repository>.asc, which the nexus_repositories
