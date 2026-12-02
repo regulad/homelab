@@ -15,7 +15,7 @@ env:
 
 tasks:
   init:
-    desc: Nothing to install; the step needs only age, curl and jq, and the stages' own init.
+    desc: Nothing to install; the step needs only chezmoi, curl and jq, and the stages' own init.
     cmds:
       - task: outputs
 

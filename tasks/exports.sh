@@ -13,14 +13,13 @@
 set -eu
 mode=$1
 top=$(git rev-parse --show-toplevel)
-# regulad/dotfiles, by its ID, which a rename keeps; its paths, under the
-# source state's home/ (dotfiles' .chezmoiroot); and the recipient in its
-# home/.chezmoi.toml.tmpl, whose identity is ~/key.txt on Parker's machines.
+# regulad/dotfiles, by its ID, which a rename keeps; and its paths, under the
+# source state's home/ (dotfiles' .chezmoiroot). chezmoi decrypts and encrypts
+# them with the age settings dotfiles' home/.chezmoi.toml.tmpl gives this
+# machine: its recipient, its identity and the age command it runs.
 repository=1114033008
 config_path=home/dot_ssh/config.d/encrypted_private_98-homelab.age
 hosts_path=home/dot_ssh/known_hosts.d/encrypted_private_homelab.age
-recipient=age14e7wj4lltcvva2jy9vzzul8y7yuj5xk9vtqfxt9erzz58xqwmpjqurdhep
-identity=$HOME/key.txt
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -51,7 +50,7 @@ api=https://api.github.com/repositories/$repository
 fetch() {
     status=$(curl -sS -o "$work/$2.age" -w '%{http_code}' -H 'Accept: application/vnd.github.raw+json' "$api/contents/$1?ref=master")
     case $status in
-    200) age -d -i "$identity" "$work/$2.age" >"$work/$2.current" ;;
+    200) chezmoi decrypt "$work/$2.age" >"$work/$2.current" ;;
     404) : >"$work/$2.current" ;;
     *) echo "exports: GitHub answered $status for $1" >&2; exit 1 ;;
     esac
@@ -72,11 +71,11 @@ if ! $changed; then
 fi
 [ "$mode" = apply ] || exit 2
 
-# Encrypted afresh, as age output differs on every run; armoured, so the
-# commit is text. The token is regubot's terraform-exports--dotfiles, read
+# Encrypted afresh, as age output differs on every run; chezmoi armors it, so
+# the commit is text. The token is regubot's terraform-exports--dotfiles, read
 # into this process alone and handed to curl on its stdin.
-age -a -r "$recipient" -o "$work/ssh_config.new.age" "$work/ssh_config"
-age -a -r "$recipient" -o "$work/known_hosts.new.age" "$work/known_hosts"
+chezmoi encrypt "$work/ssh_config" >"$work/ssh_config.new.age"
+chezmoi encrypt "$work/known_hosts" >"$work/known_hosts.new.age"
 token=$(sops decrypt --extract '["pat"]["terraform-exports--dotfiles"]' "$top/tofu/github-user/bot.sops.yaml")
 if [ -z "$token" ]; then
     echo "exports: tofu/github-user/bot.sops.yaml's pat.terraform-exports--dotfiles is empty: fill it with sops edit." >&2
