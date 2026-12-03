@@ -165,3 +165,49 @@ output "authentik_tofu_token" {
   value     = random_password.authentik_tofu_token.result
   sensitive = true
 }
+
+# The password of authentik's PostgreSQL user, PG_PASS in the .env that
+# ansible-generated writes from the authentik_database_password output.
+# PostgreSQL's image sets it only when it creates the database, so replacing it
+# rotates it this way: apply, then maintenance.yml --tags authentik-db-password,
+# which sets it on the database user and writes the .env together.
+resource "random_password" "authentik_database" {
+  length  = 48
+  special = false
+}
+
+output "authentik_database_password" {
+  value     = random_password.authentik_database.result
+  sensitive = true
+}
+
+# authentik's secret key, AUTHENTIK_SECRET_KEY in its .env, from the
+# authentik_secret_key output: it signs authentik's cookies and its links to
+# stored files, and the embedded outpost signs in to the API with it. Replacing
+# it rotates it: apply, then site.yml --tags host_files on authentik, which
+# restarts the stack and ends every session.
+resource "random_password" "authentik_secret_key" {
+  length  = 80
+  special = false
+}
+
+output "authentik_secret_key" {
+  value     = random_password.authentik_secret_key.result
+  sensitive = true
+}
+
+# svc-authentik's password in regulad.internal's FreeIPA, with which authentik
+# logs in to mail's SMTP: wako's freeipa_users sets it on the account, and
+# authentik's .env holds it, both from the svc_authentik_password output.
+# Replacing it rotates it: apply, then site.yml --tags freeipa_users on wako
+# with -e freeipa_users_update_password=always, then --tags host_files on
+# authentik.
+resource "random_password" "svc_authentik" {
+  length  = 32
+  special = false
+}
+
+output "svc_authentik_password" {
+  value     = random_password.svc_authentik.result
+  sensitive = true
+}
