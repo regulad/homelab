@@ -10,7 +10,8 @@ organization itself, so the organization's own settings and members stay in the 
 |---|---|
 | `project-<name>.tf` | One file per project: the project, its settings, then its API keys and the output that hands its URL and keys to its consumers |
 | `gcp.tf` | `tofu/gcp`'s outputs, read from its state: the OAuth client IDs of Google's projects |
-| `variables.tf` | The project's database password input |
+| `passwords.tf` | The generated passwords: the `postgres` role's, and Auth's SMTP login's with its output |
+| `variables.tf` | The Google OAuth clients' secrets input |
 | `providers.tf`, `versions.tf` | Provider auth and pinned versions |
 | `state.tf` | Enforced state encryption and its passphrase input |
 
@@ -32,7 +33,8 @@ state with its passphrase, which `prepare.sh` adds to the inputs from
 Supabase's default and undeclared, so a change to it shows in no plan. Its API, database,
 network, pooler and storage groups and its SSL enforcement are wholly undeclared; the
 provider neither reads nor sends a group it is not given, and reads back only the keys a
-group declares. Auth sends with Supabase's own email, no SMTP of its own.
+group declares. Auth sends through mail's SMTP, as `svc-doppelganger-supabase` (Database
+password, below).
 
 The API returns only a hash of each secret it keeps, so the provider keeps a declared secret
 from state: a change to it in the Dashboard shows in no plan, and a change in SOPS is applied.
