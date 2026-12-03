@@ -5,3 +5,8 @@ avahi_enabled: true
 
 # The prefix of PepperCord's message commands on this mirror.
 peppercord_prefix: "!"
+
+# The PepperCord application's bot token, from tofu/discord.
+peppercord_token: >-
+  {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
+            extract='["bot_tokens"]["peppercord"]') }}

@@ -11,7 +11,8 @@
 
 # PepperCord's settings, which its .env.example documents: the stack's .env,
 # one KEY=value line for each, in this order. Each mirror's command prefix is
-# in its host_vars, and its bot token, the one secret, in its secrets.sops.yml.
+# in its host_vars, and so is its bot token, the one secret, which it reads
+# from tofu/discord's secrets.sops.yaml.
 peppercord_env:
   LC_ALL: en_US.UTF-8
   TZ: America/New_York

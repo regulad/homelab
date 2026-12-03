@@ -6,3 +6,8 @@ avahi_enabled: true
 # The prefix of PepperCord's message commands on this mirror: PepperCord's
 # default.
 peppercord_prefix: "?"
+
+# The CordPepperer application's bot token, from tofu/discord.
+peppercord_token: >-
+  {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
+            extract='["bot_tokens"]["cordpepperer"]') }}
