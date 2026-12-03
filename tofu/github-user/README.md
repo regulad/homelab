@@ -16,7 +16,7 @@ secrets, through their Apps.
 | `files/gpg-key-<name>.asc` | A GPG key's armored public key, as GitHub holds it |
 | `providers.tf` | Each workspace's account, the provider, and the check of the account the token signs in as |
 | `locals.tf` | Whether the selected workspace manages regulad's account or regubot's, and `tofu/shared` |
-| `personal.sops.yaml`, `bot.sops.yaml` | Each account's personal access tokens, by their names on GitHub: classic under `pat`, fine-grained under `fine_grained` |
+| `personal.sops.yaml`, `bot.sops.yaml` | Each account's personal access tokens, by their names on GitHub: classic under `pat`, fine-grained under `fine_grained`; and regulad's GitHub Apps' credentials, by App, under `apps` |
 | `secrets.sops.yaml` | The state passphrase |
 | `variables.tf` | The state passphrase input |
 | `versions.tf` | Pinned versions: the provider at a build from the provider mirror, with `github_user_ssh_signing_key` and import for `github_user_gpg_key` |
@@ -86,6 +86,14 @@ regubot's other tokens, one per pipeline that submits to winget-pkgs, are read f
 `bot.sops.yaml`, their only copy, by `tofu/github`, for Koala's and Warlock's `release`
 environments, and by `ansible-generated`, for Jenkins's `winget-token` credential
 (`site.yml --tags host_files --limit jenkins.regulad.internal`).
+
+regulad's GitHub Apps that a service signs in as are made by hand in the account's settings,
+as GitHub has no API that creates an App or its keys, and their credentials kept under
+`apps` in `personal.sops.yaml`, by the App's name, with the App's permissions and events in
+the comment above it: `regulad-jenkins`'s private key and webhook secret, which
+`ansible-generated` delivers to Jenkins (`site.yml --tags host_files --limit
+jenkins.regulad.internal`). `tofu/github`'s and `tofu/vercel`'s `prepare.sh` take only `pat`
+and `fine_grained` from the file.
 
 To rotate one, issue a new token under the same name, put it in its account's file with
 `sops edit`, and deliver it as its users say: an apply here, or of `tofu/github` or

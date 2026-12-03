@@ -25,15 +25,15 @@ host_files_list:
     content: "{{ jenkins_ldap_manager_password }}"
     secret: true
     restarts: [jenkins.service]
-  # The App's key is kept on one line, each newline written as \n, which the
-  # file gets back.
+  # The App's key and its webhook's secret, from tofu/github-user's file of
+  # regulad's hand-issued GitHub credentials.
   - path: /etc/jenkins/secrets/github_app_private_key
     owner: "1000"
     group: "1000"
     mode: "0400"
     content: >-
-      {{ lookup('community.sops.sops', inventory_dir ~ '/host_vars/jenkins.regulad.internal/github-app.sops.env',
-                input_type='dotenv', extract='["JENKINS_GITHUB_APP_PRIVATE_KEY"]') | replace('\\n', '\n') }}
+      {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/github-user/personal.sops.yaml',
+                extract='["apps"]["regulad-jenkins"]["private_key"]') }}
     secret: true
     restarts: [jenkins.service]
   - path: /etc/jenkins/secrets/github_webhook_secret
@@ -41,8 +41,8 @@ host_files_list:
     group: "1000"
     mode: "0400"
     content: >-
-      {{ lookup('community.sops.sops', inventory_dir ~ '/host_vars/jenkins.regulad.internal/github-app.sops.env',
-                input_type='dotenv', extract='["JENKINS_GITHUB_APP_WEBHOOK_SECRET"]') }}
+      {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/github-user/personal.sops.yaml',
+                extract='["apps"]["regulad-jenkins"]["webhook_secret"]') }}
     secret: true
     restarts: [jenkins.service]
   # svc-pam-rssh-ci's Nexus password, from the file nexus_security sets it from.
@@ -142,8 +142,8 @@ clamav_scan_paths_host: [/mnt/jenkins]
 
 # Jenkins's GitHub App, regulad-jenkins, and its installation on regulad's
 # account, which covers all of its repositories. Neither ID is secret; the
-# App's private key and its webhook's secret are in github-app.sops.env, with
-# the App's permissions and events.
+# App's private key and its webhook's secret are apps.regulad-jenkins in
+# tofu/github-user's personal.sops.yaml, with the App's permissions and events.
 jenkins_github_app_id: "5826423"
 jenkins_github_app_installation_id: "183530243"
 
