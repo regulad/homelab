@@ -63,12 +63,12 @@ _homelab_oracle_prepare() {
     # never printed.
     provider=$(_homelab_sops decrypt "$dir/provider.sops.env") || return 1
     name=$(printf '%s\n' "$provider" | grep -v -E '^[[:space:]]*(#|$)' |
-        grep -v -E '^(OCI_USER_OCID|OCI_FINGERPRINT|OCI_PRIVATE_KEY)=' | head -n 1 | cut -d= -f1)
+        grep -v -E '^(OCI_USER_OCID|OCI_PRIVATE_KEY)=' | head -n 1 | cut -d= -f1)
     if [ -n "$name" ]; then
         echo "prepare.sh: unexpected key in provider.sops.env: $name" >&2
         return 1
     fi
-    for name in OCI_USER_OCID OCI_FINGERPRINT OCI_PRIVATE_KEY; do
+    for name in OCI_USER_OCID OCI_PRIVATE_KEY; do
         if ! printf '%s\n' "$provider" | grep -q "^$name=."; then
             echo "prepare.sh: provider.sops.env is missing $name." >&2
             return 1
@@ -85,10 +85,19 @@ _homelab_oracle_prepare() {
     done
     # The private key stays one line, its newlines written \n; the provider
     # restores them.
-    for name in OCI_USER_OCID OCI_FINGERPRINT OCI_PRIVATE_KEY; do
+    for name in OCI_USER_OCID OCI_PRIVATE_KEY; do
         value=$(printf '%s\n' "$provider" | sed -n "s/^$name=//p" | head -n 1)
         export "$name=$value"
     done
+    # The key's fingerprint, as OCI shows it beside the uploaded public key: the
+    # MD5 of the public key's DER, in colon-separated pairs.
+    value=$(printf '%s\n' "$OCI_PRIVATE_KEY" | sed 's/\\n/\n/g' |
+        openssl pkey -pubout -outform DER | openssl md5 -c | sed 's/^.*= *//')
+    if [ -z "$value" ]; then
+        echo 'prepare.sh: could not compute the API key'"'"'s fingerprint.' >&2
+        return 1
+    fi
+    export "OCI_FINGERPRINT=$value"
     for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_ENDPOINT_URL_S3; do
         value=$(printf '%s\n' "$backend" | sed -n "s/^$name=//p" | head -n 1)
         export "$name=$value"
