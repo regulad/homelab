@@ -1,20 +1,23 @@
 # tailscale (Tailscale)
 
 The `.tf` files are the source of truth for the tailnet regulad's configuration: its policy
-file, its DNS configuration, and its federated identities, the trust credentials with which
-GitHub Actions runs act on the tailnet without a secret. They moved here from
+file, its DNS configuration, its federated identities, the trust credentials with which
+GitHub Actions runs act on the tailnet without a secret, and the OAuth client of the
+`tailscale` role. The first three moved here from
 [`regulad/tailscale-acls`](https://github.com/regulad/tailscale-acls), which is to be
 retired.
 
 | Location | Configuration |
 |---|---|
-| `acl.tf`, `policy.hujson.tftpl` | The policy file: the template is the policy, comments and all, with addresses filled in |
+| `acl.tf`, `policy.hujson.tftpl` | The policy file: the template is the policy, comments and all, with addresses filled in; and the tags it defines |
 | `dns.tf` | The whole DNS configuration |
 | `identity-<repository>.tf` | One federated identity per repository whose Actions use the tailnet |
+| `oauth-client-<task>.tf` | One OAuth client per task of ours that calls Tailscale's API: `oauth-client-ansible.tf`, the `tailscale` role's |
 | `oracle.tf` | `tofu/oracle`'s `tailnet` output: the VCN's services subnet and its resolvers |
-| `outputs.tf` | `oauth_client_ids` and `audiences`, by repository |
+| `outputs.tf` | `oauth_client_ids` and `audiences`, by repository, and the sensitive `ansible_oauth_client` |
 | `locals.tf` | The tailnet's ID, GitHub's token issuer, and the resolvers' addresses |
 | `providers.tf`, `versions.tf` | Provider auth and pinned versions |
+| `provider.sops.env` | The provider's credential |
 | `state.tf` | Enforced state encryption and its passphrase input |
 
 A `-` inside a repository's name is written as `--` in its file name; resource labels
@@ -51,12 +54,23 @@ deleted with the repository's retirement rather than adopted.
 `tofu/github` reads `oauth_client_ids` and `audiences`, and sets them as each repository's
 `TS_OAUTH_ID` and `TS_AUDIENCE`. OAuth client IDs are no secret.
 
+## The tailscale role's OAuth client
+
+The `tailscale` role, in both Ansible stages, signs in to Tailscale's API as the `ansible`
+OAuth client, with the scopes `auth_keys` and `devices:core`, to mint a one-off auth key for a
+node it joins and to retag a joined node. It may assign every tag the policy's `tagOwners`
+defines, which `acl.tf` reads from the rendered policy. The role reads the client's ID and
+secret from the `ansible_oauth_client` output, on the operator's machine, and only when a node
+needs either; it exchanges them for an hour's access token. The secret does not expire.
+Replacing the client (`-replace=tailscale_oauth_client.ansible`) rotates it; the role's next
+sign-in takes the new one. As both stages read this root, it runs before `ansible-hardware`
+in the pipeline, with `tofu/oracle`, which it reads.
+
 ## Credentials
 
-The provider authenticates with the tailnet's `homelab` API access token, the
-`tailscale_api_token` in `ansible-common/group_vars/all.sops.yml`, its only copy, which
-`prepare.sh` exports as `TAILSCALE_API_KEY`. Tailscale's API access tokens expire; a renewed
-one replaces that value.
+The provider authenticates with the tailnet's `homelab` API access token, in
+`provider.sops.env`, its only copy, which `prepare.sh` exports as `TAILSCALE_API_KEY`.
+Tailscale's API access tokens expire; a renewed one replaces that value.
 
 ## Running it
 

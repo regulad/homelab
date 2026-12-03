@@ -1,9 +1,8 @@
 # shellcheck shell=sh
 # Prepare the calling shell to run OpenTofu in tofu/tailscale: export the
-# tailnet's API access token, from its only copy in
-# ansible-common/group_vars/all.sops.yml, and the state backend's credentials,
-# and decrypt this root's state passphrase, and tofu/oracle's, into the
-# gitignored secrets.auto.tfvars.json file.
+# tailnet's API access token, from this root's provider.sops.env, and the state
+# backend's credentials, and decrypt this root's state passphrase, and
+# tofu/oracle's, into the gitignored secrets.auto.tfvars.json file.
 #
 # Source it from anywhere in the clone; do not execute it:
 #
@@ -28,7 +27,7 @@ _homelab_sops() {
 _homelab_tailscale_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext oracle token backend name value
+    local root dir destination plaintext oracle provider backend name value
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/tailscale"
     destination="$dir/secrets.auto.tfvars.json"
@@ -36,11 +35,17 @@ _homelab_tailscale_prepare() {
         echo 'prepare.sh: decrypted inputs must be gitignored.' >&2
         return 1
     fi
-    # The provider's credential, read through a pipe, never a command line.
-    token=$(_homelab_sops decrypt --extract '["tailscale_api_token"]' \
-        "$root/ansible-common/group_vars/all.sops.yml") || return 1
-    if [ -z "$token" ]; then
-        echo 'prepare.sh: ansible-common/group_vars/all.sops.yml has no tailscale_api_token.' >&2
+    # Provider credentials: only the expected name, present. Values are never
+    # printed.
+    provider=$(_homelab_sops decrypt "$dir/provider.sops.env") || return 1
+    name=$(printf '%s\n' "$provider" | grep -v -E '^[[:space:]]*(#|$)' |
+        grep -v -E '^TAILSCALE_API_KEY=' | head -n 1 | cut -d= -f1)
+    if [ -n "$name" ]; then
+        echo "prepare.sh: unexpected key in provider.sops.env: $name" >&2
+        return 1
+    fi
+    if ! printf '%s\n' "$provider" | grep -q '^TAILSCALE_API_KEY=.'; then
+        echo 'prepare.sh: provider.sops.env is missing TAILSCALE_API_KEY.' >&2
         return 1
     fi
     # The s3 backend reads these from the environment, so they never reach
@@ -79,7 +84,8 @@ _homelab_tailscale_prepare() {
     else
         (umask 077 && printf '%s\n' "$plaintext" >"$destination") || return 1
     fi
-    export "TAILSCALE_API_KEY=$token"
+    value=$(printf '%s\n' "$provider" | sed -n 's/^TAILSCALE_API_KEY=//p' | head -n 1)
+    export "TAILSCALE_API_KEY=$value"
     for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_ENDPOINT_URL_S3; do
         value=$(printf '%s\n' "$backend" | sed -n "s/^$name=//p" | head -n 1)
         export "$name=$value"

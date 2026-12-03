@@ -8,6 +8,17 @@ output "oauth_client_ids" {
   }
 }
 
+# The tailscale role's OAuth client, its ID and secret, which both Ansible
+# stages read through the cloud.terraform.tf_output lookup
+# (oauth-client-ansible.tf).
+output "ansible_oauth_client" {
+  value = {
+    id     = tailscale_oauth_client.ansible.id
+    secret = tailscale_oauth_client.ansible.key
+  }
+  sensitive = true
+}
+
 # Each identity's audience, which a run requests its identity token for.
 output "audiences" {
   value = {

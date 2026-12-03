@@ -14,15 +14,16 @@ vars:
   CLEAN_DIR: '{{default (print .ROOT_DIR "/.task") .TASK_TEMP_DIR}}/clean'
   STEPS:
     - backblaze
+    # Both stages' tailscale role reads tofu/tailscale, which reads tofu/oracle.
+    - oracle
+    - tailscale
     - ansible-hardware
     - ansible-hardware--switches
-    - oracle
     - gonkputer
     - gcp
     - ga4
     - azure
     - aws
-    - tailscale
     - onesignal
     - supabase
     - sentry
