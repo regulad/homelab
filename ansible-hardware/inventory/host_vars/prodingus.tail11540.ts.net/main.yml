@@ -130,8 +130,6 @@ ceph_rgw_users:
     display_name: regulad
   - uid: synapse
     display_name: Matrix Synapse
-  - uid: appflowy
-    display_name: AppFlowy
   # aboriginal's rgw backup, which reads every bucket and writes none.
   - uid: svc-aboriginal
     display_name: aboriginal's rgw backup
