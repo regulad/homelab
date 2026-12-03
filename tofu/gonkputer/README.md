@@ -79,12 +79,15 @@ tofu -chdir=tofu/gonkputer plan -input=false -detailed-exitcode
 ```
 
 `prepare.sh` must be sourced, not executed, so its exports reach the shell that runs
-`tofu`. It needs `sops`, `jq` and `git`. It exports `PROXMOX_VE_ENDPOINT` and
-`PROXMOX_VE_API_TOKEN` from `provider.sops.env` into that shell only, and sets
-`TF_CLI_CONFIG_FILE` to this root's `tofu.rc`. It decrypts `secrets.sops.json` into the ignored
-`secrets.auto.tfvars.json`. That file holds the state passphrase, the node's SSH address
-(the provider uploads snippets over SSH as root, through the operator's SSH agent), and the
-GUA /64s of the LAN and of OCI's pubsub subnet, which guest firewalls admit.
+`tofu`. It needs `sops`, `jq` and `git`. It exports `PROXMOX_VE_API_TOKEN` from
+`provider.sops.env` into that shell only, and sets `TF_CLI_CONFIG_FILE` to this root's
+`tofu.rc`. It decrypts `secrets.sops.json` into the ignored `secrets.auto.tfvars.json`,
+with `tofu/oracle`'s state passphrase: the file holds this root's passphrase and the
+LAN's GUA /64, which guest firewalls admit. OCI's pubsub subnet's /64, which they admit
+too, comes from `tofu/oracle`'s `tailnet` output (`oracle.tf`). `local.nodes` in
+`locals.tf` names each node by its tailnet name, which is the provider's endpoint (port
+8006, through Tailscale Serve) and its SSH address (it uploads snippets over SSH as root,
+through the operator's SSH agent).
 
 The provider is pinned in `versions.tf` to a release from the OpenTofu registry, which
 `tofu.rc` lists first. Its mirror, `https://opentofu.regulad.xyz/`, serves a build under

@@ -1,8 +1,8 @@
 # shellcheck shell=sh
 # Prepare the calling shell to run OpenTofu in tofu/gonkputer: select the
-# committed tofu.rc, export the Proxmox endpoint and API token and the state
-# backend's credentials, and decrypt the OpenTofu inputs into the gitignored
-# secrets.auto.tfvars.json file.
+# committed tofu.rc, export the Proxmox API token and the state backend's
+# credentials, and decrypt the OpenTofu inputs, with tofu/oracle's state
+# passphrase, into the gitignored secrets.auto.tfvars.json file.
 #
 # Source it from anywhere in the clone; do not execute it:
 #
@@ -27,7 +27,7 @@ _homelab_sops() {
 _homelab_gonkputer_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext provider backend name value
+    local root dir destination plaintext oracle provider backend name value
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/gonkputer"
     destination="$dir/secrets.auto.tfvars.json"
@@ -39,17 +39,15 @@ _homelab_gonkputer_prepare() {
     # never printed.
     provider=$(_homelab_sops decrypt "$dir/provider.sops.env") || return 1
     name=$(printf '%s\n' "$provider" | grep -v -E '^[[:space:]]*(#|$)' |
-        grep -v -E '^(PROXMOX_VE_ENDPOINT|PROXMOX_VE_API_TOKEN)=' | head -n 1 | cut -d= -f1)
+        grep -v -E '^PROXMOX_VE_API_TOKEN=' | head -n 1 | cut -d= -f1)
     if [ -n "$name" ]; then
         echo "prepare.sh: unexpected key in provider.sops.env: $name" >&2
         return 1
     fi
-    for name in PROXMOX_VE_ENDPOINT PROXMOX_VE_API_TOKEN; do
-        if ! printf '%s\n' "$provider" | grep -q "^$name=."; then
-            echo "prepare.sh: provider.sops.env is missing $name." >&2
-            return 1
-        fi
-    done
+    if ! printf '%s\n' "$provider" | grep -q '^PROXMOX_VE_API_TOKEN=.'; then
+        echo 'prepare.sh: provider.sops.env is missing PROXMOX_VE_API_TOKEN.' >&2
+        return 1
+    fi
     # The s3 backend reads these from the environment, so they never reach
     # .terraform/ or saved plans. Check every name before exporting any.
     backend=$(_homelab_sops decrypt "$root/tofu/shared/backend.sops.env") || return 1
@@ -65,6 +63,18 @@ _homelab_gonkputer_prepare() {
         echo 'prepare.sh: unexpected gonkputer input file: expected a state_encryption_passphrase input.' >&2
         return 1
     fi
+    # tofu/oracle's state passphrase, which oracle.tf needs to read its outputs,
+    # joins the inputs from tofu/oracle's own encrypted file, its only copy. Both
+    # pass through pipes, never a command line.
+    oracle=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/oracle/secrets.sops.json") || return 1
+    if [ -z "$oracle" ]; then
+        echo 'prepare.sh: tofu/oracle/secrets.sops.json has no state_encryption_passphrase.' >&2
+        return 1
+    fi
+    plaintext=$({
+        printf '%s\n' "$plaintext"
+        printf '%s' "$oracle" | jq -R -s '{oracle_state_encryption_passphrase: .}'
+    } | jq -s add) || return 1
     if [ -e "$destination" ]; then
         # Compare data, not formatting. Preserve any differing local edits.
         if [ "$(jq -S -c . "$destination")" != "$(printf '%s\n' "$plaintext" | jq -S -c .)" ]; then
@@ -74,10 +84,8 @@ _homelab_gonkputer_prepare() {
     else
         (umask 077 && printf '%s\n' "$plaintext" >"$destination") || return 1
     fi
-    for name in PROXMOX_VE_ENDPOINT PROXMOX_VE_API_TOKEN; do
-        value=$(printf '%s\n' "$provider" | sed -n "s/^$name=//p" | head -n 1)
-        export "$name=$value"
-    done
+    value=$(printf '%s\n' "$provider" | sed -n 's/^PROXMOX_VE_API_TOKEN=//p' | head -n 1)
+    export "PROXMOX_VE_API_TOKEN=$value"
     for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_ENDPOINT_URL_S3; do
         value=$(printf '%s\n' "$backend" | sed -n "s/^$name=//p" | head -n 1)
         export "$name=$value"

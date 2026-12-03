@@ -1,10 +1,3 @@
-variable "node_ssh_addresses" {
-  description = "SSH address of each node, keyed by node name. The provider uploads snippets over SSH."
-  type        = map(string)
-  sensitive   = true
-  nullable    = false
-}
-
 variable "lan_ipv6_cidr" {
   description = "The LAN's (VLAN 1's) GUA /64, which the ISP's router advertises."
   type        = string
@@ -12,9 +5,10 @@ variable "lan_ipv6_cidr" {
   nullable    = false
 }
 
-variable "pubsub_ipv6_cidr" {
-  description = "The GUA /64 of OCI's pubsub subnet, tofu/oracle's ipv6_subnet_cidrs.wahlecloud, whose instances reach the LAN through the tailnet."
-  type        = string
-  sensitive   = true
-  nullable    = false
+# tofu/oracle's own state passphrase, which prepare.sh reads from
+# tofu/oracle/secrets.sops.json, to decrypt the outputs oracle.tf reads.
+variable "oracle_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
 }

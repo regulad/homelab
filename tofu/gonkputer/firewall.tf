@@ -13,7 +13,7 @@ locals {
   # instance-mail.tf fixes them. The LAN reaches both through the tailnet.
   dual_stack_mail_addresses = {
     ipv4 = cidrhost(local.pubsub_ipv4_cidr, 15)
-    ipv6 = cidrhost(var.pubsub_ipv6_cidr, parseint("0000e075c8d7eb01", 16))
+    ipv6 = cidrhost(local.pubsub_ipv6_cidr, parseint("0000e075c8d7eb01", 16))
   }
 
   # The internal addresses guests that connect where their users ask must not
@@ -24,7 +24,7 @@ locals {
   # them.
   dual_stack_internal_destinations = {
     ipv4 = join(",", ["0.0.0.0/8", "10.0.0.0/8", module.shared.tailscale_cidrs.ipv4, "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"])
-    ipv6 = join(",", ["fc00::/7", var.pubsub_ipv6_cidr])
+    ipv6 = join(",", ["fc00::/7", local.pubsub_ipv6_cidr])
   }
 }
 

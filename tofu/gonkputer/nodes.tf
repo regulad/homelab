@@ -6,8 +6,8 @@
 # Each is in proxmox_nodes and unmanaged, in no OS group, and so not generated:
 # no ansible-generated play targets it, as ansible-hardware configures the nodes.
 resource "ansible_host" "node" {
-  for_each = nonsensitive(toset(keys(var.node_ssh_addresses)))
+  for_each = local.nodes
 
-  name   = var.node_ssh_addresses[each.key]
+  name   = each.value
   groups = ["proxmox_nodes", "unmanaged"]
 }

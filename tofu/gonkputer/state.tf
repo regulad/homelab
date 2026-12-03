@@ -52,5 +52,21 @@ terraform {
       method   = method.aes_gcm.gonkputer
       enforced = true
     }
+
+    # tofu/oracle's state, for oracle.tf. The key provider keeps tofu/oracle's name,
+    # which its state's encryption metadata records.
+    key_provider "pbkdf2" "oracle" {
+      passphrase = var.oracle_state_encryption_passphrase
+    }
+
+    method "aes_gcm" "oracle" {
+      keys = key_provider.pbkdf2.oracle
+    }
+
+    remote_state_data_sources {
+      remote_state_data_source "oracle" {
+        method = method.aes_gcm.oracle
+      }
+    }
   }
 }

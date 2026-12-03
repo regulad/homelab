@@ -13,6 +13,13 @@ locals {
   # The tailnet's MagicDNS domain, for guests Ansible reaches over the tailnet.
   tailnet_domain = "tail11540.ts.net"
 
+  # Each node's tailnet name, keyed by node name: the provider's API endpoint
+  # (Tailscale Serve on port 8006) and SSH address, and its Ansible inventory
+  # name (nodes.tf).
+  nodes = {
+    prodingus = "prodingus.${local.tailnet_domain}"
+  }
+
   # VLAN 1's (the LAN's) own ranges, by IP family. Its GUA /64 comes from the
   # ISP's router and is var.lan_ipv6_cidr.
   dual_stack_lan_cidrs = {
@@ -21,9 +28,11 @@ locals {
   }
 
   # OCI's pubsub subnet, in tofu/oracle's wahlecloud VCN. Its instances reach the
-  # LAN through the tailnet from their own addresses; its GUA /64 is
-  # var.pubsub_ipv6_cidr.
+  # LAN through the tailnet from their own addresses; its GUA /64 comes from
+  # tofu/oracle's tailnet output, kept sensitive, as a remote state's outputs
+  # arrive unmarked.
   pubsub_ipv4_cidr = "10.131.80.0/24"
+  pubsub_ipv6_cidr = sensitive(data.terraform_remote_state.oracle.outputs.tailnet.services.ipv6)
 
   # The ranges the homelab's own hosts connect from, by IP family, as guest
   # firewall sources: the LAN, OCI's pubsub subnet and the tailnet. The OCI
@@ -31,7 +40,7 @@ locals {
   # its tailnet address; the tailnet's policy decides which devices those are.
   dual_stack_internal_sources = {
     ipv4 = join(",", [local.dual_stack_lan_cidrs.ipv4, local.pubsub_ipv4_cidr, module.shared.tailscale_cidrs.ipv4])
-    ipv6 = join(",", [local.dual_stack_lan_cidrs.ipv6, var.lan_ipv6_cidr, var.pubsub_ipv6_cidr, module.shared.tailscale_cidrs.ipv6])
+    ipv6 = join(",", [local.dual_stack_lan_cidrs.ipv6, var.lan_ipv6_cidr, local.pubsub_ipv6_cidr, module.shared.tailscale_cidrs.ipv6])
   }
 
   # ingress's reserved IPv4 address, arawi's DHCP static mapping for it. Guests

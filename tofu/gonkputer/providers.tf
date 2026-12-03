@@ -1,7 +1,10 @@
-# The endpoint and API token come from provider.sops.env (PROXMOX_VE_ENDPOINT and
-# PROXMOX_VE_API_TOKEN), which sourcing prepare.sh exports. TLS verification
-# stays on: the endpoint carries a Tailscale-managed certificate.
+# The API token comes from provider.sops.env (PROXMOX_VE_API_TOKEN), which
+# sourcing prepare.sh exports. TLS verification stays on: the endpoint, the
+# node's tailnet name on port 8006, which Tailscale Serve publishes, carries a
+# Tailscale-managed certificate.
 provider "proxmox" {
+  endpoint = "https://${local.nodes.prodingus}:8006/"
+
   # Only snippet uploads use SSH: as root, through the operator's SSH agent
   # (SSH_AUTH_SOCK). The provider ignores ~/.ssh/config, so each node's address is explicit.
   ssh {
@@ -14,7 +17,7 @@ provider "proxmox" {
 
     node {
       name    = "prodingus"
-      address = var.node_ssh_addresses.prodingus
+      address = local.nodes.prodingus
     }
   }
 }

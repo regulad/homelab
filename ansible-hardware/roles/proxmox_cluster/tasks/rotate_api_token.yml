@@ -4,17 +4,16 @@
 # PROXMOX_VE_API_TOKEN in tofu/gonkputer's provider.sops.env. The token is the
 # one that file names, and keeps its ID, ACLs, privilege separation and expiry
 # (pveum user token modify --regenerate). Its old secret stops working at once,
-# so the new one goes to SOPS first, and is then tried against the endpoint the
-# same file gives the provider. A run that fails between the regeneration and
-# SOPS leaves a secret nothing holds: run it again.
-- name: Token and endpoint, from SOPS
+# so the new one goes to SOPS first, and is then tried against the API of the
+# node that regenerated it, at its tailnet name on port 8006, where
+# tofu/gonkputer's provider reaches it too. A run that fails between the
+# regeneration and SOPS leaves a secret nothing holds: run it again.
+- name: Token, from SOPS
   ansible.builtin.set_fact:
     proxmox_cluster_api_token_id: >-
       {{ lookup('community.sops.sops', proxmox_cluster_api_token_sops_file, input_type='dotenv',
       extract='["PROXMOX_VE_API_TOKEN"]').split('=', 1)[0] }}
-    proxmox_cluster_api_endpoint: >-
-      {{ lookup('community.sops.sops', proxmox_cluster_api_token_sops_file, input_type='dotenv',
-      extract='["PROXMOX_VE_ENDPOINT"]') | regex_replace('/+$', '') }}
+    proxmox_cluster_api_endpoint: https://{{ inventory_hostname }}:8006
   run_once: true
   # The lookup reads the whole value, secret included, to take the ID from it.
   no_log: true
