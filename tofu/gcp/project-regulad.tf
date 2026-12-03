@@ -89,11 +89,28 @@ resource "google_service_account" "tofu_analytics" {
   display_name = "OpenTofu: Google Analytics (regulad/homelab)"
 }
 
-# Its key, whose private half Google never had, as homelab-tofu's: the
-# certificate of the private key in tofu/ga4/provider.sops.yaml, uploaded.
+# Its key, whose private half Google never had, generated here (AGENTS.md's
+# Generated secrets) and handed to tofu/ga4 through the tofu_analytics output.
+# Google takes the public half as a self-signed certificate, whose validity
+# the key keeps. Replacing the private key (tofu apply -replace) rotates it.
+resource "tls_private_key" "tofu_analytics" {
+  algorithm = "RSA"
+  rsa_bits  = 2048
+}
+
+resource "tls_self_signed_cert" "tofu_analytics" {
+  private_key_pem       = tls_private_key.tofu_analytics.private_key_pem
+  validity_period_hours = 87600 # 3650 days
+  allowed_uses          = ["digital_signature"]
+
+  subject {
+    common_name = google_service_account.tofu_analytics.account_id
+  }
+}
+
 resource "google_service_account_key" "tofu_analytics" {
   service_account_id = google_service_account.tofu_analytics.name
-  public_key_data    = filebase64("${path.module}/service-account-tofu-analytics.crt")
+  public_key_data    = base64encode(tls_self_signed_cert.tofu_analytics.cert_pem)
 }
 
 # analytics-mcp: the account Google Analytics' MCP server works as on Parker's

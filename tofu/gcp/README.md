@@ -16,7 +16,6 @@ adopted resource carries `prevent_destroy = true`. Fixes follow as separate, rev
 | `providers.tf`, `versions.tf` | Provider settings and pinned versions: `hashicorp/google`, and `hashicorp/google-beta` for the beta-only resources |
 | `state.tf` | Enforced state encryption and its passphrase input |
 | `service-account-tofu.crt` | The certificate of the service account's key, public |
-| `service-account-tofu-analytics.crt` | The certificate of `tofu-analytics`'s key, public, which `project-regulad.tf` uploads |
 | `service-account-analytics-mcp.crt` | The certificate of `analytics-mcp`'s key, public, valid for one year, which `project-regulad.tf` uploads |
 
 ## Credentials
@@ -42,10 +41,12 @@ project, and `gcloud iam service-accounts keys upload` of the certificate. A new
 its own grant before this root can reach it.
 
 `tofu-analytics`, the account `tofu/ga4` works as, is this root's own, in `regulad`, which
-enables the Admin API it calls. Its key works the same way, but this root uploads its
-certificate, through `google_service_account_key`'s `public_key_data`; the private key is in
-`tofu/ga4/provider.sops.yaml`. The `tofu_analytics` output gives its address and the key's ID,
-from which `tofu/ga4` builds its credentials. Its access to Google Analytics, Editor on the
+enables the Admin API it calls. Its key is made here: a `tls_private_key` (RSA 2048) in this
+root's encrypted state, whose self-signed certificate, valid for 3650 days, this root uploads
+through `google_service_account_key`'s `public_key_data`. The sensitive `tofu_analytics` output
+gives its address, the key's ID and the private key, from which `tofu/ga4` builds its
+credentials; replacing the private key (`tofu apply -replace`) rotates it, after which
+`tofu/ga4` follows at its next plan. Its access to Google Analytics, Editor on the
 account, is granted in Analytics' own console, which no provider reaches; it holds no Google
 Cloud role.
 

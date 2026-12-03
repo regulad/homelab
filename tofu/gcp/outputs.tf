@@ -31,13 +31,16 @@ output "oauth_client_ids" {
   }
 }
 
-# tofu-analytics's address and the ID Google gave its uploaded key, which
-# tofu/ga4 builds its credentials from, with the private key it holds.
+# tofu-analytics's address, the ID Google gave its uploaded key, and the key's
+# private half as PKCS #8 PEM, as Google's key files carry it, which tofu/ga4
+# builds its credentials from.
 output "tofu_analytics" {
   value = {
-    email  = google_service_account.tofu_analytics.email
-    key_id = element(split("/", google_service_account_key.tofu_analytics.name), 5)
+    email       = google_service_account.tofu_analytics.email
+    key_id      = element(split("/", google_service_account_key.tofu_analytics.name), 5)
+    private_key = tls_private_key.tofu_analytics.private_key_pem_pkcs8
   }
+  sensitive = true
 }
 
 # analytics-mcp's address, the ID Google gave its uploaded key, and when the
