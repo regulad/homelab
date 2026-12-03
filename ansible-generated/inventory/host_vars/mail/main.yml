@@ -284,7 +284,12 @@ certbot_certificates:
     # The key DANE's TLSA record for mail.regulad.xyz pins, in tofu/cloudflare;
     # changing it means publishing the new key's record first.
     reuse_key: true
-certbot_cloudflare_api_token: "{{ cloudflare_api_token }}"
+# certbot's token, tofu/cloudflare's dns_tokens output, read on the operator's
+# machine, which needs tofu/cloudflare/prepare.sh's inputs.
+certbot_cloudflare_api_token: >-
+  {{ lookup('cloud.terraform.tf_output', 'dns_tokens',
+            project_path=inventory_dir ~ '/../../tofu/cloudflare',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')).mail_certbot }}
 
 # docker-mailserver's configuration, bound into its container; its data is on
 # /mnt/mailserver.

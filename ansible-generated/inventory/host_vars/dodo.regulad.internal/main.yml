@@ -24,6 +24,13 @@ certbot_certificates:
   - name: dodo.regulad.xyz
     domains: [dodo.regulad.xyz]
 certbot_cloudflare_api_token: "{{ cloudflare_api_token }}"
+# The token certbot and cloudflare-ddns share, tofu/cloudflare's dns_tokens
+# output, read on the operator's machine, which needs
+# tofu/cloudflare/prepare.sh's inputs.
+cloudflare_api_token: >-
+  {{ lookup('cloud.terraform.tf_output', 'dns_tokens',
+            project_path=inventory_dir ~ '/../../tofu/cloudflare',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')).dodo }}
 
 # IPv6 on Docker's default bridge network.
 docker_ula_prefix: fdb9:b6f2:d6e1::/64

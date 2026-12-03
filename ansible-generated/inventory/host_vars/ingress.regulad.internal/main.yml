@@ -43,8 +43,7 @@ host_files_list:
     mode: "0644"
   - path: /etc/caddy/cloudflare.env
     mode: "0600"
-    # The SOPS value loses its final newline on the way in.
-    content: "{{ caddy_cloudflare_env }}\n"
+    content: "CLOUDFLARE_API_TOKEN={{ ingress_dns_tokens.ingress_caddy }}\n"
     secret: true
     restarts: [caddy.service]
   # svc-ingress's password, which archive.regulad.xyz's forward_auth passes to
@@ -163,3 +162,11 @@ clamav_exclude_paths: [/var/cache/caddy/go/pkg/mod]
 # watched.
 aide_exclude_paths_host:
   [/srv/cydia, /var/lib/caddy-ranges, /caddy/certificates, /caddy/locks, /caddy/last_clean.json, /caddy/ech, /caddy/autosave.json]
+
+# Caddy's and cloudflare-ddns's tokens, tofu/cloudflare's dns_tokens output,
+# read on the operator's machine, which needs tofu/cloudflare/prepare.sh's
+# inputs.
+ingress_dns_tokens: >-
+  {{ lookup('cloud.terraform.tf_output', 'dns_tokens',
+            project_path=inventory_dir ~ '/../../tofu/cloudflare',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}

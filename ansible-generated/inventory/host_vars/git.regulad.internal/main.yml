@@ -15,6 +15,12 @@ host_files_list:
 
 quadlet_env_files:
   cloudflared: "TUNNEL_TOKEN={{ cloudflared_tunnel_token }}"
+# The git tunnel's token, tofu/cloudflare's git_tunnel_token output, read on the
+# operator's machine, which needs tofu/cloudflare/prepare.sh's inputs.
+cloudflared_tunnel_token: >-
+  {{ lookup('cloud.terraform.tf_output', 'git_tunnel_token',
+            project_path=inventory_dir ~ '/../../tofu/cloudflare',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
 
 # Forgejo's local administrator, which maintenance.yml's forgejo-upgrade logs
 # in as through the API; its password, forgejo_admin_password, is in

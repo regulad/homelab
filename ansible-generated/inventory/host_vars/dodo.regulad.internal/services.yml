@@ -24,7 +24,8 @@ quadlet_services:
     restart: always
     wanted_by: [multi-user.target, default.target]
 
-# The token certbot also uses, and the Discord webhook, from secrets.sops.yml.
+# The token certbot also uses, from tofu/cloudflare, and the Discord webhook,
+# from secrets.sops.yml.
 quadlet_env_files:
   cloudflare-ddns: |-
     CLOUDFLARE_API_TOKEN={{ cloudflare_api_token }}

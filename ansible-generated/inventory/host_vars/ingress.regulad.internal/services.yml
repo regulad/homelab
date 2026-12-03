@@ -24,7 +24,7 @@ quadlet_services:
       # Keep the record across restarts and auto-updates.
       DELETE_ON_STOP: "false"
       DELETE_ON_FAILURE: "true"
-    # CLOUDFLARE_API_TOKEN and SHOUTRRR, from secrets.sops.yml.
+    # CLOUDFLARE_API_TOKEN and SHOUTRRR, below.
     env_file: true
     restart: always
     wanted_by: [multi-user.target, default.target]
@@ -49,3 +49,10 @@ quadlet_services:
       - /etc/ssl/certs:/etc/ssl/certs:ro
     restart: always
     wanted_by: [multi-user.target, default.target]
+
+# cloudflare-ddns's token, tofu/cloudflare's, and its Discord webhook, from
+# secrets.sops.yml.
+quadlet_env_files:
+  cloudflare-ddns: |-
+    CLOUDFLARE_API_TOKEN={{ ingress_dns_tokens.ingress_ddns }}
+    SHOUTRRR={{ cloudflare_ddns_shoutrrr }}
