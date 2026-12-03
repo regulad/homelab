@@ -4,20 +4,38 @@ mail_relay_account: null-tailscalerouter-pubsub
 
 tailscale_enabled: true
 tailscale_tags: [edge-pubsub--wahlecloud--oraclevcn--com, relay]
-# The Oracle VCN's subnet router and peer relay, with SNAT off. Its IPv6 /64 and
-# the relay's static endpoints, which include public addresses, are in
-# secrets.sops.yml.
+# tofu/oracle's tailnet output, the services subnet and this host's addresses
+# in it, and this host's public addresses, read by the stage's tofu-oracle on
+# the operator's machine, which needs tofu/oracle/prepare.sh run first.
+tailscalerouter_tailnet: >-
+  {{ lookup('cloud.terraform.tf_output', 'tailnet',
+            project_path=inventory_dir ~ '/../../tofu/oracle',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-oracle')) }}
+tailscalerouter_public_addresses: >-
+  {{ lookup('cloud.terraform.tf_output', 'public_addresses',
+            project_path=inventory_dir ~ '/../../tofu/oracle',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-oracle')).tailscalerouter }}
+# The peer relay's UDP port, which the firewall opens below.
+tailscalerouter_relay_port: 39127
+
+# The Oracle VCN's subnet router, advertising the services subnet, and peer
+# relay, reachable at its VCN address and its public ones, with SNAT off.
 tailscale_settings:
   hostname: pubsub-wahlecloud-oraclevcn-com
-  advertise_routes: [10.131.80.0/24, "{{ tailscale_vcn_ipv6_route }}"]
+  advertise_routes:
+    - "{{ tailscalerouter_tailnet.services.ipv4 }}"
+    - "{{ tailscalerouter_tailnet.services.ipv6 }}"
   snat_subnet_routes: false
   accept_routes: true
   accept_dns: false
   stateful_filtering: false
   operator: regulad
   auto_update: true
-  relay_server_port: 39127
-  relay_server_static_endpoints: "{{ tailscale_relay_static_endpoints | split(',') }}"
+  relay_server_port: "{{ tailscalerouter_relay_port }}"
+  relay_server_static_endpoints:
+    - "{{ tailscalerouter_tailnet.tailscalerouter.ipv4 }}:{{ tailscalerouter_relay_port }}"
+    - "{{ tailscalerouter_public_addresses.ipv4 }}:{{ tailscalerouter_relay_port }}"
+    - "[{{ tailscalerouter_public_addresses.ipv6 }}]:{{ tailscalerouter_relay_port }}"
 
 # Forwarding for the subnet routes, and TCP Fast Open off, as set by hand while
 # debugging dnsmasq.
@@ -32,7 +50,7 @@ kernel_params_sysctl_files:
 firewalld_zones:
   public:
     services: [ssh, dhcpv6-client, dns]
-    ports: [39127/udp]
+    ports: ["{{ tailscalerouter_relay_port }}/udp"]
     forward: true
 
 host_files_packages: [unbound]
