@@ -59,7 +59,9 @@ freeipa_users_public:
   # send as noreply@doppelgangerhq.com. Postfix lets a login send as an
   # address only when the account's addresses include the login,
   # <uid>@regulad.xyz, so it holds that too. Its password is tofu/supabase's
-  # smtp_password; it expires at 2038-01-19 03:14:07 UTC, FreeIPA's latest.
+  # smtp_password output, read on the operator's machine, which needs
+  # tofu/supabase/prepare.sh's inputs; it expires at 2038-01-19 03:14:07 UTC,
+  # FreeIPA's latest.
   - name: svc-doppelganger-supabase
     first: Doppelganger Supabase
     last: Service
@@ -67,8 +69,9 @@ freeipa_users_public:
       - noreply@doppelgangerhq.com
       - svc-doppelganger-supabase@regulad.xyz
     password: >-
-      {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/supabase/secrets.sops.yaml',
-                extract='["smtp_password"]') }}
+      {{ lookup('cloud.terraform.tf_output', 'smtp_password',
+                project_path=inventory_dir ~ '/../../tofu/supabase',
+                binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
     passwordexpiration: "20380119031407Z"
   # regubot, Parker's GitHub machine account (tofu/github-user): its mailbox,
   # which receives GitHub's mail to the account and is read by logging in to

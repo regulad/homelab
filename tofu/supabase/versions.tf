@@ -13,5 +13,9 @@ terraform {
       source  = "supabase/supabase"
       version = "= 1.11.1"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "= 3.9.1"
+    }
   }
 }

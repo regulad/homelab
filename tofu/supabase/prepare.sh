@@ -60,8 +60,8 @@ _homelab_supabase_prepare() {
     done
     plaintext=$(_homelab_sops decrypt --output-type json "$dir/secrets.sops.yaml") || return 1
     if ! printf '%s\n' "$plaintext" |
-        jq -e '((.state_encryption_passphrase // "") != "") and ((.database_password // "") != "")' >/dev/null; then
-        echo 'prepare.sh: unexpected supabase input file: expected state_encryption_passphrase and database_password inputs.' >&2
+        jq -e '(.state_encryption_passphrase // "") != ""' >/dev/null; then
+        echo 'prepare.sh: unexpected supabase input file: expected a state_encryption_passphrase input.' >&2
         return 1
     fi
     # tofu/gcp's state passphrase, which gcp.tf needs to read its outputs, joins
