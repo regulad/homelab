@@ -149,3 +149,19 @@ output "pterodactyl_database_password" {
   value     = random_password.pterodactyl_database.result
   sensitive = true
 }
+
+# The panel's Laravel APP_KEY, base64: and the base64 of 32 random bytes, which
+# ansible-generated writes into its .env from the pterodactyl_app_key output.
+# The panel encrypts with it what it stores encrypted, and decrypts with it or
+# with an earlier key in APP_PREVIOUS_KEYS, so values stored under the key the
+# panel was installed with stay readable. Pterodactyl documents no
+# re-encryption. Replacing it adds a key: move the current one into the
+# previous keys first, then apply and run site.yml --tags pterodactyl.
+resource "random_bytes" "pterodactyl_app_key" {
+  length = 32
+}
+
+output "pterodactyl_app_key" {
+  value     = "base64:${random_bytes.pterodactyl_app_key.base64}"
+  sensitive = true
+}

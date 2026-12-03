@@ -30,14 +30,21 @@ pterodactyl_database_password: >-
   {{ lookup('cloud.terraform.tf_output', 'pterodactyl_database_password',
             project_path=inventory_dir ~ '/../../tofu/gonkputer',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
-# The panel's .env. APP_KEY, which encrypts what the panel stores encrypted,
-# and HASHIDS_SALT, which its public IDs are made from, are in
-# secrets.sops.yml, kept from its install: changing either breaks what the
-# panel holds. Redis, on loopback, takes no password.
+# The panel's Laravel APP_KEY, with which it encrypts what it stores
+# encrypted: tofu/gonkputer's pterodactyl_app_key output, read likewise.
+pterodactyl_app_key: >-
+  {{ lookup('cloud.terraform.tf_output', 'pterodactyl_app_key',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+# The panel's .env. APP_PREVIOUS_KEYS, the key the panel was installed with,
+# keeps what it encrypted readable, and HASHIDS_SALT, which its public IDs are
+# made from, are in secrets.sops.yml, kept from its install. Redis, on
+# loopback, takes no password.
 pterodactyl_env: |
   APP_ENV=production
   APP_DEBUG=false
   APP_KEY={{ pterodactyl_app_key }}
+  APP_PREVIOUS_KEYS={{ pterodactyl_previous_app_key }}
   APP_THEME=pterodactyl
   APP_TIMEZONE=America/New_York
   APP_URL="https://pterodactyl.regulad.xyz"
