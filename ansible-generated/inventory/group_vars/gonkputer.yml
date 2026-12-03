@@ -24,3 +24,11 @@ docker_registry_mirrors: ["https://{{ podman_registry_mirrors['docker.io'] }}"]
 # fetch fails.
 cargo_crates_io_mirror: "sparse+{{ hostvars[groups['nexus_servers'] | first]['nexus_url'] }}/repository/crates-io/"
 matrix_crates_io_mirror: "{{ cargo_crates_io_mirror }}"
+
+# Each guest's mail relay password, tofu/gonkputer's mail_relay_passwords
+# output, read by the stage's tofu-gonkputer on the operator's machine, which
+# needs tofu/gonkputer/prepare.sh run first.
+mail_relay_password: >-
+  {{ lookup('cloud.terraform.tf_output', 'mail_relay_passwords',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer'))[inventory_hostname] }}

@@ -7,7 +7,9 @@ mail_relay_family: ""
 # convention; mail.regulad.xyz lets it log in and send as <account>@<domain>.
 mail_relay_account: null-{{ inventory_hostname | split('.') | first }}
 mail_relay_domain: regulad.xyz
-# The account's password, from the host's secrets.sops.yml.
+# The account's password: a generated host's from its OpenTofu root's
+# mail_relay_passwords output (ansible-generated's group_vars), a hardware
+# host's from its secrets.sops.yml.
 mail_relay_password: ""
 # When the account's password expires: 2038-01-19 03:14:07 UTC, FreeIPA's
 # latest, so the relay login never expires.

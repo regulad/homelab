@@ -13,5 +13,9 @@ terraform {
       source  = "oracle/oci"
       version = "= 9.9.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "= 3.9.1"
+    }
   }
 }

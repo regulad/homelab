@@ -29,3 +29,11 @@ host_files_selinux_state: "{{ 'enforcing' if 'rhel' in group_names else '' }}"
 # host_files_removed_packages in its host_vars, without them.
 host_files_removed_packages: >-
   {{ ['nfs-utils', 'rpcbind', 'gssproxy'] if 'rhel' in group_names else ['nfs-common', 'rpcbind'] }}
+
+# Each instance's mail relay password, tofu/oracle's mail_relay_passwords
+# output, read by the stage's tofu-oracle on the operator's machine, which
+# needs tofu/oracle/prepare.sh run first.
+mail_relay_password: >-
+  {{ lookup('cloud.terraform.tf_output', 'mail_relay_passwords',
+            project_path=inventory_dir ~ '/../../tofu/oracle',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-oracle'))[inventory_hostname] }}
