@@ -3,7 +3,8 @@
 # starts (bailout's peers have no endpoint), NATed out of the VCN. Each is
 # keyed by bailout's interface, with arawi's tunnel on the other end, and
 # carries one address family over the other (outer). arawi's wireguard.xml.j2
-# reads these too; each side's private keys are in its secrets.sops.yml.
+# reads these too; each side's private keys are in its secrets.sops.yml, and
+# each tunnel's preshared key is bailout_wireguard_psks below.
 bailout_wireguard_tunnels:
   wg0:
     name: bailout646
@@ -25,6 +26,16 @@ bailout_wireguard_tunnels:
     arawi_address: 172.16.31.130
     bailout_public_key: ieg2CIQa1duOYKuYjMr7LZ+jGL04khzjXAM+jLni02o=
     arawi_public_key: n2fd/m3VsM2Co5x3KxPAIwjmp856vO0Bx0gUjFtMOiQ=
+# Each tunnel's preshared key, by bailout's interface: tofu/oracle's
+# bailout_wireguard_psks output, read on the operator's machine through the
+# stage's tofu-oracle, which needs tofu/oracle/prepare.sh run first. arawi
+# reads it through hostvars. The keypairs are legacy; this key keeps the
+# tunnels confidential to an attacker who derives them (tofu/oracle's
+# wireguard.tf).
+bailout_wireguard_psks: >-
+  {{ lookup('cloud.terraform.tf_output', 'bailout_wireguard_psks',
+            project_path=inventory_dir ~ '/../../tofu/oracle',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-oracle')) }}
 
 # Forwarding for the tunnels, as written by hand.
 kernel_params_sysctl_files:

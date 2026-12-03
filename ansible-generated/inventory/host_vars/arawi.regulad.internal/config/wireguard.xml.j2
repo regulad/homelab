@@ -9,7 +9,9 @@
 		<hide_peers>yes</hide_peers>
 	</config>
 {# bailout's tunnels, declared in its host_vars; arawi's own private keys are
-    in its secrets.sops.yml, and bailout's addresses come from OpenTofu state. #}
+    in its secrets.sops.yml, bailout's addresses come from OpenTofu state, and
+    each tunnel's preshared key, by bailout's interface, from tofu/oracle's
+    bailout_wireguard_psks output through bailout's host_vars. #}
 {% set bailout = hostvars['bailout'] %}
 	<tunnels>
 {% for tunnel in bailout.bailout_wireguard_tunnels.values() %}
@@ -32,7 +34,7 @@
 {% endfor %}
 	</tunnels>
 	<peers>
-{% for tunnel in bailout.bailout_wireguard_tunnels.values() %}
+{% for interface, tunnel in bailout.bailout_wireguard_tunnels.items() %}
 		<item>
 			<allowedips>
 				<row>
@@ -46,7 +48,7 @@
 			<descr>{{ tunnel.name }}</descr>
 			<persistentkeepalive></persistentkeepalive>
 			<publickey>{{ tunnel.bailout_public_key }}</publickey>
-			<presharedkey></presharedkey>
+			<presharedkey>{{ bailout.bailout_wireguard_psks[interface] }}</presharedkey>
 			<endpoint>{{ bailout.public_ip if tunnel.outer == 'ipv4' else bailout.ipv6_address }}</endpoint>
 			<port>{{ tunnel.port }}</port>
 		</item>

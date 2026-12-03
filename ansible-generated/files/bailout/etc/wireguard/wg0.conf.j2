@@ -7,4 +7,5 @@ PrivateKey = {{ wireguard_private_keys.wg0 }}
 [Peer]
 # {{ tunnel.name | replace('bailout', '') }}
 PublicKey = {{ tunnel.arawi_public_key }}
+PresharedKey = {{ bailout_wireguard_psks.wg0 }}
 AllowedIPs = {{ tunnel.arawi_address }}/128
