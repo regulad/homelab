@@ -3,7 +3,7 @@
 locals {
   # Reused by the address assignments and subnet DNS configuration.
   router_ipv4_address = "10.131.80.239"
-  router_ipv6_address = cidrhost(var.ipv6_subnet_cidrs.wahlecloud, parseint("0000efc0c5471a01", 16))
+  router_ipv6_address = cidrhost(local.ipv6_subnet_cidrs.wahlecloud, parseint("0000efc0c5471a01", 16))
 }
 
 resource "oci_core_instance" "router" {

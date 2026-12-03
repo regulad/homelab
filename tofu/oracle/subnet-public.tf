@@ -15,7 +15,7 @@ resource "oci_core_subnet" "services" {
   cidr_block                = "10.131.80.0/24"
   dhcp_options_id           = oci_core_dhcp_options.services_public.id
   dns_label                 = "pubsub"
-  ipv6cidr_blocks           = [var.ipv6_subnet_cidrs.wahlecloud]
+  ipv6cidr_blocks           = [local.ipv6_subnet_cidrs.wahlecloud]
   prohibit_internet_ingress = false
   route_table_id            = oci_core_route_table.services_public.id
   security_list_ids         = [oci_core_security_list.services_public.id, oci_core_security_list.services_default.id]

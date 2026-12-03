@@ -126,7 +126,7 @@ data "oci_core_vnic_attachments" "livekit" {
 resource "oci_core_ipv6" "livekit" {
   display_name = "ipv620251219003930"
   subnet_id    = oci_core_subnet.services.id
-  ip_address   = cidrhost(var.ipv6_subnet_cidrs.wahlecloud, parseint("000099cd7ea59801", 16))
+  ip_address   = cidrhost(local.ipv6_subnet_cidrs.wahlecloud, parseint("000099cd7ea59801", 16))
   lifetime     = "RESERVED"
   vnic_id      = one(data.oci_core_vnic_attachments.livekit.vnic_attachments).vnic_id
 

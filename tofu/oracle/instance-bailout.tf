@@ -113,7 +113,7 @@ data "oci_core_vnic_attachments" "bailout" {
 resource "oci_core_ipv6" "bailout" {
   display_name = "ipv620260809235715"
   subnet_id    = oci_core_subnet.services.id
-  ip_address   = cidrhost(var.ipv6_subnet_cidrs.wahlecloud, parseint("0000e821108db201", 16))
+  ip_address   = cidrhost(local.ipv6_subnet_cidrs.wahlecloud, parseint("0000e821108db201", 16))
   lifetime     = "RESERVED"
   vnic_id      = one(data.oci_core_vnic_attachments.bailout.vnic_attachments).vnic_id
 

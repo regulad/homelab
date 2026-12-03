@@ -43,8 +43,8 @@ resource "oci_core_instance" "riko" {
     skip_source_dest_check = false
 
     ipv6address_ipv6subnet_cidr_pair_details {
-      ipv6address     = cidrhost(var.ipv6_subnet_cidrs.wahlecloud, parseint("0000000000000088", 16))
-      ipv6subnet_cidr = var.ipv6_subnet_cidrs.wahlecloud
+      ipv6address     = cidrhost(local.ipv6_subnet_cidrs.wahlecloud, parseint("0000000000000088", 16))
+      ipv6subnet_cidr = local.ipv6_subnet_cidrs.wahlecloud
     }
   }
 

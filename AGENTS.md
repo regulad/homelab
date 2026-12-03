@@ -318,7 +318,7 @@ plan shows an unintended destroy or replace.
   - Rules that differ by family stay explicit.
   - A shared address pair never implies a permission for both families. Comment any family-only exception, such as an IPv4-only peering rule.
   - Constants that belong to one subnet or host live at the top of that file; a VCN's pairs live in its `network-<vcn>.tf`, and pairs several files use in `locals.tf`.
-- **Addresses:** GUA host addresses are `cidrhost(var.ipv6_subnet_cidrs.<vcn>, parseint("<64-bit hex suffix>", 16))`. Enclosing prefixes are derived from the encrypted `/64`, never written.
+- **Addresses:** GUA host addresses are `cidrhost(local.ipv6_subnet_cidrs.<vcn>, parseint("<64-bit hex suffix>", 16))`. Each subnet's `/64` is its index within the `/56` Oracle allocated to its VCN, read from state, so no GUA prefix is written.
 - **Lookups:** read a host's VNIC through a `data "oci_core_vnic_attachments"` filtered to `ATTACHED` and `one()`, so a second VNIC fails loudly instead of being guessed.
 - **Inputs:** sensitive inputs are `sensitive = true` and `nullable = false` and come from `secrets.sops.json`. Non-sensitive values are inline HCL, not variables. Resource-free constants shared by several roots live in `tofu/shared`.
 - **Versions:** pins live only in each root's `versions.tf`. OpenTofu's own version is its `language { compatible_with { opentofu } }` block, since OpenTofu ignores `required_version` in `.tf` files. Child modules declare provider sources only and start with `# tflint-ignore-file: terraform_required_version, terraform_required_providers`.

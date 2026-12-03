@@ -160,7 +160,7 @@ data "oci_core_vnic_attachments" "mail" {
 resource "oci_core_ipv6" "mail" {
   display_name = "ipv620251208230834"
   subnet_id    = oci_core_subnet.services.id
-  ip_address   = cidrhost(var.ipv6_subnet_cidrs.wahlecloud, parseint("0000e075c8d7eb01", 16))
+  ip_address   = cidrhost(local.ipv6_subnet_cidrs.wahlecloud, parseint("0000e075c8d7eb01", 16))
   lifetime     = "RESERVED"
   vnic_id      = one(data.oci_core_vnic_attachments.mail.vnic_attachments).vnic_id
 

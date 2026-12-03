@@ -5,8 +5,8 @@ locals {
   # The VCN's own address space, for rules admitting its hosts.
   dual_stack_wahlecloud_cidrs = {
     ipv4 = "10.131.0.0/16"
-    # Derive the enclosing /56 without publishing the GUA prefix.
-    ipv6 = cidrsubnet(replace(var.ipv6_subnet_cidrs.wahlecloud, "/64", "/56"), 0, 0)
+    # The /56 Oracle allocated, from state, so no GUA prefix is published.
+    ipv6 = sensitive(one(oci_core_vcn.services.ipv6cidr_blocks))
   }
 }
 

@@ -25,6 +25,14 @@ locals {
     "bronze" = "ocid1.volumebackuppolicy.oc1..aaaaaaaadrzfwjb5tflixtmy5axp2kx65uqakgnupfogabzjhtn5x5dfra6q"
   }
 
+  # Each subnet's GUA /64, by VCN: its index within the /56 Oracle allocated to
+  # the VCN, which state holds, so no GUA prefix is written here. Sensitive,
+  # as it was while SOPS held it, so plans don't show it.
+  ipv6_subnet_cidrs = sensitive({
+    legacy     = cidrsubnet(one(oci_core_vcn.legacy.ipv6cidr_blocks), 8, 190)
+    wahlecloud = cidrsubnet(one(oci_core_vcn.services.ipv6cidr_blocks), 8, 80)
+  })
+
   # Reuse these stable family keys for rules that are identical across IPv4 and IPv6.
   dual_stack_internet_cidrs = {
     ipv4 = "0.0.0.0/0"

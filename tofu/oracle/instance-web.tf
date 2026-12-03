@@ -172,7 +172,7 @@ data "oci_core_vnic_attachments" "web" {
 resource "oci_core_ipv6" "web" {
   display_name = "ipv620251101052630"
   subnet_id    = oci_core_subnet.legacy.id
-  ip_address   = cidrhost(var.ipv6_subnet_cidrs.legacy, parseint("0000403c37ed6001", 16))
+  ip_address   = cidrhost(local.ipv6_subnet_cidrs.legacy, parseint("0000403c37ed6001", 16))
   lifetime     = "EPHEMERAL"
   vnic_id      = one(data.oci_core_vnic_attachments.web.vnic_attachments).vnic_id
 

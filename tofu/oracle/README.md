@@ -102,12 +102,12 @@ IPv4 addresses/CIDRs, ULA and Tailscale ranges are plaintext HCL.
 `../shared/tailscale.tf` exports the common Tailscale IPv4/IPv6 ranges through a
 resource-free module that every provider root can call; the network and subnet
 files read its `tailscale_cidrs` output. Wahlecloud also names its repeated
-home-LAN CIDR and router address in locals. GUA IPv6 `/64` prefixes remain
-encrypted in `ipv6_subnet_cidrs`, keyed by VCN; our router next-hop OCIDs remain
-encrypted in `router_next_hop_ids`. Instance files combine their VCN's prefix
-with a plaintext 64-bit hexadecimal host suffix using `cidrhost` and
-`parseint`. The enclosing wahlecloud `/56` is derived from its `/64`, so no GUA
-network prefix is published in HCL.
+home-LAN CIDR and router address in locals. Each subnet's GUA IPv6 `/64` is
+`local.ipv6_subnet_cidrs`, keyed by VCN: a plaintext index within the `/56`
+Oracle allocated to the VCN, which state holds, so no GUA prefix is written in
+HCL or SOPS. Our router next-hop OCIDs remain encrypted in
+`router_next_hop_ids`. Instance files combine their VCN's prefix with a
+plaintext 64-bit hexadecimal host suffix using `cidrhost` and `parseint`.
 
 `secrets.sops.json` stores those prefixes and the other inputs that remain
 sensitive: the tenancy and router next-hop identifiers, and the state encryption

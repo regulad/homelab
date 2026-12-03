@@ -50,7 +50,7 @@ output "tailnet" {
   # The IPv6 values derive from the encrypted /64 prefix.
   sensitive = true
   value = {
-    services        = { ipv4 = oci_core_subnet.services.cidr_block, ipv6 = var.ipv6_subnet_cidrs.wahlecloud }
+    services        = { ipv4 = oci_core_subnet.services.cidr_block, ipv6 = local.ipv6_subnet_cidrs.wahlecloud }
     pihole2         = { ipv4 = local.pihole2_ipv4_address, ipv6 = local.pihole2_ipv6_address }
     tailscalerouter = { ipv4 = local.router_ipv4_address, ipv6 = local.router_ipv6_address }
   }

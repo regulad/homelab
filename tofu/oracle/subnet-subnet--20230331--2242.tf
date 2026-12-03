@@ -8,7 +8,7 @@ resource "oci_core_subnet" "legacy" {
   cidr_block                = "10.0.0.0/24"
   dhcp_options_id           = oci_core_dhcp_options.legacy_default.id
   dns_label                 = "subnet03312242"
-  ipv6cidr_blocks           = [var.ipv6_subnet_cidrs.legacy]
+  ipv6cidr_blocks           = [local.ipv6_subnet_cidrs.legacy]
   prohibit_internet_ingress = false
   route_table_id            = oci_core_route_table.legacy_default.id
   security_list_ids         = [oci_core_security_list.legacy_default.id]

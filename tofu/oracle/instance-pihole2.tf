@@ -5,7 +5,7 @@
 
 locals {
   pihole2_ipv4_address = "10.131.80.53"
-  pihole2_ipv6_address = cidrhost(var.ipv6_subnet_cidrs.wahlecloud, parseint("0000000000000053", 16))
+  pihole2_ipv6_address = cidrhost(local.ipv6_subnet_cidrs.wahlecloud, parseint("0000000000000053", 16))
 }
 
 resource "oci_core_instance" "pihole2" {
@@ -49,7 +49,7 @@ resource "oci_core_instance" "pihole2" {
 
     ipv6address_ipv6subnet_cidr_pair_details {
       ipv6address     = local.pihole2_ipv6_address
-      ipv6subnet_cidr = var.ipv6_subnet_cidrs.wahlecloud
+      ipv6subnet_cidr = local.ipv6_subnet_cidrs.wahlecloud
     }
   }
 
