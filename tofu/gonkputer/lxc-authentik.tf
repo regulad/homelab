@@ -150,3 +150,18 @@ resource "ansible_host" "authentik" {
     proxmox_vmid = proxmox_virtual_environment_container.authentik.vm_id
   }
 }
+
+# The API token of homelab-tofu, tofu/authentik's service account:
+# ansible-generated's homelab-tofu blueprint gives it to authentik, and
+# tofu/authentik signs in with it, both from the authentik_tofu_token output.
+# Replacing it rotates it: apply, then site.yml --tags host_files on authentik,
+# whose worker applies the changed blueprint.
+resource "random_password" "authentik_tofu_token" {
+  length  = 64
+  special = false
+}
+
+output "authentik_tofu_token" {
+  value     = random_password.authentik_tofu_token.result
+  sensitive = true
+}

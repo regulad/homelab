@@ -1,9 +1,8 @@
 # OpenTofu signs in as homelab-tofu, a service account in the superuser group
 # authentik Admins, through Caddy on ingress. ansible-generated's homelab-tofu
-# blueprint defines the account and its token, authentik_tofu_token in the
-# authentik host's secrets.sops.yml, which sourcing prepare.sh exports as
-# TF_VAR_authentik_token.
+# blueprint defines the account and its token, tofu/gonkputer's
+# authentik_tofu_token output, which gonkputer.tf reads from its state.
 provider "authentik" {
   url   = "https://authentik.regulad.xyz"
-  token = var.authentik_token
+  token = data.terraform_remote_state.gonkputer.outputs.authentik_tofu_token
 }

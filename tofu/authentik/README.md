@@ -19,9 +19,10 @@ reach it.
 | `system-settings.tf` | The system settings |
 | `defaults.tf` | The flows, signing key and scope mappings authentik makes itself, read through data sources |
 | `outputs.tf` | The `oauth_client_ids` output, each OAuth2 provider's client ID, and the sensitive `oauth_client_secrets`, the secrets authentik generated for the clients `ansible-generated` configures, each by application slug |
-| `variables.tf` | The API token and LDAP bind password inputs |
+| `gonkputer.tf` | `tofu/gonkputer`'s outputs, read from its state: the API token |
+| `variables.tf` | The LDAP bind password input |
 | `providers.tf`, `versions.tf` | Provider auth and pinned versions |
-| `state.tf` | Enforced state encryption and its passphrase input |
+| `state.tf` | Enforced state encryption with its passphrase input, and `tofu/gonkputer`'s passphrase for reading its state |
 
 A `-` inside a slug is written as `--` in its file name; resource labels write it as `_`.
 
@@ -63,15 +64,17 @@ OpenTofu authenticates as `homelab-tofu`, an authentik service account in the su
 group `authentik Admins`, with a non-expiring API token. Both are defined by the
 `homelab-tofu` blueprint, which `ansible-generated` renders into
 `/opt/authentik/blueprints/` (`files/authentik.regulad.internal/opt/authentik/blueprints/`)
-and the worker applies from `/blueprints/homelab`. The token is `authentik_tofu_token` in
-the authentik host's `ansible-generated/inventory/host_vars/authentik.regulad.internal/secrets.sops.yml`,
-its one copy, which `prepare.sh` exports as `TF_VAR_authentik_token` (`variables.tf`); the URL,
+and the worker applies from `/blueprints/homelab`. The token is `tofu/gonkputer`'s
+`random_password.authentik_tofu_token`, which the blueprint takes from its
+`authentik_tofu_token` output and `gonkputer.tf` reads from its state, with the passphrase
+`prepare.sh` adds to the inputs from `tofu/gonkputer/secrets.sops.json`; the URL,
 `https://authentik.regulad.xyz`, is in `providers.tf`. So `ansible-generated` must have
 placed the blueprint before this root can sign in.
 
-To rotate the token, generate a new `authentik_tofu_token`, run `site.yml --tags
-host_files --limit authentik.regulad.internal`, and source `prepare.sh` again: the changed
-file is applied by the worker, which overwrites the token's key. authentik keeps no pruning
+To rotate the token, replace it in `tofu/gonkputer` (`tofu apply -replace`), then run
+`site.yml --tags host_files --limit authentik.regulad.internal`: the changed file is applied
+by the worker, which overwrites the token's key. Until then, this root's plans fail to sign
+in. authentik keeps no pruning
 state for blueprints, so removing the file leaves the account and its token in place; delete
 them by hand, or with an `absent` entry, to revoke them.
 
@@ -80,7 +83,7 @@ them by hand, or with an `absent` entry, to revoke them.
 From the repository root, in bash or zsh on Linux or macOS:
 
 ```bash
-. tofu/authentik/prepare.sh       # exports the token and backend credentials, decrypts inputs
+. tofu/authentik/prepare.sh       # exports the backend credentials, decrypts inputs
 tofu -chdir=tofu/authentik init -input=false -lockfile=readonly
 tofu -chdir=tofu/authentik validate
 tofu -chdir=tofu/authentik plan -input=false -detailed-exitcode
@@ -88,7 +91,8 @@ tofu -chdir=tofu/authentik plan -input=false -detailed-exitcode
 
 `prepare.sh` must be sourced, not executed, so its exports reach the shell that runs
 `tofu`. It needs `sops`, `jq` and `git`. It decrypts `secrets.sops.yaml` into the ignored
-`secrets.auto.tfvars.json`, which holds the state passphrase and the bind password.
+`secrets.auto.tfvars.json`, which holds the state passphrase and the bind password, with
+`tofu/gonkputer`'s state passphrase from that root's file.
 
 State and saved plans use enforced AES-GCM encryption. Never change or lose the passphrase.
 State is remote, in the `homelab-tofu-state` bucket that `tofu/oracle` manages, under the key

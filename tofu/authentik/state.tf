@@ -12,6 +12,14 @@ variable "state_encryption_passphrase" {
   }
 }
 
+# tofu/gonkputer's own state passphrase, which prepare.sh reads from
+# tofu/gonkputer/secrets.sops.json, to decrypt the outputs gonkputer.tf reads.
+variable "gonkputer_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
 terraform {
   # Credentials and the endpoint, which names the tenancy, come from the
   # environment that sourcing prepare.sh exports from tofu/shared/backend.sops.env.
@@ -46,6 +54,22 @@ terraform {
     plan {
       method   = method.aes_gcm.authentik
       enforced = true
+    }
+
+    # tofu/gonkputer's state, for gonkputer.tf. The key provider keeps
+    # tofu/gonkputer's name, which its state's encryption metadata records.
+    key_provider "pbkdf2" "gonkputer" {
+      passphrase = var.gonkputer_state_encryption_passphrase
+    }
+
+    method "aes_gcm" "gonkputer" {
+      keys = key_provider.pbkdf2.gonkputer
+    }
+
+    remote_state_data_sources {
+      remote_state_data_source "gonkputer" {
+        method = method.aes_gcm.gonkputer
+      }
     }
   }
 }

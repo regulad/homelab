@@ -1,6 +1,6 @@
-# The service account tofu/authentik signs in as, with its API token, which
-# tofu/authentik's prepare.sh reads from the same SOPS file this is rendered
-# from. The worker applies it whenever this file changes, and overwrites the
+# The service account tofu/authentik signs in as, with its API token,
+# tofu/gonkputer's authentik_tofu_token output, which tofu/authentik reads too.
+# The worker applies it whenever this file changes, and overwrites the
 # account's and the token's attributes then, so the token rotates with
 # authentik_tofu_token.
 version: 1

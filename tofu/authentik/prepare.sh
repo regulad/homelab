@@ -1,8 +1,9 @@
 # shellcheck shell=sh
-# Prepare the calling shell to run OpenTofu in tofu/authentik: export the
-# homelab-tofu service account's token, from the authentik host's Ansible
-# secrets, whose blueprint defines it, and the state backend's credentials, and
-# decrypt the OpenTofu inputs into the gitignored secrets.auto.tfvars.json file.
+# Prepare the calling shell to run OpenTofu in tofu/authentik: export the state
+# backend's credentials, and decrypt the OpenTofu inputs, with tofu/gonkputer's
+# state passphrase, into the gitignored secrets.auto.tfvars.json file.
+# homelab-tofu's token, which the provider signs in with, is tofu/gonkputer's
+# output, which gonkputer.tf reads with that passphrase.
 #
 # Source it from anywhere in the clone; do not execute it:
 #
@@ -27,20 +28,12 @@ _homelab_sops() {
 _homelab_authentik_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext token backend name value
+    local root dir destination plaintext gonkputer backend name value
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/authentik"
     destination="$dir/secrets.auto.tfvars.json"
     if ! git -C "$dir" check-ignore -q -- "$destination"; then
         echo 'prepare.sh: decrypted inputs must be gitignored.' >&2
-        return 1
-    fi
-    # The provider's token, which the homelab-tofu blueprint gives authentik.
-    # Its value is never printed.
-    token=$(_homelab_sops decrypt --extract '["authentik_tofu_token"]' \
-        "$root/ansible-generated/inventory/host_vars/authentik.regulad.internal/secrets.sops.yml") || return 1
-    if [ -z "$token" ]; then
-        echo "prepare.sh: the authentik host's secrets.sops.yml has an empty authentik_tofu_token." >&2
         return 1
     fi
     # The s3 backend reads these from the environment, so they never reach
@@ -58,6 +51,18 @@ _homelab_authentik_prepare() {
         echo 'prepare.sh: unexpected authentik input file: expected state_encryption_passphrase and ldap_bind_password inputs.' >&2
         return 1
     fi
+    # tofu/gonkputer's state passphrase, which gonkputer.tf needs to read its
+    # outputs, joins the inputs from tofu/gonkputer's own encrypted file, its
+    # only copy. Both pass through pipes, never a command line.
+    gonkputer=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/gonkputer/secrets.sops.json") || return 1
+    if [ -z "$gonkputer" ]; then
+        echo 'prepare.sh: tofu/gonkputer/secrets.sops.json has no state_encryption_passphrase.' >&2
+        return 1
+    fi
+    plaintext=$({
+        printf '%s\n' "$plaintext"
+        printf '%s' "$gonkputer" | jq -R -s '{gonkputer_state_encryption_passphrase: .}'
+    } | jq -s add) || return 1
     if [ -e "$destination" ]; then
         # Compare data, not formatting. Preserve any differing local edits.
         if [ "$(jq -S -c . "$destination")" != "$(printf '%s\n' "$plaintext" | jq -S -c .)" ]; then
@@ -67,12 +72,11 @@ _homelab_authentik_prepare() {
     else
         (umask 077 && printf '%s\n' "$plaintext" >"$destination") || return 1
     fi
-    export "TF_VAR_authentik_token=$token"
     for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_ENDPOINT_URL_S3; do
         value=$(printf '%s\n' "$backend" | sed -n "s/^$name=//p" | head -n 1)
         export "$name=$value"
     done
-    echo 'Loaded the homelab-tofu service account token and state backend credentials for this shell. Decrypted inputs are ready.'
+    echo 'Loaded the state backend credentials for this shell. Decrypted inputs are ready.'
 }
 
 _homelab_authentik_prepare

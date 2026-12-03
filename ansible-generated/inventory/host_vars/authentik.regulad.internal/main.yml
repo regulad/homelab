@@ -3,7 +3,17 @@
 # podman-compose, with the .env (authentik_env) from secrets.sops.yml. Caddy on
 # ingress serves it as authentik.regulad.xyz. Its configuration is
 # tofu/authentik's, which signs in as the service account the homelab-tofu
-# blueprint defines, with authentik_tofu_token from secrets.sops.yml.
+# blueprint defines, with authentik_tofu_token.
+
+# homelab-tofu's API token, which the blueprint gives authentik:
+# tofu/gonkputer's authentik_tofu_token output, read by the stage's
+# tofu-gonkputer on the operator's machine, which needs
+# tofu/gonkputer/prepare.sh run first. tofu/authentik reads the same output.
+authentik_tofu_token: >-
+  {{ lookup('cloud.terraform.tf_output', 'authentik_tofu_token',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+
 host_files_directories:
   - path: /opt/authentik
     mode: "0755"
