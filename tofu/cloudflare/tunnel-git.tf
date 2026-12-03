@@ -1,5 +1,5 @@
 # git: the tunnel that cloudflared on git.regulad.internal runs, and its routes.
-# cloudflared runs with the tunnel's token, from that host's secrets.sops.yml.
+# cloudflared runs with the tunnel's token, outputs.tf's git_tunnel_token.
 
 resource "cloudflare_zero_trust_tunnel_cloudflared" "git" {
   name       = "git"
