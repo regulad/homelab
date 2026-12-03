@@ -22,7 +22,6 @@ host_files_list:
     restarts: [orchard-controller.service]
   - path: /etc/orchard/controller.crt
     mode: "0644"
-    content: "{{ orchard_controller_cert }}"
     restarts: [orchard-controller.service]
   - path: /etc/orchard/controller.key
     group: orchard

@@ -25,8 +25,14 @@ orchard_worker_brew_prefix: /opt/homebrew
 # format, built from the shared secrets: each part base64url without padding,
 # the certificate last so that the worker trusts it alone.
 orchard_worker_service_account: worker-{{ inventory_hostname_short }}
+# The controller's self-signed certificate, the plaintext file its host copies,
+# byte for byte.
+orchard_worker_controller_cert: >-
+  {{ lookup('ansible.builtin.file',
+            inventory_dir ~ '/../../ansible-generated/files/orchard.regulad.internal/etc/orchard/controller.crt',
+            rstrip=false) }}
 orchard_worker_bootstrap_token: >-
   orchard-bootstrap-token-v0.{{
-    [orchard_worker_service_account, orchard_service_account_tokens[orchard_worker_service_account], orchard_controller_cert]
+    [orchard_worker_service_account, orchard_service_account_tokens[orchard_worker_service_account], orchard_worker_controller_cert]
     | map('b64encode') | map('replace', '+', '-') | map('replace', '/', '_')
     | map('regex_replace', '=+$', '') | join('.') }}

@@ -205,7 +205,7 @@ bin/do_task <stage>:apply LIMIT=<hosts> TAGS=<tags> # part of a stage, or all of
 - The Arista takes several `show` commands in one quoted string, one per line.
 - A container's journal: `ssh prodingus 'pct exec <vmid> -- journalctl …'`.
 - overture needs `ssh -o RemoteCommand=none`, and Homebrew isn't on its non-interactive `PATH`.
-- Orchard's API: write `orchard_controller_cert` to a temporary file with `sops decrypt --extract`, and give `curl --config - --cacert <cert>` the line `user = "bootstrap-admin:<token>"` on stdin.
+- Orchard's API: give `curl --config - --cacert ansible-generated/files/orchard.regulad.internal/etc/orchard/controller.crt` the line `user = "bootstrap-admin:<token>"` on stdin.
 
 ## Parallel agents
 
