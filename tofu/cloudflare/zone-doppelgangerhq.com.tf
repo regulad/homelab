@@ -95,6 +95,8 @@ resource "cloudflare_dns_record" "doppelgangerhq_com_smtp_tls_txt" {
   ttl     = 1 # Automatic
 }
 
+# doppelgangerhq.com's former DKIM key, under selector mail, published until
+# mail holds nothing signed with it (dkim.tf has the current one).
 resource "cloudflare_dns_record" "doppelgangerhq_com_mail_domainkey_txt" {
   name    = "mail._domainkey.${cloudflare_zone.doppelgangerhq_com.name}"
   zone_id = cloudflare_zone.doppelgangerhq_com.id

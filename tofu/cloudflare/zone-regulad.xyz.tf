@@ -715,8 +715,8 @@ resource "cloudflare_dns_record" "regulad_xyz_livekit_aaaa" {
   }
 }
 
-# regulad.xyz's DKIM key under selector mail20261119, which mail's Rspamd signs
-# and ARC-seals with.
+# regulad.xyz's former DKIM key, under selector mail20261119, published until
+# mail holds nothing signed with it (dkim.tf has the current one).
 resource "cloudflare_dns_record" "regulad_xyz_mail20261119_domainkey_txt" {
   name    = "mail20261119._domainkey.${cloudflare_zone.regulad_xyz.name}"
   zone_id = cloudflare_zone.regulad_xyz.id

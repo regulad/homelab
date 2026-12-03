@@ -69,6 +69,8 @@ resource "cloudflare_dns_record" "nefumllc_com_dmarc_txt" {
   }
 }
 
+# nefumllc.com's former DKIM key, under selector mail, published until mail
+# holds nothing signed with it (dkim.tf has the current one).
 resource "cloudflare_dns_record" "nefumllc_com_mail_domainkey_txt" {
   name    = "mail._domainkey.${cloudflare_zone.nefumllc_com.name}"
   zone_id = cloudflare_zone.nefumllc_com.id

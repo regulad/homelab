@@ -3,7 +3,8 @@
 The `.tf` files are the source of truth for the Cloudflare account `regulad`: its five zones
 and their DNS records, the DNSSEC of `regulad.xyz`, `nefumllc.com` and `regulad.net`, the
 settings in which `regulad.xyz` differs from a new zone, the `git` tunnel and its routes, the
-`mta-sts`, `autoconfig`, `redirect` and `well-known` Workers, and the account's API tokens.
+`mta-sts`, `autoconfig`, `redirect` and `well-known` Workers, the account's API tokens, and
+the DKIM keys mail signs with.
 
 | Location | Configuration |
 |---|---|
@@ -14,6 +15,7 @@ settings in which `regulad.xyz` differs from a new zone, the `git` tunnel and it
 | `worker-redirect.tf` | The `redirect` Worker, which sends the apex and `www` host of each parked zone, `www.regulad.net`, `regulad.xyz` and its `www` host, `t.regulad.xyz`, and every name in each zone that has no records of its own (through the zone's proxied wildcard AAAA) to `regulad.net`, with `utm_source=redirect`, `utm_medium=referral` and the host as `utm_campaign` wherever the incoming link sets none of its own |
 | `worker-well--known.tf` | The `well-known` Worker, which answers every path under `regulad.xyz`'s `/.well-known/`: Matrix's discovery files for the server name `regulad.xyz`, and a 400 for any other path |
 | `tokens.tf` | The account's API tokens, other than this root's own |
+| `dkim.tf` | The DKIM keys mail's Rspamd signs and ARC-seals with in each zone mail receives for, by selector, and their TXT records |
 | `oracle.tf` | `tofu/oracle`'s outputs, read from its state |
 | `vercel.tf` | `tofu/vercel`'s outputs, read from its state: the addresses Vercel recommends for `regulad.net`'s apex |
 | `moved.tf` | Every past address move, so old states and backups still plan cleanly |
@@ -45,6 +47,17 @@ names that have no records of their own. The `git` tunnel's `git-ssh.regulad.xyz
 too, but carries SSH, to Forgejo. The wildcard routes rely on this. A route matches every
 proxied host in its zone, so only the other Workers' custom domains and the tunnel's host
 need routes of their own (`redirect_route_exceptions` in `worker-redirect.tf`).
+
+## DKIM
+
+Each zone mail receives for has a DKIM key here, a `tls_private_key` (RSA, 2048 bits) in
+this root's encrypted state, named by its selector, `mail<YYYYMMDD>` for the day it was made,
+with its TXT record. The `dkim_keys` output hands mail each zone's last selector and its key,
+which mail's Rspamd signs and ARC-seals with; it signs only while the record in DNS matches
+its key (`check_pubkey`). To rotate a zone's key, add a new selector after its current one in
+`local.dkim_selectors` and apply here, which publishes the new key; then apply mail, which
+signs with it; then, once mail's queue holds nothing signed with the old key, remove the old
+selector and apply here again, which deletes its key and record.
 
 `regulad.xyz` declares only the settings in which it differs from a new zone, as
 `regulad.net` showed on 2026-11-04; the other four zones use the new-zone settings, and none
