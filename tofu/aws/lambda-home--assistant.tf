@@ -56,7 +56,10 @@ resource "aws_lambda_function" "home_assistant" {
 
   environment {
     variables = {
-      BASE_URL = var.home_assistant_base_url
+      # Home Assistant's address on the internet, which Alexa's directives are
+      # forwarded to: tofu/cloudflare's hass-livingston record, which runs
+      # after this root.
+      BASE_URL = "https://hass-livingston.regulad.xyz"
     }
   }
 
