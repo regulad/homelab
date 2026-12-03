@@ -112,19 +112,24 @@ podman_rootless_users:
     subids: {start: 1002, count: 64532}
 podman_pasta_apparmor_disabled: true
 aide_exclude_paths_host: [/home/jenkins-agents/.local/share/containers]
-# The agents' image, docker.io/jenkins/inbound-agent, at its build of remoting
-# 3395 published 2026-11-12. The cloud pulls each variant once, through the
-# LAN's mirror of Docker Hub; a new release here is how they update.
-jenkins_agent_release: 3395.v6e5377b_0fb_3c-5
-# The cloud's templates, each a label and the variant of that image its builds
-# run in, both with a JDK 21, git and curl:
-# - podman: the Debian variant, on Debian 13, without Python.
-# - podman-python: the Red Hat UBI 9 variant, whose base image has Python 3.9
-#   as both python3 and python, and whose git comes from UBI 9's AppStream
-#   (2.52.1 there on 2026-12-02). It has no OpenSSH client.
+# The cloud's templates, each a label and the image its builds run in, both
+# with a JDK 21, git and curl. The cloud pulls each image once, through the
+# LAN's mirror of its registry (group_vars gonkputer.yml); a new tag here is how
+# it updates.
+# - podman: docker.io/jenkins/inbound-agent's Debian variant, on Debian 13,
+#   without Python, at its build of remoting 3395 published 2026-11-12.
+# - podman-python: regulad/jobs's images/podman-python, tagged with the commit
+#   that built it. It is that image's Red Hat UBI 9 variant, of the release its
+#   Dockerfile names, whose base has Python 3.9 as python3 alone, with
+#   python-unversioned-command added for python. Its git comes from UBI 9's
+#   AppStream, and it has no OpenSSH client.
 jenkins_agent_templates:
-  - {name: inbound-agent, label: podman, variant: jdk21}
-  - {name: inbound-agent-python, label: podman-python, variant: rhel-ubi9-jdk21}
+  - name: inbound-agent
+    label: podman
+    image: docker.io/jenkins/inbound-agent:3395.v6e5377b_0fb_3c-5-jdk21
+  - name: inbound-agent-python
+    label: podman-python
+    image: ghcr.io/regulad/jobs/podman-python:b0f55bb97854122c14c8298536d7d643cdabf158
 
 # Java's copy of the system trust store, /etc/ssl/certs/java/cacerts, which the
 # Jenkins container reads for its LDAP server's certificate.

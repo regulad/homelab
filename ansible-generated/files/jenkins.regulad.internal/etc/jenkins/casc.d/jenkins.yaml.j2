@@ -73,7 +73,7 @@ jenkins:
             pullTimeout: 300
             removeVolumes: true
             dockerTemplateBase:
-              image: "docker.io/jenkins/inbound-agent:{{ jenkins_agent_release }}-{{ template.variant }}"
+              image: "{{ template.image }}"
               network: "pasta"
               # The image's entry point passes JENKINS_AGENT_WORKDIR to the agent
               # as its work directory, which otherwise has none.
