@@ -46,13 +46,15 @@ jenkins:
     loggedInUsersCanDoAnything:
       allowAnonymousRead: false
   # The agents: a container for each build, under rootless Podman as
-  # jenkins-agents, whose API socket the controller mounts (services.yml). Each
+  # jenkins-agents, whose API socket the controller mounts (services.yml), from
+  # the template whose label the build asks for (host_vars main.yml). Each
   # has a network namespace of its own from pasta, with this container's
   # addresses in both families; the Docker API's default, Podman's bridge,
   # would give it IPv4 alone. Each reaches the controller on this container's
   # port 8080 through Podman's host.containers.internal, over WebSocket, so the
   # inbound agent port is never used. ^${...} passes the docker-plugin's own
-  # variables through Configuration as Code unexpanded.
+  # variables through Configuration as Code unexpanded. The cloud's cap holds
+  # across its templates: two agents at once, of either label.
   clouds:
     - docker:
         name: "podman"
@@ -61,8 +63,9 @@ jenkins:
           dockerHost:
             uri: "unix:///run/podman-agents/podman.sock"
         templates:
-          - name: "inbound-agent"
-            labelString: "podman"
+{% for template in jenkins_agent_templates %}
+          - name: "{{ template.name }}"
+            labelString: "{{ template.label }}"
             mode: EXCLUSIVE
             instanceCapStr: "2"
             remoteFs: "/home/jenkins/agent"
@@ -70,7 +73,7 @@ jenkins:
             pullTimeout: 300
             removeVolumes: true
             dockerTemplateBase:
-              image: "docker.io/jenkins/inbound-agent:{{ jenkins_agent_image_tag }}"
+              image: "docker.io/jenkins/inbound-agent:{{ jenkins_agent_release }}-{{ template.variant }}"
               network: "pasta"
               # The image's entry point passes JENKINS_AGENT_WORKDIR to the agent
               # as its work directory, which otherwise has none.
@@ -79,6 +82,7 @@ jenkins:
               jnlp:
                 jenkinsUrl: "http://host.containers.internal:8080/"
                 entryPointArgumentsString: "-url\n^${JENKINS_URL}\n-secret\n^${JNLP_SECRET}\n-name\n^${NODE_NAME}"
+{% endfor %}
 
 # A credential here, in the system store, is every job's. regulad/jobs's seed
 # rewrites each folder it defines at every run, so the credentials its jobs use
