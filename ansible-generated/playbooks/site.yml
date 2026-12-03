@@ -262,8 +262,8 @@
   roles:
     - nexus_repositories
 
-# Nexus's own roles and users, capabilities and active realms, through its REST
-# API as svc-ansible.
+# Nexus's own roles and users, capabilities, active realms and anonymous access,
+# through its REST API as svc-ansible.
 - name: Nexus security
   hosts: nexus_servers
   gather_facts: false

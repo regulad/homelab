@@ -19,3 +19,8 @@ nexus_security_capabilities: []
 # Nexus's active security realms, by id, in the order Nexus tries them. Empty
 # leaves them as they are.
 nexus_security_realms: []
+
+# Nexus's anonymous access, as its REST API takes it: enabled, and the userId
+# and realmName of the user an anonymous request acts as. Empty leaves it as it
+# is.
+nexus_security_anonymous: {}

@@ -1,10 +1,10 @@
 ---
-# Converge Nexus's own roles and users, its capabilities and its active realms
-# through its REST API at nexus_url, as svc-ansible (nexus_api_user, with its
-# password from nexus_servers.sops.yml). Only what nexus_security_roles,
-# nexus_security_users, nexus_security_capabilities and nexus_security_realms
-# name changes. uri has no check mode, so a check run reports what a run would
-# change instead.
+# Converge Nexus's own roles and users, its capabilities, its active realms and
+# its anonymous access through its REST API at nexus_url, as svc-ansible
+# (nexus_api_user, with its password from nexus_servers.sops.yml). Only what
+# nexus_security_roles, nexus_security_users, nexus_security_capabilities,
+# nexus_security_realms and nexus_security_anonymous name changes. uri has no
+# check mode, so a check run reports what a run would change instead.
 - name: Nexus security
   module_defaults:
     ansible.builtin.uri:
@@ -225,6 +225,29 @@
       when: nexus_security_realms | length > 0 and nexus_security_realms_live.json != nexus_security_realms
       changed_when: true
 
+    - name: Read Nexus's anonymous access
+      ansible.builtin.uri:
+        url: "{{ nexus_url }}/service/rest/v1/security/anonymous"
+      register: nexus_security_anonymous_live
+      check_mode: false
+
+    # Written whole: what Nexus has, with the listed settings merged in.
+    - name: Anonymous access to write
+      ansible.builtin.set_fact:
+        nexus_security_anonymous_wanted: "{{ nexus_security_anonymous_live.json | combine(nexus_security_anonymous) }}"
+        nexus_security_anonymous_changed: >-
+          {{ nexus_security_anonymous_live.json | combine(nexus_security_anonymous) != nexus_security_anonymous_live.json }}
+
+    - name: Anonymous access
+      ansible.builtin.uri:
+        url: "{{ nexus_url }}/service/rest/v1/security/anonymous"
+        method: PUT
+        body_format: json
+        body: "{{ nexus_security_anonymous_wanted }}"
+        status_code: 200
+      when: nexus_security_anonymous_changed
+      changed_when: true
+
     - name: What a run would change
       ansible.builtin.debug:
         msg:
@@ -241,6 +264,9 @@
             {{ {'from': nexus_security_realms_live.json, 'to': nexus_security_realms}
                if nexus_security_realms | length > 0 and nexus_security_realms_live.json != nexus_security_realms
                else 'unchanged' }}
+          anonymous: >-
+            {{ {'from': nexus_security_anonymous_live.json, 'to': nexus_security_anonymous_wanted}
+               if nexus_security_anonymous_changed else 'unchanged' }}
       when: ansible_check_mode
       changed_when: >-
         (nexus_security_roles_new + nexus_security_roles_changed + nexus_security_users_new
@@ -248,3 +274,4 @@
          + nexus_security_capabilities_changed) | length > 0
         or nexus_security_passwords.results | default([]) | selectattr('status', 'equalto', 401) | list | length > 0
         or (nexus_security_realms | length > 0 and nexus_security_realms_live.json != nexus_security_realms)
+        or nexus_security_anonymous_changed
