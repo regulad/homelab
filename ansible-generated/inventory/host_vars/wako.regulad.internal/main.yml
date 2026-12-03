@@ -52,8 +52,8 @@ freeradius_ldap_ca_file: /etc/ipa/ca.crt
 # FreeIPA's declared accounts (freeipa_users role), merged with
 # freeipa_users_private in secrets.sops.yml, which holds what the public
 # repository must not show. Each email list is the account's whole list.
-# tofu/oracle/bin/email-senders builds Email Delivery's approved senders from
-# both lists.
+# tofu/oracle's Email Delivery approves senders from both lists (email.tf and
+# prepare.sh).
 freeipa_users_public:
   # Doppelganger's Supabase project, whose Auth signs in to mail's SMTP to
   # send as noreply@doppelgangerhq.com. Postfix lets a login send as an

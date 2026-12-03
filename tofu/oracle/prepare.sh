@@ -28,7 +28,7 @@ _homelab_sops() {
 _homelab_oracle_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext senders provider backend name value
+    local root dir destination plaintext private provider backend name value
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/oracle"
     destination="$dir/secrets.auto.tfvars.json"
@@ -37,13 +37,17 @@ _homelab_oracle_prepare() {
         return 1
     fi
     plaintext=$(_homelab_sops decrypt "$dir/secrets.sops.json") || return 1
-    # Email Delivery's approved senders, which bin/email-senders builds from
-    # FreeIPA's declared accounts, join the same file.
-    senders=$(_homelab_sops decrypt "$dir/email-senders.sops.json") || return 1
-    plaintext=$(printf '%s\n' "$plaintext" | jq --argjson senders "$senders" '. + $senders') || return 1
+    # The addresses of FreeIPA's private accounts, from wako's
+    # freeipa_users_private, join the same file; email.tf reads the public
+    # accounts' from its main.yml.
+    private=$(_homelab_sops decrypt --output-type json \
+        "$root/ansible-generated/inventory/host_vars/wako.regulad.internal/secrets.sops.yml" |
+        jq -c '[.freeipa_users_private[]?.email // [] | .[]] | unique') || return 1
+    plaintext=$(printf '%s\n' "$plaintext" |
+        jq --argjson private "$private" '. + {freeipa_private_emails: $private}') || return 1
     if ! printf '%s\n' "$plaintext" |
-        jq -e '(.tenancy_ocid // "") != "" and (.state_encryption_passphrase // "") != "" and (.email_senders | type) == "array"' >/dev/null; then
-        echo 'prepare.sh: unexpected OCI input files: expected tenancy_ocid, state_encryption_passphrase and email_senders inputs.' >&2
+        jq -e '(.tenancy_ocid // "") != "" and (.state_encryption_passphrase // "") != "" and (.freeipa_private_emails | type) == "array"' >/dev/null; then
+        echo 'prepare.sh: unexpected OCI input files: expected tenancy_ocid, state_encryption_passphrase and freeipa_private_emails inputs.' >&2
         return 1
     fi
     if [ -e "$destination" ]; then

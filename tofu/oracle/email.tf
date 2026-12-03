@@ -8,13 +8,24 @@ locals {
     oci_email_email_domain.doppelgangerhq_com.name,
   ]
 
+  # The addresses of FreeIPA's declared accounts: the public ones from
+  # freeipa_users_public in wako's main.yml, and the private ones from
+  # var.freeipa_private_emails.
+  freeipa_emails = concat(
+    flatten([
+      for user in yamldecode(file("${path.module}/../../ansible-generated/inventory/host_vars/wako.regulad.internal/main.yml")).freeipa_users_public :
+      user.email if try(user.email, null) != null
+    ]),
+    var.freeipa_private_emails,
+  )
+
   # The approved senders: mail's own, noreply@regulad.xyz, to which
   # ansible-generated/files/mail's postfix-generic.regexp rewrites root's and
   # localhost's mail, and which no FreeIPA account holds; then each address of
-  # FreeIPA's declared accounts, from var.email_senders, in those domains.
+  # FreeIPA's declared accounts in those domains.
   email_senders = concat(
     ["noreply@regulad.xyz"],
-    [for address in var.email_senders : address if contains(local.email_sender_domains, split("@", address)[1])],
+    [for address in local.freeipa_emails : address if contains(local.email_sender_domains, split("@", address)[1])],
   )
 }
 
