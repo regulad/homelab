@@ -51,9 +51,11 @@ Deleting the token revokes it.
 ## Database password
 
 `supabase_project` requires the project's database password, the `postgres` role's, which
-Supabase never returns. It is generated, in `secrets.sops.yaml`, and the root sets it on
-the project: changing it there and applying rotates it. Doppelganger connects as its own
-`prisma` role, whose password is in its `DATABASE_URL` and `DIRECT_URL`, not this one.
+Supabase never returns. It is `random_password.database`, in this root's state
+(`passwords.tf`), and replacing it (`tofu apply -replace`) rotates it. Doppelganger connects
+as its own `prisma` role, whose password is in its `DATABASE_URL` and `DIRECT_URL`, not this
+one. Auth's SMTP login, `svc-doppelganger-supabase`'s FreeIPA password, is
+`random_password.smtp` beside it, which wako's account takes from the `smtp_password` output.
 
 ## Running it
 

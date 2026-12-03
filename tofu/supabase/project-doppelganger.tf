@@ -11,7 +11,7 @@ resource "supabase_project" "doppelganger" {
   name              = "doppelganger"
   organization_id   = "vjpmxgwlilbffofvqunj" # regulad
   region            = "us-east-1"
-  database_password = var.database_password
+  database_password = random_password.database.result
 
   # The following exists as an artifact of import from the imperative setup.
   lifecycle {
@@ -47,7 +47,7 @@ resource "supabase_settings" "doppelganger" {
     smtp_host        = "mail.regulad.xyz"
     smtp_port        = "465" # submission over implicit TLS
     smtp_user        = "svc-doppelganger-supabase@regulad.xyz"
-    smtp_pass        = var.smtp_password
+    smtp_pass        = random_password.smtp.result
   })
 
   # The following exists as an artifact of import from the imperative setup.
