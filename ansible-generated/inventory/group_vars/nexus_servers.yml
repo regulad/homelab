@@ -189,6 +189,15 @@ nexus_security_realms:
   - NuGetApiKey
   - LdapRealm
 
+# Anonymous access: a request without credentials acts as Nexus's own anonymous
+# user, whose nx-anonymous role, built in and read-only, may read and browse
+# every repository. Packages and machines that install from Nexus without a
+# login rely on it, such as regulad/dotfiles' installs from maven-snapshots.
+nexus_security_anonymous:
+  enabled: true
+  userId: anonymous
+  realmName: NexusAuthorizingRealm
+
 # The upstream logins of Nexus's proxies, which the nexus_repositories role
 # sets, each with a personal access token of its own as regulad. Docker Hub and
 # GitHub issue none through an API to an account with two-factor
@@ -246,16 +255,29 @@ nexus_repositories_cargo:
 # other settings are left as Nexus has them. maven-central is the only Maven
 # proxy: maven-sonatype, of OSSRH's public group, was removed once OSSRH, shut
 # down on 2025-06-30, redirected it to Maven Central.
+#
+# maven-snapshots keeps every snapshot deployed to it, as packages pin
+# individual snapshot files: it has no cleanup policy, and Nexus has no
+# repository.maven.remove-snapshots task (checked 2026-12-02). Its other
+# settings are those Nexus created it with.
 nexus_repositories_maven:
   - format: maven
     type: group
     name: maven-public
     settings:
       group: {memberNames: [maven-releases, maven-snapshots, maven-central]}
+  - format: maven
+    type: hosted
+    name: maven-snapshots
+    settings:
+      online: true
+      storage: {blobStoreName: default, strictContentTypeValidation: false, writePolicy: ALLOW}
+      cleanup: null
+      maven: {versionPolicy: SNAPSHOT, layoutPolicy: STRICT, contentDisposition: INLINE}
 
 # Every repository the nexus_repositories role creates where missing and
-# converges: the proxies above, crates-io, maven-public, keys, and pam_rssh's
-# (below).
+# converges: the proxies above, crates-io, maven-public and maven-snapshots,
+# keys, and pam_rssh's (below).
 nexus_repositories_managed: >-
   {{ nexus_repositories_proxies + nexus_repositories_cargo + nexus_repositories_maven + nexus_repositories_keys
      + nexus_pam_rssh_repositories }}
