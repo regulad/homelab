@@ -47,8 +47,8 @@ _homelab_authentik_prepare() {
     done
     plaintext=$(_homelab_sops decrypt --output-type json "$dir/secrets.sops.yaml") || return 1
     if ! printf '%s\n' "$plaintext" |
-        jq -e '(.state_encryption_passphrase // "") != "" and (.ldap_bind_password // "") != ""' >/dev/null; then
-        echo 'prepare.sh: unexpected authentik input file: expected state_encryption_passphrase and ldap_bind_password inputs.' >&2
+        jq -e '(.state_encryption_passphrase // "") != ""' >/dev/null; then
+        echo 'prepare.sh: unexpected authentik input file: expected a state_encryption_passphrase input.' >&2
         return 1
     fi
     # tofu/gonkputer's state passphrase, which gonkputer.tf needs to read its

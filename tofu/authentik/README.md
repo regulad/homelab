@@ -19,8 +19,7 @@ reach it.
 | `system-settings.tf` | The system settings |
 | `defaults.tf` | The flows, signing key and scope mappings authentik makes itself, read through data sources |
 | `outputs.tf` | The `oauth_client_ids` output, each OAuth2 provider's client ID, and the sensitive `oauth_client_secrets`, the secrets authentik generated for the clients `ansible-generated` configures, each by application slug |
-| `gonkputer.tf` | `tofu/gonkputer`'s outputs, read from its state: the API token |
-| `variables.tf` | The LDAP bind password input |
+| `gonkputer.tf` | `tofu/gonkputer`'s outputs, read from its state: the API token and the LDAP bind password |
 | `providers.tf`, `versions.tf` | Provider auth and pinned versions |
 | `state.tf` | Enforced state encryption with its passphrase input, and `tofu/gonkputer`'s passphrase for reading its state |
 
@@ -52,9 +51,14 @@ account, is `ansible-generated`'s (Credentials).
 
 ## Secrets
 
-`secrets.sops.yaml` holds the state passphrase and the `freeipa` source's bind password,
-svc-authentik's on the old FreeIPA server. authentik never returns the bind password, so
-the provider sends it at every update of the source. The OAuth2 providers' client secrets
+`secrets.sops.yaml` holds the state passphrase. The `freeipa` source binds as svc-authentik,
+wako's account, through the old server's stand-in, the `freeipa` container, which rewrites
+the old suffix to wako's. Its password is `tofu/gonkputer`'s `svc_authentik_password`
+output, which wako's `freeipa_users` sets on the account and authentik's `.env` also holds,
+as its login to mail's SMTP. authentik never returns the bind password, so the provider
+sends it at every update of the source. When the output is replaced, apply this root
+after wako's `freeipa_users` run, as tofu/gonkputer's comment on it says. The OAuth2
+providers' client secrets
 are authentik's: each was generated when its provider was created, and is read into state,
 not declared.
 
@@ -91,8 +95,8 @@ tofu -chdir=tofu/authentik plan -input=false -detailed-exitcode
 
 `prepare.sh` must be sourced, not executed, so its exports reach the shell that runs
 `tofu`. It needs `sops`, `jq` and `git`. It decrypts `secrets.sops.yaml` into the ignored
-`secrets.auto.tfvars.json`, which holds the state passphrase and the bind password, with
-`tofu/gonkputer`'s state passphrase from that root's file.
+`secrets.auto.tfvars.json`, which holds the state passphrase, with `tofu/gonkputer`'s state
+passphrase from that root's file.
 
 State and saved plans use enforced AES-GCM encryption. Never change or lose the passphrase.
 State is remote, in the `homelab-tofu-state` bucket that `tofu/oracle` manages, under the key

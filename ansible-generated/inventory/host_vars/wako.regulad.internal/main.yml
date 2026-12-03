@@ -73,13 +73,13 @@ freeipa_users_public:
                 project_path=inventory_dir ~ '/../../tofu/supabase',
                 binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
     passwordexpiration: "20380119031407Z"
-  # authentik, which signs in to mail's SMTP as svc-authentik to send as
-  # svc-authentik@regulad.xyz. Its password is tofu/gonkputer's
+  # authentik's account: its freeipa source binds as it, through the old
+  # server's stand-in (tofu/authentik), and it signs in to mail's SMTP as it to
+  # send as svc-authentik@regulad.xyz. Its role, User Administrator, lets
+  # authentik reset users' passwords. Its password is tofu/gonkputer's
   # svc_authentik_password output, read on the operator's machine through the
   # stage's tofu-gonkputer, which needs tofu/gonkputer/prepare.sh run first; it
-  # expires at 2038-01-19 03:14:07 UTC, FreeIPA's latest. The old server's
-  # account of the same name, which authentik's freeipa source binds as there,
-  # has a password of its own (tofu/authentik).
+  # expires at 2038-01-19 03:14:07 UTC, FreeIPA's latest.
   - name: svc-authentik
     first: Service
     last: LDAPBind

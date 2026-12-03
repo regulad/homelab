@@ -8,11 +8,14 @@ locals {
 }
 
 resource "authentik_source_ldap" "freeipa" {
-  name                    = "freeipa"
-  slug                    = "freeipa"
-  server_uri              = "ldaps://freeipa.regulad-verizon-livingston.internal"
-  bind_cn                 = "uid=svc-authentik,cn=users,cn=accounts,${local.freeipa_base_dn}"
-  bind_password           = var.ldap_bind_password
+  name       = "freeipa"
+  slug       = "freeipa"
+  server_uri = "ldaps://freeipa.regulad-verizon-livingston.internal"
+  bind_cn    = "uid=svc-authentik,cn=users,cn=accounts,${local.freeipa_base_dn}"
+  # wako's svc-authentik, through the stand-in, which wako's freeipa_users sets
+  # from the same output. authentik never returns it, so it is sent at every
+  # update of the source.
+  bind_password           = data.terraform_remote_state.gonkputer.outputs.svc_authentik_password
   base_dn                 = local.freeipa_base_dn
   start_tls               = false # ldaps: TLS from the connection's start
   additional_user_dn      = "cn=users,cn=accounts"

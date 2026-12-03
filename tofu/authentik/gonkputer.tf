@@ -1,5 +1,7 @@
 # tofu/gonkputer's outputs: homelab-tofu's API token, which providers.tf signs
-# in with. state.tf decrypts its state with tofu/gonkputer's passphrase.
+# in with, and svc-authentik's password, which the freeipa source binds with
+# (source-freeipa.tf). state.tf decrypts its state with tofu/gonkputer's
+# passphrase.
 
 # The same bucket and options as the backend in state.tf, under tofu/gonkputer's key.
 data "terraform_remote_state" "gonkputer" {

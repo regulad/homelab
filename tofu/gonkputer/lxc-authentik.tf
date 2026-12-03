@@ -196,12 +196,13 @@ output "authentik_secret_key" {
   sensitive = true
 }
 
-# svc-authentik's password in regulad.internal's FreeIPA, with which authentik
-# logs in to mail's SMTP: wako's freeipa_users sets it on the account, and
-# authentik's .env holds it, both from the svc_authentik_password output.
+# svc-authentik's password in regulad.internal's FreeIPA, with which
+# authentik's freeipa source binds and authentik logs in to mail's SMTP: wako's
+# freeipa_users sets it on the account, tofu/authentik gives it to the source,
+# and authentik's .env holds it, all from the svc_authentik_password output.
 # Replacing it rotates it: apply, then site.yml --tags freeipa_users on wako
-# with -e freeipa_users_update_password=always, then --tags host_files on
-# authentik.
+# with -e freeipa_users_update_password=always, then apply tofu/authentik, then
+# site.yml --tags host_files on authentik.
 resource "random_password" "svc_authentik" {
   length  = 32
   special = false
