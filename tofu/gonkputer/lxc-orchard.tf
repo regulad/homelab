@@ -137,3 +137,17 @@ resource "ansible_host" "orchard" {
     proxmox_vmid = proxmox_virtual_environment_container.orchard.vm_id
   }
 }
+
+# The token of Orchard's bootstrap-admin service account, which the controller
+# sets at each start from ORCHARD_BOOTSTRAP_ADMIN_TOKEN, written by
+# ansible-generated from the orchard_bootstrap_admin_token output. Replacing it
+# rotates it: apply, then site.yml --tags host_files on orchard.
+resource "random_password" "orchard_bootstrap_admin" {
+  length  = 32
+  special = false
+}
+
+output "orchard_bootstrap_admin_token" {
+  value     = random_password.orchard_bootstrap_admin.result
+  sensitive = true
+}

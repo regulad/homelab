@@ -134,3 +134,18 @@ resource "ansible_host" "pterodactyl" {
     proxmox_vmid = proxmox_virtual_environment_container.pterodactyl.vm_id
   }
 }
+
+# The panel's MariaDB password, the DB_PASSWORD of its .env, which
+# ansible-generated writes from the pterodactyl_database_password output.
+# Replacing it rotates it: apply, then maintenance.yml --tags
+# pterodactyl-db-password, which sets it on the database user and in the .env
+# together.
+resource "random_password" "pterodactyl_database" {
+  length  = 32
+  special = false
+}
+
+output "pterodactyl_database_password" {
+  value     = random_password.pterodactyl_database.result
+  sensitive = true
+}
