@@ -131,3 +131,19 @@ resource "ansible_host" "git" {
     proxmox_vmid = proxmox_virtual_environment_container.git.vm_id
   }
 }
+
+# Forgejo's [security] SECRET_KEY, with which it encrypts what it stores
+# encrypted (2FA secrets, Actions secrets, mirror and webhook credentials, an
+# LDAP source's bind password), which ansible-generated writes into app.ini
+# from the forgejo_secret_key output. Unset, Forgejo falls back to a constant
+# its source publishes. Forgejo documents no re-encryption: values stored
+# under an earlier key become unreadable and are entered again.
+resource "random_password" "forgejo_secret_key" {
+  length  = 64
+  special = false
+}
+
+output "forgejo_secret_key" {
+  value     = random_password.forgejo_secret_key.result
+  sensitive = true
+}
