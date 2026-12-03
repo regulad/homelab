@@ -73,6 +73,23 @@ freeipa_users_public:
                 project_path=inventory_dir ~ '/../../tofu/supabase',
                 binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
     passwordexpiration: "20380119031407Z"
+  # authentik, which signs in to mail's SMTP as svc-authentik to send as
+  # svc-authentik@regulad.xyz. Its password is tofu/gonkputer's
+  # svc_authentik_password output, read on the operator's machine through the
+  # stage's tofu-gonkputer, which needs tofu/gonkputer/prepare.sh run first; it
+  # expires at 2038-01-19 03:14:07 UTC, FreeIPA's latest. The old server's
+  # account of the same name, which authentik's freeipa source binds as there,
+  # has a password of its own (tofu/authentik).
+  - name: svc-authentik
+    first: Service
+    last: LDAPBind
+    email:
+      - svc-authentik@regulad.xyz
+    password: >-
+      {{ lookup('cloud.terraform.tf_output', 'svc_authentik_password',
+                project_path=inventory_dir ~ '/../../tofu/gonkputer',
+                binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+    passwordexpiration: "20380119031407Z"
   # regubot, Parker's GitHub machine account (tofu/github-user): its mailbox,
   # which receives GitHub's mail to the account and is read by logging in to
   # mail as regubot@regulad.xyz. It only receives: holding no address at

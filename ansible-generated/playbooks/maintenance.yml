@@ -4613,6 +4613,71 @@
         label: "{{ item.Names | default(['<untagged>']) | join(', ') }}"
       changed_when: true
 
+# After tofu/gonkputer's authentik_database_password changes, set authentik's
+# PostgreSQL user to it and write the .env in one run, rather than site.yml,
+# which would write the .env alone: PostgreSQL's image sets the password only
+# when it creates the database. It writes the .env from host_files' entry for
+# it, then restarts the stack, which signs in with the new password, and waits
+# for the server to answer. The SQL goes in on stdin, so the password never
+# reaches a command line. Run it with --limit <host>.
+- name: The authentik database password
+  hosts: podman_hosts
+  gather_facts: false
+  become: true
+  tags: [authentik-db-password]
+  vars: *authentik_stack_vars
+  tasks:
+    - *authentik_stack_only
+
+    - *authentik_postgres_upgrade_account
+
+    # Within the container, psql signs in over the local socket, which the
+    # image trusts. tofu/gonkputer's password is letters and digits alone.
+    - name: The database user's password
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --interactive
+          - "{{ authentik_stack_postgresql }}"
+          - psql
+          - --username={{ authentik_postgres_upgrade_account.stdout_lines[0] }}
+          - --dbname={{ authentik_postgres_upgrade_account.stdout_lines[1] }}
+          - --no-psqlrc
+          - --set=ON_ERROR_STOP=1
+        stdin: >-
+          ALTER ROLE "{{ authentik_postgres_upgrade_account.stdout_lines[0] }}"
+          PASSWORD '{{ authentik_database_password }}';
+      changed_when: true
+      no_log: true
+
+    - name: The .env, as host_files writes it
+      ansible.builtin.copy:
+        dest: "{{ authentik_db_password_env.path }}"
+        content: "{{ authentik_db_password_env.content }}"
+        owner: "{{ authentik_db_password_env.owner | default('root') }}"
+        group: "{{ authentik_db_password_env.group | default('root') }}"
+        mode: "{{ authentik_db_password_env.mode }}"
+      vars:
+        authentik_db_password_env: >-
+          {{ host_files_list | selectattr('path', 'eq', (authentik_stack_compose | dirname) ~ '/.env') | first }}
+      no_log: true
+      diff: false
+
+    - name: The stack restarted, to sign in with it
+      ansible.builtin.systemd_service:
+        name: "{{ authentik_stack_unit }}"
+        state: restarted
+
+    - name: Wait for the server to answer
+      ansible.builtin.uri:
+        url: "{{ authentik_stack_ready_url }}"
+      register: authentik_db_password_ready
+      until: authentik_db_password_ready.status | default(0) == 200
+      retries: "{{ [(authentik_stack_timeout | int) // 10, 1] | max }}"
+      delay: 10
+      when: not ansible_check_mode
+
 # Remove what the move from python-matter-server to matterjs-server leaves
 # behind, once matterjs-server has migrated the fabric: the copy of the Python
 # server's volume, made by hand before matterjs-server first started on it, the

@@ -1,18 +1,53 @@
 ---
 # authentik: its upstream compose stack in /opt/authentik, run by
-# podman-compose, with the .env (authentik_env) from secrets.sops.yml. Caddy on
-# ingress serves it as authentik.regulad.xyz. Its configuration is
-# tofu/authentik's, which signs in as the service account the homelab-tofu
-# blueprint defines, with authentik_tofu_token.
+# podman-compose, with its .env (authentik_env). Caddy on ingress serves it as
+# authentik.regulad.xyz. Its configuration is tofu/authentik's, which signs in
+# as the service account the homelab-tofu blueprint defines, with
+# authentik_tofu_token.
 
-# homelab-tofu's API token, which the blueprint gives authentik:
-# tofu/gonkputer's authentik_tofu_token output, read by the stage's
-# tofu-gonkputer on the operator's machine, which needs
-# tofu/gonkputer/prepare.sh run first. tofu/authentik reads the same output.
+# authentik's secrets, each a tofu/gonkputer output of the same name, read by
+# the stage's tofu-gonkputer on the operator's machine, which needs
+# tofu/gonkputer/prepare.sh run first. homelab-tofu's API token, which the
+# blueprint gives authentik; tofu/authentik reads the same output.
 authentik_tofu_token: >-
   {{ lookup('cloud.terraform.tf_output', 'authentik_tofu_token',
             project_path=inventory_dir ~ '/../../tofu/gonkputer',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+# The database user's password. maintenance.yml's authentik-db-password sets it
+# on the user.
+authentik_database_password: >-
+  {{ lookup('cloud.terraform.tf_output', 'authentik_database_password',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+authentik_secret_key: >-
+  {{ lookup('cloud.terraform.tf_output', 'authentik_secret_key',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+# svc-authentik's password, its login to mail's SMTP, which wako's
+# freeipa_users sets on the account.
+authentik_smtp_password: >-
+  {{ lookup('cloud.terraform.tf_output', 'svc_authentik_password',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+# The .env, which the compose file passes to every service. It sends mail as
+# svc-authentik through mail's submission port.
+authentik_env: |
+  PG_PASS={{ authentik_database_password }}
+  AUTHENTIK_SECRET_KEY={{ authentik_secret_key }}
+
+  # SMTP Host Emails are sent to
+  AUTHENTIK_EMAIL__HOST=mail.regulad.xyz
+  AUTHENTIK_EMAIL__PORT=587
+  # Optionally authenticate (don't add quotation marks to your password)
+  AUTHENTIK_EMAIL__USERNAME=svc-authentik
+  AUTHENTIK_EMAIL__PASSWORD={{ authentik_smtp_password }}
+  # Use StartTLS
+  AUTHENTIK_EMAIL__USE_TLS=true
+  # Use SSL
+  AUTHENTIK_EMAIL__USE_SSL=false
+  AUTHENTIK_EMAIL__TIMEOUT=10
+  # Email address authentik will send from, should have a correct @domain
+  AUTHENTIK_EMAIL__FROM=svc-authentik@regulad.xyz
 
 host_files_directories:
   - path: /opt/authentik
@@ -35,9 +70,10 @@ host_files_list:
   - path: /opt/authentik/docker-compose.yml
     mode: "0644"
     restarts: [podman-compose@authentik.service]
+  # maintenance.yml's authentik-db-password writes it too, from this entry.
   - path: /opt/authentik/.env
     mode: "0600"
-    content: "{{ authentik_env }}\n"
+    content: "{{ authentik_env }}"
     secret: true
     restarts: [podman-compose@authentik.service]
 host_files_packages: [podman-compose]
