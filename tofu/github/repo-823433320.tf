@@ -6,7 +6,7 @@ locals {
   # stores: workflow runs on Dependabot's pull requests read only Dependabot's.
   repository_823433320_maven_mirror = {
     MAVEN_MIRROR_USERNAME = local.nexus_users["svc-doppelganger-ci"].userId
-    MAVEN_MIRROR_PASSWORD = var.nexus_passwords["svc-doppelganger-ci"]
+    MAVEN_MIRROR_PASSWORD = local.personal ? random_password.nexus_ci["svc-doppelganger-ci"].result : ""
   }
   repository_823433320_actions_secrets = merge(local.repository_823433320_maven_mirror, {
     SENTRY_AUTH_TOKEN = var.sentry_auth_tokens["terraform-doppelganger"]

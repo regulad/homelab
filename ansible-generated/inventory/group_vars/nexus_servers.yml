@@ -52,8 +52,14 @@ nexus_secrets_file:
 #   can't; its password is only in nexus_servers.sops.yml. People administer
 #   Nexus as themselves, through FreeIPA's nx-admin group, which the LDAP realm
 #   maps to the nx-admin role by name.
-# tofu/github reads the GitHub CI users' names here, and their passwords from
-# nexus_servers.sops.yml, to set them as those repositories' secrets.
+# tofu/github reads the GitHub CI users' names here; it generates their
+# passwords, sets them as those repositories' secrets, and outputs them, by
+# user ID, in its personal workspace's nexus_ci_passwords output, read here on
+# the operator's machine, which needs tofu/github/prepare.sh's inputs.
+nexus_ci_passwords: >-
+  {{ lookup('cloud.terraform.tf_output', 'nexus_ci_passwords',
+            project_path=inventory_dir ~ '/../../tofu/github', workspace='personal',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
 nexus_security_roles:
   - id: svc-doppelganger
     name: svc-doppelganger
@@ -136,21 +142,21 @@ nexus_security_users:
     firstName: Service
     lastName: Redroid
     emailAddress: svc-redroid@regulad.xyz
-    password: "{{ nexus_svc_redroid_password }}"
+    password: "{{ nexus_ci_passwords['svc-redroid'] }}"
     status: active
     roles: [svc-redroid]
   - userId: nx-aaoracled
     firstName: Nexus
     lastName: aaoracled
     emailAddress: nobody@example.com
-    password: "{{ nexus_nx_aaoracled_password }}"
+    password: "{{ nexus_ci_passwords['nx-aaoracled'] }}"
     status: active
     roles: [nx-aaoracled]
   - userId: svc-doppelganger-ci
     firstName: Doppelganger
     lastName: CI
     emailAddress: svc-doppelganger-ci@regulad.xyz
-    password: "{{ nexus_svc_doppelganger_ci_password }}"
+    password: "{{ nexus_ci_passwords['svc-doppelganger-ci'] }}"
     status: active
     roles: [svc-doppelganger-ci]
   - userId: svc-homelab

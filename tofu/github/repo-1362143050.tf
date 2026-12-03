@@ -4,7 +4,7 @@ locals {
   repository_1362143050 = local.personal ? jsondecode(data.github_rest_api.repository_1362143050.body).name : ""
   repository_1362143050_environment_secrets = {
     NEXUS_USERNAME = local.nexus_users["nx-aaoracled"].userId
-    NEXUS_PASSWORD = var.nexus_passwords["nx-aaoracled"]
+    NEXUS_PASSWORD = local.personal ? random_password.nexus_ci["nx-aaoracled"].result : ""
   }
 }
 

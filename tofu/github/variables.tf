@@ -100,11 +100,3 @@ variable "supir" {
   sensitive = true
   nullable  = false
 }
-
-# Nexus users' passwords, by user ID, which prepare.sh reads from
-# ansible-generated's nexus_servers.sops.yml, their only copy.
-variable "nexus_passwords" {
-  type      = map(string)
-  sensitive = true
-  nullable  = false
-}

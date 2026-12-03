@@ -4,7 +4,7 @@ locals {
   repository_832239288 = local.personal ? jsondecode(data.github_rest_api.repository_832239288.body).name : ""
   repository_832239288_actions_secrets = {
     NEXUS_USERNAME = local.nexus_users["svc-redroid"].userId
-    NEXUS_PASSWORD = var.nexus_passwords["svc-redroid"]
+    NEXUS_PASSWORD = local.personal ? random_password.nexus_ci["svc-redroid"].result : ""
   }
 }
 

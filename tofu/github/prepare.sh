@@ -4,9 +4,7 @@
 # decrypt the OpenTofu inputs, with regulad's and regubot's personal access
 # tokens from tofu/github-user's personal.sops.yaml and bot.sops.yaml, the
 # Sentry organization tokens from tofu/sentry's org-tokens.sops.yaml, the Figma
-# personal access tokens from tofu/figma's secrets.sops.yaml, and the Nexus CI
-# users' passwords from
-# ansible-generated/inventory/group_vars/nexus_servers.sops.yml, their only
+# personal access tokens from tofu/figma's secrets.sops.yaml, their only
 # copies, and tofu/tailscale's state passphrase, into the gitignored
 # secrets.auto.tfvars.json file.
 #
@@ -34,7 +32,7 @@ _homelab_sops() {
 _homelab_github_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext pats bot_pats sentry figma nexus tailscale azure provider backend name value user key workspace
+    local root dir destination plaintext pats bot_pats sentry figma tailscale azure provider backend name value workspace
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/github"
     destination="$dir/secrets.auto.tfvars.json"
@@ -96,19 +94,6 @@ _homelab_github_prepare() {
     # resource that reads it fails the plan on a missing key instead of
     # blanking a repository's secret, and every other resource still plans.
     plaintext=$(printf '%s\n' "$plaintext" | jq 'walk(if type == "object" then with_entries(select(.value != "")) else . end)') || return 1
-    # The Nexus CI users' passwords, by user ID, from their only copy. Both pass
-    # through pipes, never a command line.
-    nexus='{}'
-    for user in svc-redroid nx-aaoracled svc-doppelganger-ci; do
-        key="nexus_$(printf '%s' "$user" | tr '-' '_')_password"
-        value=$(_homelab_sops decrypt --extract "[\"$key\"]" \
-            "$root/ansible-generated/inventory/group_vars/nexus_servers.sops.yml") || return 1
-        if [ -z "$value" ]; then
-            echo "prepare.sh: nexus_servers.sops.yml has no $key." >&2
-            return 1
-        fi
-        nexus=$(printf '%s' "$value" | jq -R -s --argjson n "$nexus" --arg u "$user" '$n + {($u): .}') || return 1
-    done
     # tofu/tailscale's state passphrase, which tailscale.tf needs to read its
     # outputs, from tofu/tailscale's own encrypted file, its only copy.
     tailscale=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/tailscale/secrets.sops.yaml") || return 1
@@ -124,7 +109,6 @@ _homelab_github_prepare() {
     fi
     plaintext=$({
         printf '%s\n' "$plaintext"
-        printf '%s' "$nexus" | jq '{nexus_passwords: .}'
         printf '%s' "$tailscale" | jq -R -s '{tailscale_state_encryption_passphrase: .}'
         printf '%s' "$azure" | jq -R -s '{azure_state_encryption_passphrase: .}'
     } | jq -s add) || return 1
