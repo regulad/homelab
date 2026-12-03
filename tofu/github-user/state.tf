@@ -23,22 +23,45 @@ terraform {
   }
 
   encryption {
+    # The passphrase set on 2026-12-03. State under it stores its salt under this
+    # alias, apart from the previous passphrase's. Never change it.
     key_provider "pbkdf2" "github_user" {
-      passphrase = var.state_encryption_passphrase
+      passphrase               = var.state_encryption_passphrase
+      encrypted_metadata_alias = "github-user-2026-12-03"
     }
 
     method "aes_gcm" "github_user" {
       keys = key_provider.pbkdf2.github_user
     }
 
+    # The passphrase before 2026-12-03, under which the state's earlier versions,
+    # and the current one until an apply writes it again, are encrypted: the
+    # state's and plans' fallback.
+    key_provider "pbkdf2" "github_user_previous" {
+      passphrase               = var.previous_state_encryption_passphrase
+      encrypted_metadata_alias = "key_provider.pbkdf2.github_user"
+    }
+
+    method "aes_gcm" "github_user_previous" {
+      keys = key_provider.pbkdf2.github_user_previous
+    }
+
     state {
       method   = method.aes_gcm.github_user
       enforced = true
+
+      fallback {
+        method = method.aes_gcm.github_user_previous
+      }
     }
 
     plan {
       method   = method.aes_gcm.github_user
       enforced = true
+
+      fallback {
+        method = method.aes_gcm.github_user_previous
+      }
     }
   }
 }

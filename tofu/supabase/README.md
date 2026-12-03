@@ -76,7 +76,7 @@ tofu -chdir=tofu/supabase plan -input=false -detailed-exitcode
 `secrets.auto.tfvars.json`, which holds the state passphrase and the database password, with
 `tofu/gcp`'s state passphrase and Google's OAuth client secrets from that root's files.
 
-State and saved plans use enforced AES-GCM encryption. Never change or lose the passphrase.
+State and saved plans use enforced AES-GCM encryption. Never lose a passphrase. A new one rolls over in `state.tf`, under an `encrypted_metadata_alias` of its own, with the one before it as the fallback that reads older state.
 State is remote, in the `homelab-tofu-state` bucket that `tofu/oracle` manages, under the key
 `supabase/terraform.tfstate`, with S3-native locking. The backend's credentials come from
 `tofu/shared/backend.sops.env`, which `prepare.sh` exports.

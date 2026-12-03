@@ -74,7 +74,7 @@ It needs `sops`, `jq`, `git`, Go 1.26.6 or later and a C compiler. It decrypts
 `secrets.sops.yaml` into the ignored `secrets.auto.tfvars.json`, which holds the state
 passphrase and the home-assistant Lambda's `BASE_URL`.
 
-State and saved plans use enforced AES-GCM encryption. Never change or lose the passphrase.
+State and saved plans use enforced AES-GCM encryption. Never lose a passphrase. A new one rolls over in `state.tf`, under an `encrypted_metadata_alias` of its own, with the one before it as the fallback that reads older state.
 State is remote, in the `homelab-tofu-state` bucket that `tofu/oracle` manages, under the key
 `aws/terraform.tfstate`, with S3-native locking. The backend's credentials come from
 `tofu/shared/backend.sops.env`, which `prepare.sh` exports.

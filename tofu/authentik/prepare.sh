@@ -28,7 +28,7 @@ _homelab_sops() {
 _homelab_authentik_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext gonkputer backend name value
+    local root dir destination plaintext gonkputer backend name value gonkputer_previous
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/authentik"
     destination="$dir/secrets.auto.tfvars.json"
@@ -55,6 +55,9 @@ _homelab_authentik_prepare() {
     # outputs, joins the inputs from tofu/gonkputer's own encrypted file, its
     # only copy. Both pass through pipes, never a command line.
     gonkputer=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/gonkputer/secrets.sops.json") || return 1
+    # Its previous passphrase, for its state until its own apply writes it
+    # again (state.tf's fallback).
+    gonkputer_previous=$(_homelab_sops decrypt --extract '["previous_state_encryption_passphrase"]' "$root/tofu/gonkputer/secrets.sops.json") || return 1
     if [ -z "$gonkputer" ]; then
         echo 'prepare.sh: tofu/gonkputer/secrets.sops.json has no state_encryption_passphrase.' >&2
         return 1
@@ -62,6 +65,7 @@ _homelab_authentik_prepare() {
     plaintext=$({
         printf '%s\n' "$plaintext"
         printf '%s' "$gonkputer" | jq -R -s '{gonkputer_state_encryption_passphrase: .}'
+        printf '%s' "$gonkputer_previous" | jq -R -s '{gonkputer_previous_state_encryption_passphrase: .}'
     } | jq -s add) || return 1
     if [ -e "$destination" ]; then
         # Compare data, not formatting. Preserve any differing local edits.

@@ -13,6 +13,14 @@ variable "state_encryption_passphrase" {
   }
 }
 
+# The previous passphrase of this root's state, before 2026-12-03, which the
+# fallback in state.tf decrypts it with until an apply writes it again.
+variable "previous_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
 terraform {
   # Credentials and the endpoint, which names the tenancy, come from the
   # environment that sourcing prepare.sh exports from tofu/shared/backend.sops.env.
@@ -34,22 +42,45 @@ terraform {
   }
 
   encryption {
+    # The passphrase set on 2026-12-03. State under it stores its salt under this
+    # alias, apart from the previous passphrase's. Never change it.
     key_provider "pbkdf2" "stripe" {
-      passphrase = var.state_encryption_passphrase
+      passphrase               = var.state_encryption_passphrase
+      encrypted_metadata_alias = "stripe-2026-12-03"
     }
 
     method "aes_gcm" "stripe" {
       keys = key_provider.pbkdf2.stripe
     }
 
+    # The passphrase before 2026-12-03, under which the state's earlier versions,
+    # and the current one until an apply writes it again, are encrypted: the
+    # state's and plans' fallback.
+    key_provider "pbkdf2" "stripe_previous" {
+      passphrase               = var.previous_state_encryption_passphrase
+      encrypted_metadata_alias = "key_provider.pbkdf2.stripe"
+    }
+
+    method "aes_gcm" "stripe_previous" {
+      keys = key_provider.pbkdf2.stripe_previous
+    }
+
     state {
       method   = method.aes_gcm.stripe
       enforced = true
+
+      fallback {
+        method = method.aes_gcm.stripe_previous
+      }
     }
 
     plan {
       method   = method.aes_gcm.stripe
       enforced = true
+
+      fallback {
+        method = method.aes_gcm.stripe_previous
+      }
     }
   }
 }

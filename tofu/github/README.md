@@ -123,7 +123,7 @@ tofu -chdir=tofu/github plan -input=false -detailed-exitcode
 input left empty, which would blank a secret.
 
 State and saved plans use enforced AES-GCM encryption, and hold every secret's value, as
-the provider has no write-only argument. Never change or lose the passphrase. State is
+the provider has no write-only argument. Never lose a passphrase. A new one rolls over in `state.tf`, under an `encrypted_metadata_alias` of its own, with the one before it as the fallback that reads older state. State is
 remote, in the `homelab-tofu-state` bucket that `tofu/oracle` manages, under
 `github/<workspace>/terraform.tfstate`, with S3-native locking.
 

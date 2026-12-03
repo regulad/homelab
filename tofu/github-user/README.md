@@ -128,7 +128,7 @@ tofu -chdir=tofu/github-user plan -input=false -detailed-exitcode
 `prepare.sh` must be sourced, not executed. It needs `sops`, `jq` and `git`, and refuses an
 empty token.
 
-State and saved plans use enforced AES-GCM encryption. Never change or lose the passphrase.
+State and saved plans use enforced AES-GCM encryption. Never lose a passphrase. A new one rolls over in `state.tf`, under an `encrypted_metadata_alias` of its own, with the one before it as the fallback that reads older state.
 
 ## Not managed here
 

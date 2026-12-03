@@ -169,7 +169,7 @@ the versioned `homelab-tofu-state` bucket, through OCI's S3 Compatibility API.
 conditional write, which OCI honours. That was verified on 2026-10-18 with
 simultaneous applies. State is encrypted with AES-GCM before upload, so the bucket
 holds only ciphertext. The generated encryption passphrase is stored in
-`secrets.sops.json`. Do not change or lose that passphrase. Saved plans are also
+`secrets.sops.json`, with the one before it. Never lose a passphrase. A new one rolls over in `state.tf`, under an `encrypted_metadata_alias` of its own, with the one before it as the fallback that reads older state. Saved plans are also
 encrypted; plaintext JSON plan output must stay in `docs/snapshot/`.
 
 Every workstation needs only a clone and the age identity: `prepare.sh` and

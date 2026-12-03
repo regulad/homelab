@@ -1,11 +1,10 @@
 # tflint-ignore-file: terraform_required_version  # OpenTofu's version is versions.tf's language block.
 # State lives in the homelab-tofu-state bucket (see state-bucket.tf), encrypted
 # client-side before upload, so the bucket only ever holds ciphertext.
-# The passphrase's provenance is unknown: secrets.sops.json, being JSON, holds
-# no comment, and none was recorded elsewhere.
-# FIXME(#10): rotate it to a generated passphrase whose provenance is recorded, as
-# Basic Memory's areas/homelab-history/2026-11-04.backblaze-s-state-passphrase-is-rotated-and-every-state-version-re-encrypted.md
-# describes for tofu/backblaze. Revisit when the next rotation is scheduled.
+# The passphrase, which secrets.sops.json holds with no comment, being JSON:
+# generated 2026-12-03, 48 characters of [A-Za-z0-9_-], from Python's
+# secrets.token_urlsafe(36). The one before it, whose provenance is unknown, is
+# previous_state_encryption_passphrase beside it, the fallback's.
 variable "state_encryption_passphrase" {
   type      = string
   sensitive = true
@@ -15,6 +14,14 @@ variable "state_encryption_passphrase" {
     condition     = length(var.state_encryption_passphrase) >= 32
     error_message = "Use the generated state passphrase from the encrypted inputs."
   }
+}
+
+# The previous passphrase of this root's state, before 2026-12-03, which the
+# fallback in state.tf decrypts it with until an apply writes it again.
+variable "previous_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
 }
 
 terraform {
@@ -35,22 +42,45 @@ terraform {
   }
 
   encryption {
+    # The passphrase set on 2026-12-03. State under it stores its salt under this
+    # alias, apart from the previous passphrase's. Never change it.
     key_provider "pbkdf2" "oracle" {
-      passphrase = var.state_encryption_passphrase
+      passphrase               = var.state_encryption_passphrase
+      encrypted_metadata_alias = "oracle-2026-12-03"
     }
 
     method "aes_gcm" "oracle" {
       keys = key_provider.pbkdf2.oracle
     }
 
+    # The passphrase before 2026-12-03, under which the state's earlier versions,
+    # and the current one until an apply writes it again, are encrypted: the
+    # state's and plans' fallback.
+    key_provider "pbkdf2" "oracle_previous" {
+      passphrase               = var.previous_state_encryption_passphrase
+      encrypted_metadata_alias = "key_provider.pbkdf2.oracle"
+    }
+
+    method "aes_gcm" "oracle_previous" {
+      keys = key_provider.pbkdf2.oracle_previous
+    }
+
     state {
       method   = method.aes_gcm.oracle
       enforced = true
+
+      fallback {
+        method = method.aes_gcm.oracle_previous
+      }
     }
 
     plan {
       method   = method.aes_gcm.oracle
       enforced = true
+
+      fallback {
+        method = method.aes_gcm.oracle_previous
+      }
     }
   }
 }

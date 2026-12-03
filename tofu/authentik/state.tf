@@ -12,9 +12,25 @@ variable "state_encryption_passphrase" {
   }
 }
 
+# The previous passphrase of this root's state, before 2026-12-03, which the
+# fallback in state.tf decrypts it with until an apply writes it again.
+variable "previous_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
 # tofu/gonkputer's own state passphrase, which prepare.sh reads from
 # tofu/gonkputer/secrets.sops.json, to decrypt the outputs gonkputer.tf reads.
 variable "gonkputer_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
+# The previous passphrase of tofu/gonkputer's state, before 2026-12-03, which the
+# fallback in state.tf decrypts it with until an apply writes it again.
+variable "gonkputer_previous_state_encryption_passphrase" {
   type      = string
   sensitive = true
   nullable  = false
@@ -38,37 +54,76 @@ terraform {
   }
 
   encryption {
+    # The passphrase set on 2026-12-03. State under it stores its salt under this
+    # alias, apart from the previous passphrase's. Never change it.
     key_provider "pbkdf2" "authentik" {
-      passphrase = var.state_encryption_passphrase
+      passphrase               = var.state_encryption_passphrase
+      encrypted_metadata_alias = "authentik-2026-12-03"
     }
 
     method "aes_gcm" "authentik" {
       keys = key_provider.pbkdf2.authentik
     }
 
+    # The passphrase before 2026-12-03, under which the state's earlier versions,
+    # and the current one until an apply writes it again, are encrypted: the
+    # state's and plans' fallback.
+    key_provider "pbkdf2" "authentik_previous" {
+      passphrase               = var.previous_state_encryption_passphrase
+      encrypted_metadata_alias = "key_provider.pbkdf2.authentik"
+    }
+
+    method "aes_gcm" "authentik_previous" {
+      keys = key_provider.pbkdf2.authentik_previous
+    }
+
     state {
       method   = method.aes_gcm.authentik
       enforced = true
+
+      fallback {
+        method = method.aes_gcm.authentik_previous
+      }
     }
 
     plan {
       method   = method.aes_gcm.authentik
       enforced = true
+
+      fallback {
+        method = method.aes_gcm.authentik_previous
+      }
     }
 
     # tofu/gonkputer's state, for gonkputer.tf. The key provider keeps
     # tofu/gonkputer's name, which its state's encryption metadata records.
     key_provider "pbkdf2" "gonkputer" {
-      passphrase = var.gonkputer_state_encryption_passphrase
+      passphrase               = var.gonkputer_state_encryption_passphrase
+      encrypted_metadata_alias = "gonkputer-2026-12-03"
     }
 
     method "aes_gcm" "gonkputer" {
       keys = key_provider.pbkdf2.gonkputer
     }
 
+    # tofu/gonkputer's passphrase before 2026-12-03, for its state until its own apply
+    # writes it again.
+    key_provider "pbkdf2" "gonkputer_previous" {
+      passphrase               = var.gonkputer_previous_state_encryption_passphrase
+      encrypted_metadata_alias = "key_provider.pbkdf2.gonkputer"
+    }
+
+    method "aes_gcm" "gonkputer_previous" {
+      keys = key_provider.pbkdf2.gonkputer_previous
+    }
+
     remote_state_data_sources {
       remote_state_data_source "gonkputer" {
         method = method.aes_gcm.gonkputer
+
+        fallback {
+          method = method.aes_gcm.gonkputer_previous
+        }
       }
     }
   }

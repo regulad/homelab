@@ -47,8 +47,8 @@ _homelab_github_user_prepare() {
     done
     plaintext=$(_homelab_sops decrypt --output-type json "$dir/secrets.sops.yaml") || return 1
     if ! printf '%s\n' "$plaintext" |
-        jq -e '(keys == ["state_encryption_passphrase"]) and (.state_encryption_passphrase != "")' >/dev/null; then
-        echo 'prepare.sh: unexpected github-user input file: expected only the state_encryption_passphrase input.' >&2
+        jq -e '(keys == ["previous_state_encryption_passphrase", "state_encryption_passphrase"]) and (.state_encryption_passphrase != "")' >/dev/null; then
+        echo 'prepare.sh: unexpected github-user input file: expected only the state passphrase inputs, current and previous.' >&2
         return 1
     fi
     if [ -e "$destination" ]; then

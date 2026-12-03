@@ -69,7 +69,7 @@ It needs `sops`, `jq` and `git`. It decrypts `secrets.sops.yaml` into the ignore
 `secrets.auto.tfvars.json`, with `tofu/gcp`'s state passphrase. The pipeline's step is `ga4`,
 after `gcp`.
 
-State and saved plans use enforced AES-GCM encryption. Never change or lose the passphrase.
+State and saved plans use enforced AES-GCM encryption. Never lose a passphrase. A new one rolls over in `state.tf`, under an `encrypted_metadata_alias` of its own, with the one before it as the fallback that reads older state.
 State is remote, in the `homelab-tofu-state` bucket that `tofu/oracle` manages, under the key
 `ga4/terraform.tfstate`, with S3-native locking. The backend's credentials come from
 `tofu/shared/backend.sops.env`, which `prepare.sh` exports.

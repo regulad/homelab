@@ -10,25 +10,48 @@ set -eu
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 # The passphrase becomes an HCL string literal: JSON escaping, plus HCL's own
 # escapes for template sequences.
+# Both passphrases: the current one, and the one before 2026-12-03, with
+# which state.tf's fallback reads the state until tofu/oracle's apply writes it
+# again.
 passphrase=$(jq -er '.state_encryption_passphrase | gsub("\\$\\{"; "$${") | gsub("%\\{"; "%%{") | @json' \
+    "$root/tofu/oracle/secrets.auto.tfvars.json")
+previous=$(jq -er '.previous_state_encryption_passphrase | gsub("\\$\\{"; "$${") | gsub("%\\{"; "%%{") | @json' \
     "$root/tofu/oracle/secrets.auto.tfvars.json")
 TF_ENCRYPTION=$(cat <<HCL
 key_provider "pbkdf2" "oracle" {
-  passphrase = $passphrase
+  passphrase               = $passphrase
+  encrypted_metadata_alias = "oracle-2026-12-03"
 }
 
 method "aes_gcm" "oracle" {
   keys = key_provider.pbkdf2.oracle
 }
 
+key_provider "pbkdf2" "oracle_previous" {
+  passphrase               = $previous
+  encrypted_metadata_alias = "key_provider.pbkdf2.oracle"
+}
+
+method "aes_gcm" "oracle_previous" {
+  keys = key_provider.pbkdf2.oracle_previous
+}
+
 state {
   method   = method.aes_gcm.oracle
   enforced = true
+
+  fallback {
+    method = method.aes_gcm.oracle_previous
+  }
 }
 
 plan {
   method   = method.aes_gcm.oracle
   enforced = true
+
+  fallback {
+    method = method.aes_gcm.oracle_previous
+  }
 }
 HCL
 )

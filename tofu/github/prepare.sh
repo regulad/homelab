@@ -32,7 +32,7 @@ _homelab_sops() {
 _homelab_github_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext pats bot_pats sentry figma tailscale azure provider backend name value workspace
+    local root dir destination plaintext pats bot_pats sentry figma tailscale azure provider backend name value workspace tailscale_previous azure_previous
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/github"
     destination="$dir/secrets.auto.tfvars.json"
@@ -97,12 +97,18 @@ _homelab_github_prepare() {
     # tofu/tailscale's state passphrase, which tailscale.tf needs to read its
     # outputs, from tofu/tailscale's own encrypted file, its only copy.
     tailscale=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/tailscale/secrets.sops.yaml") || return 1
+    # Its previous passphrase, for its state until its own apply writes it
+    # again (state.tf's fallback).
+    tailscale_previous=$(_homelab_sops decrypt --extract '["previous_state_encryption_passphrase"]' "$root/tofu/tailscale/secrets.sops.yaml") || return 1
     if [ -z "$tailscale" ]; then
         echo 'prepare.sh: tofu/tailscale/secrets.sops.yaml has no state_encryption_passphrase.' >&2
         return 1
     fi
     # tofu/azure's, likewise, for azure.tf.
     azure=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/azure/secrets.sops.yaml") || return 1
+    # Its previous passphrase, for its state until its own apply writes it
+    # again (state.tf's fallback).
+    azure_previous=$(_homelab_sops decrypt --extract '["previous_state_encryption_passphrase"]' "$root/tofu/azure/secrets.sops.yaml") || return 1
     if [ -z "$azure" ]; then
         echo 'prepare.sh: tofu/azure/secrets.sops.yaml has no state_encryption_passphrase.' >&2
         return 1
@@ -110,7 +116,9 @@ _homelab_github_prepare() {
     plaintext=$({
         printf '%s\n' "$plaintext"
         printf '%s' "$tailscale" | jq -R -s '{tailscale_state_encryption_passphrase: .}'
+        printf '%s' "$tailscale_previous" | jq -R -s '{tailscale_previous_state_encryption_passphrase: .}'
         printf '%s' "$azure" | jq -R -s '{azure_state_encryption_passphrase: .}'
+        printf '%s' "$azure_previous" | jq -R -s '{azure_previous_state_encryption_passphrase: .}'
     } | jq -s add) || return 1
     if [ -e "$destination" ]; then
         # Compare data, not formatting. Preserve any differing local edits.

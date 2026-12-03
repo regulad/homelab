@@ -28,7 +28,7 @@ _homelab_sops() {
 _homelab_ga4_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext gcp backend name value
+    local root dir destination plaintext gcp backend name value gcp_previous
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/ga4"
     destination="$dir/secrets.auto.tfvars.json"
@@ -47,14 +47,17 @@ _homelab_ga4_prepare() {
     done
     plaintext=$(_homelab_sops decrypt --output-type json "$dir/secrets.sops.yaml") || return 1
     if ! printf '%s\n' "$plaintext" |
-        jq -e '(keys == ["state_encryption_passphrase"]) and (.state_encryption_passphrase != "")' >/dev/null; then
-        echo 'prepare.sh: unexpected ga4 input file: expected only the state_encryption_passphrase input.' >&2
+        jq -e '(keys == ["previous_state_encryption_passphrase", "state_encryption_passphrase"]) and (.state_encryption_passphrase != "")' >/dev/null; then
+        echo 'prepare.sh: unexpected ga4 input file: expected only the state passphrase inputs, current and previous.' >&2
         return 1
     fi
     # tofu/gcp's state passphrase, which gcp.tf needs to read its outputs, joins
     # the inputs from tofu/gcp's own encrypted file, its only copy. Both pass
     # through pipes, never a command line.
     gcp=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/gcp/secrets.sops.yaml") || return 1
+    # Its previous passphrase, for its state until its own apply writes it
+    # again (state.tf's fallback).
+    gcp_previous=$(_homelab_sops decrypt --extract '["previous_state_encryption_passphrase"]' "$root/tofu/gcp/secrets.sops.yaml") || return 1
     if [ -z "$gcp" ]; then
         echo 'prepare.sh: tofu/gcp/secrets.sops.yaml has no state_encryption_passphrase.' >&2
         return 1
@@ -62,6 +65,7 @@ _homelab_ga4_prepare() {
     plaintext=$({
         printf '%s\n' "$plaintext"
         printf '%s' "$gcp" | jq -R -s '{gcp_state_encryption_passphrase: .}'
+        printf '%s' "$gcp_previous" | jq -R -s '{gcp_previous_state_encryption_passphrase: .}'
     } | jq -s add) || return 1
     if [ -e "$destination" ]; then
         # Compare data, not formatting. Preserve any differing local edits.

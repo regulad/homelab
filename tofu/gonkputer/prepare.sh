@@ -27,7 +27,7 @@ _homelab_sops() {
 _homelab_gonkputer_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext oracle provider backend name value
+    local root dir destination plaintext oracle provider backend name value oracle_previous
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/gonkputer"
     destination="$dir/secrets.auto.tfvars.json"
@@ -67,6 +67,9 @@ _homelab_gonkputer_prepare() {
     # joins the inputs from tofu/oracle's own encrypted file, its only copy. Both
     # pass through pipes, never a command line.
     oracle=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/oracle/secrets.sops.json") || return 1
+    # Its previous passphrase, for its state until its own apply writes it
+    # again (state.tf's fallback).
+    oracle_previous=$(_homelab_sops decrypt --extract '["previous_state_encryption_passphrase"]' "$root/tofu/oracle/secrets.sops.json") || return 1
     if [ -z "$oracle" ]; then
         echo 'prepare.sh: tofu/oracle/secrets.sops.json has no state_encryption_passphrase.' >&2
         return 1
@@ -74,6 +77,7 @@ _homelab_gonkputer_prepare() {
     plaintext=$({
         printf '%s\n' "$plaintext"
         printf '%s' "$oracle" | jq -R -s '{oracle_state_encryption_passphrase: .}'
+        printf '%s' "$oracle_previous" | jq -R -s '{oracle_previous_state_encryption_passphrase: .}'
     } | jq -s add) || return 1
     if [ -e "$destination" ]; then
         # Compare data, not formatting. Preserve any differing local edits.

@@ -9,6 +9,14 @@ variable "state_encryption_passphrase" {
   }
 }
 
+# The previous passphrase of this root's state, before 2026-12-03, which the
+# fallback in state.tf decrypts it with until an apply writes it again.
+variable "previous_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
 # tofu/tailscale's own state passphrase, which prepare.sh reads from
 # tofu/tailscale/secrets.sops.yaml, to decrypt the outputs tailscale.tf reads.
 variable "tailscale_state_encryption_passphrase" {
@@ -17,9 +25,25 @@ variable "tailscale_state_encryption_passphrase" {
   nullable  = false
 }
 
+# The previous passphrase of tofu/tailscale's state, before 2026-12-03, which the
+# fallback in state.tf decrypts it with until an apply writes it again.
+variable "tailscale_previous_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
 # tofu/azure's own state passphrase, which prepare.sh reads from
 # tofu/azure/secrets.sops.yaml, to decrypt the outputs azure.tf reads.
 variable "azure_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
+# The previous passphrase of tofu/azure's state, before 2026-12-03, which the
+# fallback in state.tf decrypts it with until an apply writes it again.
+variable "azure_previous_state_encryption_passphrase" {
   type      = string
   sensitive = true
   nullable  = false

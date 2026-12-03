@@ -47,7 +47,7 @@ _homelab_stripe_prepare() {
     # never printed.
     plaintext=$(_homelab_sops decrypt --output-type json "$dir/secrets.sops.yaml") || return 1
     if ! printf '%s\n' "$plaintext" | jq -e '
-        (keys == ["api_keys", "state_encryption_passphrase"])
+        (keys == ["api_keys", "previous_state_encryption_passphrase", "state_encryption_passphrase"])
         and ((.state_encryption_passphrase // "") != "")
         and ((.api_keys | keys) == ["live", "sandbox"])
         and all(.api_keys[]; . != "")' >/dev/null; then
