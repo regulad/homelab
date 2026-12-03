@@ -12,6 +12,7 @@ organization itself, so the organization's own settings and members stay in the 
 | `gcp.tf` | `tofu/gcp`'s outputs, read from its state: the OAuth client IDs of Google's projects |
 | `passwords.tf` | The generated passwords: the `postgres` role's, and Auth's SMTP login's with its output |
 | `variables.tf` | The Google OAuth clients' secrets input |
+| `jwt-secrets.sops.yaml` | Each project's legacy JWT secret, copied by hand from the Dashboard, as the provider exposes none for a project; `ansible-generated` reads it, and no OpenTofu input does |
 | `providers.tf`, `versions.tf` | Provider auth and pinned versions |
 | `state.tf` | Enforced state encryption and its passphrase input |
 

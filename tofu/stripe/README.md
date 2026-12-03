@@ -12,6 +12,7 @@ can verify.
 | `webhook-<name>.tf` | One file per webhook endpoint, live only where its target is production, with the output that carries its signing secret |
 | `providers.tf`, `versions.tf` | Provider auth, by workspace, and pinned versions |
 | `variables.tf` | Each mode's restricted key |
+| `restricted-keys.sops.yaml` | Apps' own restricted keys, by app, which `ansible-generated` reads; no OpenTofu input |
 | `state.tf` | Enforced state encryption and its passphrase input |
 
 The provider is Stripe's own, `stripe/stripe`. Its repository carries no licence file, so
@@ -51,8 +52,10 @@ doppelgangerhq.com's `web.env`, as `NEXT_PUBLIC_STRIPE_PUBLISHABLE`, `STRIPE_WEB
 and `STRIPE_PORTAL_CONFIGURATION`, through the
 `cloud.terraform.tf_output` lookup, which needs this root's `prepare.sh` sourced. Stripe returns the secret only when the endpoint is created,
 so a replaced endpoint reaches the app at the next `site.yml` run on that host. The app's
-own key, `STRIPE_SECRET`, is a restricted key made in the Dashboard and kept in that host's
-SOPS file, as no API makes keys.
+own key, `STRIPE_SECRET`, is a restricted key made in the Dashboard, as no API makes keys,
+and kept here in `restricted-keys.sops.yaml` as `restricted_keys.doppelganger`, which
+`ansible-generated` reads with a `community.sops.sops` lookup. To rotate it, roll it in the
+Dashboard, put the new key in that file, and run `site.yml` on doppelgangerhq.com.
 
 ## Credentials
 

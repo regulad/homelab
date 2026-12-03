@@ -40,16 +40,20 @@ pam_rssh_users: ["{{ ansible_user }}"]
 # end of standard support, and is never release-upgraded.
 
 # The web app's settings: web.env, one KEY=value line for each, in this order.
-# Its secrets are doppelganger_web_secrets, in SOPS; the Supabase project's
-# values, the Google client ID and the Stripe, Sentry and OneSignal API key
-# values come from their OpenTofu roots' outputs.
+# Prisma's database URLs are doppelganger_web_secrets, in SOPS; the Supabase
+# project's values, the Google client ID and the Stripe, Sentry and OneSignal
+# API key values come from their OpenTofu roots' outputs, and the keys made by
+# hand from those roots' SOPS files.
 doppelganger_web_env:
   # Supabase: the project's URL and its anon key, which ship to the browser,
-  # and its service role key, from tofu/supabase's output.
+  # and its service role key, from tofu/supabase's output, and its JWT secret,
+  # from tofu/supabase's jwt-secrets.sops.yaml.
   NEXT_PUBLIC_SUPABASE_URL: "{{ doppelganger_supabase.url }}"
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "{{ doppelganger_supabase.anon_key }}"
   SUPABASE_SERVICE_ROLE_KEY: "{{ doppelganger_supabase.service_role_key }}"
-  SUPABASE_JWT_SECRET: "{{ doppelganger_web_secrets.SUPABASE_JWT_SECRET }}"
+  SUPABASE_JWT_SECRET: >-
+    {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/supabase/jwt-secrets.sops.yaml',
+              extract='["jwt_secrets"]["doppelganger"]') }}
   # Google: sign-in with Google's doppelganger client, whose ID the browser
   # gets. The image's build also has it, from the app's .env.local.public.
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: "{{ doppelganger_google_client_ids.doppelganger }}"
@@ -69,13 +73,16 @@ doppelganger_web_env:
   ONESIGNAL_API_KEY: "{{ doppelganger_onesignal_api_key }}"
   # Stripe: the account regulad.xyz's live publishable key and the live webhook
   # endpoint's signing secret, from tofu/stripe's live workspace, and the app's
-  # restricted key, made in the Dashboard: Customers and Checkout Sessions to
-  # Write, Subscriptions and Prices to Read, usable only from this host's public
-  # IPv4 address, from tofu/oracle's public_addresses output: Stripe's API is
+  # restricted key, made in the Dashboard and kept in tofu/stripe's
+  # restricted-keys.sops.yaml: Customers and Checkout Sessions to Write,
+  # Subscriptions and Prices to Read, usable only from this host's public IPv4
+  # address, from tofu/oracle's public_addresses output: Stripe's API is
   # IPv4-only, and so is a key's allowlist. Were the address to change, the
   # key's allowed IPs would need the new one, by hand.
   NEXT_PUBLIC_STRIPE_PUBLISHABLE: "{{ doppelganger_stripe_outputs.publishable_key.value }}"
-  STRIPE_SECRET: "{{ doppelganger_web_secrets.STRIPE_SECRET }}"
+  STRIPE_SECRET: >-
+    {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/stripe/restricted-keys.sops.yaml',
+              extract='["restricted_keys"]["doppelganger"]') }}
   STRIPE_WEBHOOK_SECRET: "{{ doppelganger_stripe_outputs.doppelganger_webhook_secret.value }}"
   # The live customer portal configuration the app opens the portal with.
   STRIPE_PORTAL_CONFIGURATION: "{{ doppelganger_stripe_outputs.doppelganger_portal_configuration.value }}"
