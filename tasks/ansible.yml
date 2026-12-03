@@ -8,8 +8,11 @@ version: "3"
 vars:
   RUN: '{{if .WRAP}}WRAP={{.WRAP}} {{end}}{{if .CACHE}}CACHE={{.CACHE}} {{end}}tasks/ansible.sh {{.STAGE}} playbooks/site.yml'
   SIGNAL: '{{default .STAGE .STEP}}'
-  # The hosts this step covers, as an Ansible pattern.
-  HOSTS: '{{if .HOST}}{{.HOST}}{{else}}all{{if .EXCEPT}}{{range (splitList " " .EXCEPT)}}:!{{.}}{{end}}{{end}}{{end}}'
+  # The hosts this step covers, as an Ansible pattern. Its parts are separated
+  # by commas, as is LIMIT's list of hosts that a check or apply prefixes to
+  # it: once a pattern holds a comma, Ansible splits on commas alone, so a
+  # colon would join the rest to the last host.
+  HOSTS: '{{if .HOST}}{{.HOST}}{{else}}all{{if .EXCEPT}}{{range (splitList " " .EXCEPT)}},!{{.}}{{end}}{{end}}{{end}}'
   # Where this step's reads of other steps are found: a host's step reads only
   # what applies to it, and a stage leaves out the hosts it excepts.
   SCAN: >-
@@ -120,7 +123,7 @@ tasks:
     desc: 'Check part of the step, never skipped: LIMIT=<hosts> TAGS=<tags>, and anything after -- goes to ansible-playbook.'
     deps: [submodules]
     cmds:
-      - "{{.RUN}} --check --limit '{{if .LIMIT}}{{.LIMIT}}:&{{end}}{{.HOSTS}}'{{if .TAGS}} --tags {{.TAGS}}{{end}} {{.CLI_ARGS}}"
+      - "{{.RUN}} --check --limit '{{if .LIMIT}}{{.LIMIT}},&{{end}}{{.HOSTS}}'{{if .TAGS}} --tags {{.TAGS}}{{end}} {{.CLI_ARGS}}"
 
   apply:
     desc: 'Apply the step, or part of it with LIMIT=<hosts> TAGS=<tags>; then record its signal, and plan or check each step that reads it.'
@@ -129,6 +132,6 @@ tasks:
       - sh: tasks/require-alock.sh ansible-playbook
         msg: alock's shim must run the apply (tasks/require-alock.sh says why).
     cmds:
-      - "{{.RUN}} --limit '{{if .LIMIT}}{{.LIMIT}}:&{{end}}{{.HOSTS}}'{{if .TAGS}} --tags {{.TAGS}}{{end}} {{.CLI_ARGS}}"
+      - "{{.RUN}} --limit '{{if .LIMIT}}{{.LIMIT}},&{{end}}{{.HOSTS}}'{{if .TAGS}} --tags {{.TAGS}}{{end}} {{.CLI_ARGS}}"
       - task: outputs
       - tasks/dependents.sh {{.SIGNAL}} | while read -r dependent; do $TASK $dependent; done
