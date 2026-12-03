@@ -18,9 +18,72 @@ php_fpm_stopgap_pool_admin_values:
 
 # The Pterodactyl panel: nginx serving it through PHP-FPM, MariaDB and Redis on
 # loopback, the queue worker, and the scheduler from root's crontab. The
-# pterodactyl role installs the panel and keeps its .env (pterodactyl_env, in
-# secrets.sops.yml); playbooks/maintenance.yml upgrades it to:
+# pterodactyl role installs the panel and keeps its .env (pterodactyl_env,
+# below); playbooks/maintenance.yml upgrades it to:
 pterodactyl_version: "1.15.2"
+
+# The panel's MariaDB password: tofu/gonkputer's pterodactyl_database_password
+# output, read by the stage's tofu-gonkputer on the operator's machine, which
+# needs tofu/gonkputer/prepare.sh run first. maintenance.yml's
+# pterodactyl-db-password sets it on the database user.
+pterodactyl_database_password: >-
+  {{ lookup('cloud.terraform.tf_output', 'pterodactyl_database_password',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+# The panel's .env. APP_KEY, which encrypts what the panel stores encrypted,
+# and HASHIDS_SALT, which its public IDs are made from, are in
+# secrets.sops.yml, kept from its install: changing either breaks what the
+# panel holds. Redis, on loopback, takes no password.
+pterodactyl_env: |
+  APP_ENV=production
+  APP_DEBUG=false
+  APP_KEY={{ pterodactyl_app_key }}
+  APP_THEME=pterodactyl
+  APP_TIMEZONE=America/New_York
+  APP_URL="https://pterodactyl.regulad.xyz"
+  APP_LOCALE=en
+  APP_ENVIRONMENT_ONLY=false
+
+  LOG_CHANNEL=daily
+  LOG_DEPRECATIONS_CHANNEL=null
+  LOG_LEVEL=debug
+
+  DB_CONNECTION=mysql
+  DB_HOST=127.0.0.1
+  DB_PORT=3306
+  DB_DATABASE=panel
+  DB_USERNAME=pterodactyl
+  DB_PASSWORD={{ pterodactyl_database_password }}
+
+  REDIS_HOST=127.0.0.1
+  REDIS_PASSWORD=null
+  REDIS_PORT=6379
+
+  CACHE_DRIVER=redis
+  QUEUE_CONNECTION=redis
+  SESSION_DRIVER=redis
+
+  HASHIDS_SALT={{ pterodactyl_hashids_salt }}
+  HASHIDS_LENGTH=8
+
+  MAIL_MAILER=smtp
+  MAIL_HOST=mail.regulad.xyz
+  MAIL_PORT=25
+  MAIL_USERNAME=svc-pterodactyl
+  MAIL_PASSWORD=
+  MAIL_ENCRYPTION=tls
+  MAIL_FROM_ADDRESS="svc-pterodactyl@regulad.xyz"
+  MAIL_FROM_NAME="Pterodactyl Panel"
+  # You should set this to your domain to prevent it defaulting to 'localhost', causing
+  # mail servers such as Gmail to reject your mail.
+  #
+  # @see: https://github.com/pterodactyl/panel/pull/3110
+  # MAIL_EHLO_DOMAIN=panel.example.com
+
+  APP_SERVICE_AUTHOR="svc-pterodactyl@regulad.xyz"
+  PTERODACTYL_TELEMETRY_ENABLED=true
+  SESSION_SECURE_COOKIE=true
+  MAIL_DRIVER=smtp
 host_files_list:
   - path: /etc/nginx/sites-available/pterodactyl.conf
     mode: "0644"

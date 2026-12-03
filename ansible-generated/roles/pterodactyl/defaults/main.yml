@@ -4,6 +4,11 @@
 # an installed panel to it.
 pterodactyl_version: ""
 pterodactyl_dir: /var/www/pterodactyl
-# The panel's .env, from the host's secrets.sops.yml. Its DB_DATABASE,
-# DB_USERNAME and DB_PASSWORD also create the database on a new install.
+# The panel's .env, from the host's host_vars. Its DB_DATABASE, DB_USERNAME
+# and DB_PASSWORD also create the database on a new install, and
+# maintenance.yml's pterodactyl-db-password sets DB_PASSWORD on the database
+# user.
 pterodactyl_env: ""
+# Those three, read from pterodactyl_env; derived, not set.
+pterodactyl_env_db: >-
+  {{ dict(pterodactyl_env | regex_findall('(?m)^(DB_DATABASE|DB_USERNAME|DB_PASSWORD)=(.*)$')) }}

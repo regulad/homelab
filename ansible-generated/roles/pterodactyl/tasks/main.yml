@@ -43,9 +43,6 @@
             IDENTIFIED BY '{{ pterodactyl_env_db.DB_PASSWORD }}';
             GRANT ALL PRIVILEGES ON `{{ pterodactyl_env_db.DB_DATABASE }}`.* TO
             '{{ pterodactyl_env_db.DB_USERNAME }}'@'127.0.0.1' WITH GRANT OPTION;
-      vars:
-        pterodactyl_env_db: >-
-          {{ dict(pterodactyl_env | regex_findall('(?m)^(DB_DATABASE|DB_USERNAME|DB_PASSWORD)=(.*)$')) }}
       changed_when: true
       no_log: true
 
@@ -62,12 +59,4 @@
       ansible.builtin.include_tasks: build.yml
 
 - name: Panel .env
-  ansible.builtin.copy:
-    dest: "{{ pterodactyl_dir }}/.env"
-    content: "{{ pterodactyl_env }}"
-    owner: root
-    group: www-data
-    mode: "0640"
-  no_log: true
-  diff: false
-  notify: Restart the queue worker
+  ansible.builtin.import_tasks: env.yml

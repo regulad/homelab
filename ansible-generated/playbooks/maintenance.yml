@@ -19,6 +19,20 @@
         name: pterodactyl
         tasks_from: update
 
+# After tofu/gonkputer's pterodactyl_database_password changes, set the
+# panel's database user to it and write the .env in one run, rather than
+# site.yml, which would write the .env alone. Run with --limit.
+- name: Pterodactyl's database password
+  hosts: pterodactyl
+  gather_facts: false
+  become: true
+  tags: [pterodactyl-db-password]
+  tasks:
+    - name: Set it on the database user and in the .env
+      ansible.builtin.include_role:
+        name: pterodactyl
+        tasks_from: db_password
+
 # Wings is pinned; bump wings_version and wings_sha256, then run this play to
 # upgrade by Wings' documented procedure.
 - name: Pterodactyl Wings upgrade
