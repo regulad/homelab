@@ -122,8 +122,20 @@ tasks:
   check:
     desc: 'Check part of the step, never skipped: LIMIT=<hosts> TAGS=<tags>, and anything after -- goes to ansible-playbook.'
     deps: [submodules]
+    set: [pipefail]
     cmds:
-      - "{{.RUN}} --check --limit '{{if .LIMIT}}{{.LIMIT}},&{{end}}{{.HOSTS}}'{{if .TAGS}} --tags {{.TAGS}}{{end}} {{.CLI_ARGS}}"
+      # A limit that leaves none of the step's hosts, as when tasks/dependents.sh
+      # names a group none of a host's step's hosts is in, has nothing to check.
+      - |
+        log=$(mktemp)
+        status=0
+        {{.RUN}} --check --limit '{{if .LIMIT}}{{.LIMIT}},&{{end}}{{.HOSTS}}'{{if .TAGS}} --tags {{.TAGS}}{{end}} {{.CLI_ARGS}} 2>&1 | tee "$log" || status=$?
+        if [ "$status" != 0 ] && grep -q 'leaves us with no hosts to target' "$log"; then
+          echo 'None of the step'"'"'s hosts matches the limit: nothing to check.'
+          status=0
+        fi
+        rm -f "$log"
+        exit "$status"
 
   apply:
     desc: 'Apply the step, or part of it with LIMIT=<hosts> TAGS=<tags>; then record its signal, and plan or check each step that reads it.'
