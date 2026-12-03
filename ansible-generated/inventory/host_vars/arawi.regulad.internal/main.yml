@@ -508,6 +508,16 @@ pfsense_interfaces:
     ipv4_gateway: BAILOUT464GW
     ipv6_type: none
     mtu: 1400
+# The wahlecloud VCN's services subnet's GUA /64, from tofu/oracle's tailnet
+# output, as its prefix's four hextets, which the routes, aliases and config
+# sections join with host suffixes; the subnet's fourth hextet is never zero,
+# so the canonical form ends in "::/64". The stage's tofu-oracle reads it, on
+# the operator's machine, which needs tofu/oracle/prepare.sh run first.
+arawi_oci_subnet_prefix: >-
+  {{ lookup('cloud.terraform.tf_output', 'tailnet',
+            project_path=inventory_dir ~ '/../../tofu/oracle',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-oracle')).services.ipv6
+     | regex_replace('::/64$', '') }}
 pfsense_routes:
   - descr: Tailnet IPv4
     network: 100.64.0.0/10
@@ -522,10 +532,10 @@ pfsense_routes:
     network: 129.213.123.169/32
     gateway: LANGW
   - descr: Bailout IPv6 via LAN
-    network: '{{ arawi_ipv6_prefixes.oci_subnet }}:0:e821:108d:b201/128'
+    network: '{{ arawi_oci_subnet_prefix }}:0:e821:108d:b201/128'
     gateway: LAN_SLAAC
   - descr: VCN IPv6
-    network: '{{ arawi_ipv6_prefixes.oci_subnet }}::/64'
+    network: '{{ arawi_oci_subnet_prefix }}::/64'
     gateway: tailscalerouter6
 pfsense_aliases:
   - name: wifi_calling
@@ -556,7 +566,7 @@ pfsense_aliases:
     detail: ''
   - name: vcn_subnet_ipv6
     type: network
-    address: '{{ arawi_ipv6_prefixes.oci_subnet }}::/64'
+    address: '{{ arawi_oci_subnet_prefix }}::/64'
     descr: VCN subnet
     detail: ''
 # Every rule is named: pfsensible matches rules, outbound NAT rules and routes

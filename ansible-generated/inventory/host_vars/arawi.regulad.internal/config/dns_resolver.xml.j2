@@ -1,7 +1,8 @@
-{#- The OCI subnet's reverse zone, from its encrypted /64 prefix: each of its
-    four hextets as four nibbles, in reverse. -#}
+{#- The OCI subnet's prefix, read once from tofu/oracle's output, and its
+    reverse zone: each of its four hextets as four nibbles, in reverse. -#}
+{%- set oci_subnet_prefix = arawi_oci_subnet_prefix -%}
 {%- set hex = namespace(prefix='') -%}
-{%- for hextet in arawi_ipv6_prefixes.oci_subnet.split(':') -%}
+{%- for hextet in oci_subnet_prefix.split(':') -%}
 {%- set hex.prefix = hex.prefix ~ ('%04x' | format(hextet | int(0, 16))) -%}
 {%- endfor -%}
 {%- set oci_subnet_reverse_zone = (hex.prefix | reverse | join('.')) ~ '.ip6.arpa.' -%}
@@ -111,8 +112,8 @@ server:
     access-control-tag: fd7a:115c:a1e0::/48 "lan"
     access-control-view: 10.131.80.239/24 remote
     access-control-tag: 10.131.80.239/24 "lan"
-    access-control-view: {{ arawi_ipv6_prefixes.oci_subnet }}::/64 remote
-    access-control-tag: {{ arawi_ipv6_prefixes.oci_subnet }}::/64 "lan"
+    access-control-view: {{ oci_subnet_prefix }}::/64 remote
+    access-control-tag: {{ oci_subnet_prefix }}::/64 "lan"
     #
     access-control-view: 10.23.128.0/20 guest
     access-control-view: fd83:b84c:aa57:0008::/64 guest
@@ -229,19 +230,19 @@ server:
 	</domainoverrides>
 	<domainoverrides>
 		<domain>pubsub.wahlecloud.oraclevcn.com.</domain>
-		<ip>{{ arawi_ipv6_prefixes.oci_subnet }}:0:efc0:c547:1a01</ip>
+		<ip>{{ oci_subnet_prefix }}:0:efc0:c547:1a01</ip>
 		<descr></descr>
 		<tls_hostname></tls_hostname>
 	</domainoverrides>
 	<domainoverrides>
 		<domain>80.131.10.in-addr.arpa.</domain>
-		<ip>{{ arawi_ipv6_prefixes.oci_subnet }}:0:efc0:c547:1a01</ip>
+		<ip>{{ oci_subnet_prefix }}:0:efc0:c547:1a01</ip>
 		<descr></descr>
 		<tls_hostname></tls_hostname>
 	</domainoverrides>
 	<domainoverrides>
 		<domain>{{ oci_subnet_reverse_zone }}</domain>
-		<ip>{{ arawi_ipv6_prefixes.oci_subnet }}:0:efc0:c547:1a01</ip>
+		<ip>{{ oci_subnet_prefix }}:0:efc0:c547:1a01</ip>
 		<descr></descr>
 		<tls_hostname></tls_hostname>
 	</domainoverrides>
