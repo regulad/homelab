@@ -2,8 +2,9 @@
 # The Orchard controller, which serves Orchard's API on its default port, 6120,
 # and schedules Tart VMs onto the Orchard worker on overture. Orchard publishes
 # no current Linux package or public image, so its release binary runs under a
-# native unit. Its key, certificate and bootstrap-admin's token are in
-# ansible-common's group_vars/all.sops.yml, which the worker's stage reads too.
+# native unit. Its key and certificate are in ansible-common's
+# group_vars/all.sops.yml, which the worker's stage reads too, and
+# bootstrap-admin's token is tofu/gonkputer's.
 
 # The Orchard release this host runs, and the sha256 of its orchard-linux-amd64
 # asset, from the release's orchard_<version>_checksums.txt. Bumping both fetches
@@ -11,6 +12,15 @@
 # worker compatible across versions.
 orchard_version: 0.58.0
 orchard_linux_amd64_sha256: aab11b6ffa704eab04f43c34e0b8765f671afc09824b334ee80e03bd9791192c
+
+# bootstrap-admin's token, which the controller sets at each start and the
+# orchard_controller role calls the API with: tofu/gonkputer's
+# orchard_bootstrap_admin_token output, read by the stage's tofu-gonkputer on
+# the operator's machine, which needs tofu/gonkputer/prepare.sh run first.
+orchard_bootstrap_admin_token: >-
+  {{ lookup('cloud.terraform.tf_output', 'orchard_bootstrap_admin_token',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
 
 host_files_users: [orchard]
 host_files_directories:
