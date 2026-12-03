@@ -12,7 +12,7 @@ apply, which changed nothing live; a plan is now a no-op. Every adopted resource
 | `account.tf` | The account |
 | `property-<name>.tf` | One file per property: the property, its data retention settings, its data stream, custom dimensions and key events |
 | `gcp.tf` | `tofu/gcp`'s outputs, read from its state: `tofu-analytics`'s address and key ID |
-| `providers.tf`, `variables.tf`, `versions.tf`, `tofu.rc` | The credentials, the pinned version and where it is installed from |
+| `providers.tf`, `versions.tf`, `tofu.rc` | The credentials, the pinned version and where it is installed from |
 | `state.tf` | Enforced state encryption and its passphrase inputs |
 | `moved.tf` | Every past address move, so old states and backups still plan cleanly |
 | `outputs.tf` | `measurement_ids`: each property's web stream's measurement ID, by property name, which `tofu/vercel` and `ansible-generated` deliver as `NEXT_PUBLIC_GA_TAG` |
@@ -42,13 +42,12 @@ serves it, and `tofu.rc`, which `prepare.sh` selects, installs it from there alo
 ## Credentials
 
 OpenTofu works as `tofu-analytics`, a service account of `tofu/gcp`'s in the project `regulad`,
-which enables the Admin API. Its key's private half, which Google never had, is in
-`provider.sops.yaml`; `tofu/gcp` uploads its certificate. Sourcing `prepare.sh` exports the
-private key as `TF_VAR_private_key`, and `providers.tf` assembles the key file Google would
-otherwise hand out, in memory, from it and `tofu/gcp`'s `tofu_analytics` output, the account's
-address and the key's ID, read from `tofu/gcp`'s state with its passphrase, which `prepare.sh`
-adds to the inputs from `tofu/gcp/secrets.sops.yaml`. Deleting the key from the account
-revokes it.
+which enables the Admin API. Its key, whose private half Google never had, is generated in
+`tofu/gcp`, which uploads its certificate. `providers.tf` assembles the key file Google would
+otherwise hand out, in memory, from `tofu/gcp`'s sensitive `tofu_analytics` output, the
+account's address, the key's ID and the private key, read from `tofu/gcp`'s state with its
+passphrase, which `prepare.sh` adds to the inputs from `tofu/gcp/secrets.sops.yaml`. Deleting
+the key from the account revokes it; replacing it in `tofu/gcp` rotates it.
 
 The account is an Editor of the Google Analytics account, granted by Parker in Analytics'
 console (Admin, Account access management), which no provider reaches. It holds no Google
@@ -59,7 +58,7 @@ Cloud role.
 From the repository root, in bash or zsh on Linux or macOS:
 
 ```bash
-. tofu/ga4/prepare.sh       # selects tofu.rc, exports the private key and backend credentials, decrypts inputs
+. tofu/ga4/prepare.sh       # selects tofu.rc, exports the backend credentials, decrypts inputs
 tofu -chdir=tofu/ga4 init -input=false -lockfile=readonly
 tofu -chdir=tofu/ga4 validate
 tofu -chdir=tofu/ga4 plan -input=false -detailed-exitcode

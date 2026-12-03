@@ -1,9 +1,8 @@
 # shellcheck shell=sh
 # Prepare the calling shell to run OpenTofu in tofu/ga4: select the committed
-# tofu.rc, export tofu-analytics's private key as TF_VAR_private_key and the
-# state backend's credentials, and decrypt the OpenTofu inputs, this root's
-# state passphrase and tofu/gcp's, into the gitignored secrets.auto.tfvars.json
-# file.
+# tofu.rc, export the state backend's credentials, and decrypt the OpenTofu
+# inputs, this root's state passphrase and tofu/gcp's, into the gitignored
+# secrets.auto.tfvars.json file.
 #
 # Source it from anywhere in the clone; do not execute it:
 #
@@ -11,10 +10,10 @@
 #
 # The resource definitions are ordinary .tf files. This script only decrypts
 # values; it never generates HCL, calls Google Analytics, imports state, or
-# applies infrastructure changes. The credentials stay in the environment, never
-# on disk: providers.tf assembles the key file from the private key and
-# tofu/gcp's tofu_analytics output. It works in sh, bash and zsh, and reports
-# failure through its exit status instead of exiting the shell.
+# applies infrastructure changes. The backend's credentials stay in the
+# environment, never on disk; providers.tf assembles tofu-analytics's key file
+# from tofu/gcp's tofu_analytics output. It works in sh, bash and zsh, and
+# reports failure through its exit status instead of exiting the shell.
 
 _homelab_sops() {
     # sops looks in ~/.config only on Linux; use the same identity on macOS.
@@ -29,20 +28,12 @@ _homelab_sops() {
 _homelab_ga4_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext gcp provider backend name value
+    local root dir destination plaintext gcp backend name value
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/ga4"
     destination="$dir/secrets.auto.tfvars.json"
     if ! git -C "$dir" check-ignore -q -- "$destination"; then
         echo 'prepare.sh: decrypted inputs must be gitignored.' >&2
-        return 1
-    fi
-    # Provider credentials: exactly the expected key, present. Its value is
-    # never printed.
-    provider=$(_homelab_sops decrypt --output-type json "$dir/provider.sops.yaml") || return 1
-    if ! printf '%s\n' "$provider" |
-        jq -e 'keys == ["private_key"] and all(.[]; . != "")' >/dev/null; then
-        echo 'prepare.sh: provider.sops.yaml must hold exactly private_key.' >&2
         return 1
     fi
     # The s3 backend reads these from the environment, so they never reach
@@ -81,14 +72,12 @@ _homelab_ga4_prepare() {
     else
         (umask 077 && printf '%s\n' "$plaintext" >"$destination") || return 1
     fi
-    value=$(printf '%s\n' "$provider" | jq -r .private_key) || return 1
-    export "TF_VAR_private_key=$value"
     for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_ENDPOINT_URL_S3; do
         value=$(printf '%s\n' "$backend" | sed -n "s/^$name=//p" | head -n 1)
         export "$name=$value"
     done
     export TF_CLI_CONFIG_FILE="$dir/tofu.rc"
-    echo "Loaded tofu-analytics's private key and the state backend credentials and selected tofu.rc for this shell. Decrypted inputs are ready."
+    echo "Loaded the state backend credentials and selected tofu.rc for this shell. Decrypted inputs are ready."
 }
 
 _homelab_ga4_prepare

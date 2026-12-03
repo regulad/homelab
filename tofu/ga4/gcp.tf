@@ -1,6 +1,6 @@
-# tofu/gcp's outputs: tofu-analytics's address and its key's ID, from which
-# providers.tf builds the credentials. state.tf decrypts its state with
-# tofu/gcp's passphrase.
+# tofu/gcp's outputs: tofu-analytics's address, its key's ID and the key,
+# from which providers.tf builds the credentials. state.tf decrypts its state
+# with tofu/gcp's passphrase.
 
 # The same bucket and options as the backend in state.tf, under tofu/gcp's key.
 data "terraform_remote_state" "gcp" {
