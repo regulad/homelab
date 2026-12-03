@@ -152,79 +152,43 @@ host_files_list:
   - path: "{{ mailserver_dir }}/config/postfix-virtual.cf"
     mode: "0644"
     restarts: [mailserver]
-  # Rspamd's DKIM keys, owned by its user in the container (112:114).
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail20261119-regulad.xyz.private.txt"
-    content: "{{ mailserver_dkim_private_keys['regulad.xyz'] }}"
+  # Rspamd's DKIM keys, mailserver_dkim_keys, one file per domain whatever its
+  # selector, owned by its user in the container (112:114). The two templates
+  # after them sign and ARC-seal each domain with its key under its selector.
+  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-regulad.xyz.private.txt"
+    content: "{{ mailserver_dkim_keys['regulad.xyz'].private_key }}"
     secret: true
     owner: "112"
     group: "114"
     mode: "0600"
     restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail20261119-regulad.xyz.public.txt"
-    owner: "112"
-    group: "114"
-    mode: "0644"
-    restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail20261119-regulad.xyz.public.dns.txt"
-    owner: "112"
-    group: "114"
-    mode: "0644"
-    restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-nefumllc.com.private.txt"
-    content: "{{ mailserver_dkim_private_keys['nefumllc.com'] }}"
+  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-nefumllc.com.private.txt"
+    content: "{{ mailserver_dkim_keys['nefumllc.com'].private_key }}"
     secret: true
     owner: "112"
     group: "114"
     mode: "0600"
     restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-nefumllc.com.public.txt"
-    owner: "112"
-    group: "114"
-    mode: "0644"
-    restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-nefumllc.com.public.dns.txt"
-    owner: "112"
-    group: "114"
-    mode: "0644"
-    restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.net.private.txt"
-    content: "{{ mailserver_dkim_private_keys['regulad.net'] }}"
+  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-regulad.net.private.txt"
+    content: "{{ mailserver_dkim_keys['regulad.net'].private_key }}"
     secret: true
     owner: "112"
     group: "114"
     mode: "0600"
     restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.net.public.txt"
-    owner: "112"
-    group: "114"
-    mode: "0644"
-    restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.net.public.dns.txt"
-    owner: "112"
-    group: "114"
-    mode: "0644"
-    restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-doppelgangerhq.com.private.txt"
-    content: "{{ mailserver_dkim_private_keys['doppelgangerhq.com'] }}"
+  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-doppelgangerhq.com.private.txt"
+    content: "{{ mailserver_dkim_keys['doppelgangerhq.com'].private_key }}"
     secret: true
     owner: "112"
     group: "114"
     mode: "0600"
-    restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-doppelgangerhq.com.public.txt"
-    owner: "112"
-    group: "114"
-    mode: "0644"
-    restarts: [mailserver]
-  - path: "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-doppelgangerhq.com.public.dns.txt"
-    owner: "112"
-    group: "114"
-    mode: "0644"
     restarts: [mailserver]
   - path: "{{ mailserver_dir }}/config/rspamd/override.d/arc.conf"
+    template: true
     mode: "0644"
     restarts: [mailserver]
   - path: "{{ mailserver_dir }}/config/rspamd/override.d/dkim_signing.conf"
+    template: true
     owner: "112"
     group: "114"
     mode: "0644"
@@ -253,12 +217,25 @@ host_files_list:
   - path: /usr/local/sbin/restart-mailserver.sh
     mode: "0755"
 
-# regulad.xyz's DKIM key under its former selector, mail, replaced on
-# 2026-11-19 by mail20261119's.
+# The DKIM keys mail held before tofu/cloudflare generated them, each with the
+# public files docker-mailserver's setup wrote beside it: every domain's under
+# the selector mail, and regulad.xyz's under mail20261119, from 2026-11-19.
 host_files_removed_files:
   - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.xyz.private.txt"
   - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.xyz.public.txt"
   - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.xyz.public.dns.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail20261119-regulad.xyz.private.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail20261119-regulad.xyz.public.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail20261119-regulad.xyz.public.dns.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-nefumllc.com.private.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-nefumllc.com.public.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-nefumllc.com.public.dns.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.net.private.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.net.public.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-regulad.net.public.dns.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-doppelgangerhq.com.private.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-doppelgangerhq.com.public.txt"
+  - "{{ mailserver_dir }}/config/rspamd/dkim/rsa-2048-mail-doppelgangerhq.com.public.dns.txt"
 
 # Mounted now and at each boot.
 host_files_units: [mnt-mailserver.mount]
@@ -311,6 +288,14 @@ mailserver_oci_smtp_credential: >-
 mailserver_gmail_app_password: >-
   {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/google/secrets.sops.yaml',
             extract='["google_app_passwords"]["terraform-dms"]') }}
+# Each domain's DKIM key, its selector and private key: tofu/cloudflare's
+# dkim_keys output, read on the operator's machine, which needs
+# tofu/cloudflare/prepare.sh's inputs. A new selector is published there before
+# mail signs with it.
+mailserver_dkim_keys: >-
+  {{ lookup('cloud.terraform.tf_output', 'dkim_keys',
+            project_path=inventory_dir ~ '/../../tofu/cloudflare',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
 # The domain of the address each user logs in with, <uid>@ it, and which LMTP
 # delivers each of their addresses to: Dovecot keeps the mailbox under it.
 mailserver_mailbox_domain: regulad.xyz

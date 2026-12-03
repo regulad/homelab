@@ -1,0 +1,19 @@
+enabled = true;
+sign_local = true;
+sign_authenticated = true;
+use_domain = "envelope";
+use_esld = true;
+try_fallback = false;
+check_pubkey = true;
+
+domain {
+{% for domain, key in mailserver_dkim_keys | dictsort %}
+    {{ domain }} {
+        path = "/tmp/docker-mailserver/rspamd/dkim/rsa-2048-{{ domain }}.private.txt";
+        selector = "{{ key.selector }}";
+    }
+{% endfor %}
+}
+
+sign_inbound = true;
+use_domain_sign_inbound = "recipient";
