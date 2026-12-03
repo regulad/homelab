@@ -1,5 +1,6 @@
 ---
 # The switch's whole configuration, as show running-config prints it, rendered
-# with its password hashes (ciscosmb_password_hashes, from secrets.sops.yml:
-# unsalted SHA-1 on this firmware, so secret).
+# with its password hashes: unsalted SHA-1 on this firmware, so secret.
+# svc-ansible's is rendered from svc_ansible_password, and the others come from
+# ciscosmb_password_hashes, both in secrets.sops.yml.
 ciscosmb_running_config: "{{ inventory_dir }}/../files/{{ inventory_hostname }}/running-config.j2"

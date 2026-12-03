@@ -27,7 +27,7 @@ voice vlan oui-table add 00e0bb 3Com_phone______________
 hostname switch45f304
 passwords aging 0
 username regulad password encrypted {{ ciscosmb_password_hashes['regulad'] }} privilege 15
-username svc-ansible password encrypted {{ ciscosmb_password_hashes['svc-ansible'] }} privilege 15
+username svc-ansible password encrypted {{ svc_ansible_password | hash('sha1') }} privilege 15
 ip ssh server
 ip ssh pubkey-auth auto-login
 crypto key pubkey-chain ssh
