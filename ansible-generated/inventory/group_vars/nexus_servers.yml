@@ -44,6 +44,10 @@ nexus_secrets_file:
 #   maven-releases and maven-snapshots hosted repositories, and read and browse
 #   the maven-central and crates-io proxies, and nothing else.
 #   dotfiles keeps its own copy of the password, which homelab hands it.
+# - svc-patched-ci, with which regulad/jobs's pipelines deploy their patched
+#   builds of other projects as snapshots, which dotfiles installs, may read,
+#   browse, add and edit in the maven-snapshots hosted repository, and nothing
+#   else.
 # - admin, Nexus's own administrator, is for signing in when the LDAP realm
 #   can't; its password is only in nexus_servers.sops.yml. People administer
 #   Nexus as themselves, through FreeIPA's nx-admin group, which the LDAP realm
@@ -111,6 +115,15 @@ nexus_security_roles:
       - nx-repository-view-cargo-crates-io-browse
       - nx-repository-view-cargo-crates-io-read
     roles: []
+  - id: svc-patched-ci
+    name: svc-patched-ci
+    description: Deploys patched builds of other projects as snapshots
+    privileges:
+      - nx-repository-view-maven2-maven-snapshots-add
+      - nx-repository-view-maven2-maven-snapshots-browse
+      - nx-repository-view-maven2-maven-snapshots-edit
+      - nx-repository-view-maven2-maven-snapshots-read
+    roles: []
 nexus_security_users:
   - userId: svc-doppelganger
     firstName: Doppelganger
@@ -161,6 +174,13 @@ nexus_security_users:
     password: "{{ nexus_nx_dotfiles_password }}"
     status: active
     roles: [nx-dotfiles]
+  - userId: svc-patched-ci
+    firstName: Patched
+    lastName: CI
+    emailAddress: svc-patched-ci@regulad.xyz
+    password: "{{ nexus_svc_patched_ci_password }}"
+    status: active
+    roles: [svc-patched-ci]
   - userId: admin
     firstName: Parker
     lastName: Wahle
