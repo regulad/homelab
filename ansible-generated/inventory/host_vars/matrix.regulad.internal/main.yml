@@ -30,6 +30,14 @@ matrix_compressor_database: "host=/var/run/postgresql user={{ matrix_compressor_
 # account it also binds to LDAP as, with the same password.
 synapse_smtp_user: svc-synapse
 
+# The site key of the reCAPTCHA Enterprise key registration shows, tofu/gcp's
+# recaptcha_site_keys output, read on the operator's machine, which needs
+# tofu/gcp/prepare.sh's inputs. Its secret key stays in secrets.sops.yml.
+synapse_recaptcha_public_key: >-
+  {{ lookup('cloud.terraform.tf_output', 'recaptcha_site_keys',
+            project_path=inventory_dir ~ '/../../tofu/gcp',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')).matrix }}
+
 host_files_directories:
   - path: /etc/postgresql-common/createcluster.d
     mode: "0755"

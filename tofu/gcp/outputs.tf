@@ -56,3 +56,12 @@ output "developer_knowledge_api_key" {
   value     = google_apikeys_key.developer_knowledge.key_string
   sensitive = true
 }
+
+# The reCAPTCHA Enterprise site keys, by the site that shows them: a key's
+# resource name is its site key, which browsers see. Synapse on matrix reads
+# matrix's.
+output "recaptcha_site_keys" {
+  value = {
+    matrix = google_recaptcha_enterprise_key.matrix.name
+  }
+}
