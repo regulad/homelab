@@ -4,3 +4,8 @@
 # pve-storage.target, which pve-ha-lrm and pve-guests start after, waits until
 # each is active.
 proxmox_cluster_guest_storages: []
+
+# The SOPS file tofu/gonkputer's provider takes its endpoint and API token
+# from, which maintenance.yml's proxmox-api-token play rewrites
+# (tasks/rotate_api_token.yml).
+proxmox_cluster_api_token_sops_file: "{{ role_path }}/../../../tofu/gonkputer/provider.sops.env"

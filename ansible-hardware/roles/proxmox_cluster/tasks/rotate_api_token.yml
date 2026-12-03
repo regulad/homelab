@@ -1,0 +1,83 @@
+---
+# Regenerate the secret of the API token tofu/gonkputer authenticates with,
+# once, from maintenance.yml (--tags proxmox-api-token), and make the new one
+# PROXMOX_VE_API_TOKEN in tofu/gonkputer's provider.sops.env. The token is the
+# one that file names, and keeps its ID, ACLs, privilege separation and expiry
+# (pveum user token modify --regenerate). Its old secret stops working at once,
+# so the new one goes to SOPS first, and is then tried against the endpoint the
+# same file gives the provider. A run that fails between the regeneration and
+# SOPS leaves a secret nothing holds: run it again.
+- name: Token and endpoint, from SOPS
+  ansible.builtin.set_fact:
+    proxmox_cluster_api_token_id: >-
+      {{ lookup('community.sops.sops', proxmox_cluster_api_token_sops_file, input_type='dotenv',
+      extract='["PROXMOX_VE_API_TOKEN"]').split('=', 1)[0] }}
+    proxmox_cluster_api_endpoint: >-
+      {{ lookup('community.sops.sops', proxmox_cluster_api_token_sops_file, input_type='dotenv',
+      extract='["PROXMOX_VE_ENDPOINT"]') | regex_replace('/+$', '') }}
+  run_once: true
+  # The lookup reads the whole value, secret included, to take the ID from it.
+  no_log: true
+
+- name: Token list
+  ansible.builtin.command:
+    argv: [pveum, user, token, list, "{{ proxmox_cluster_api_token_id.split('!')[0] }}", --output-format, json]
+  register: proxmox_cluster_api_tokens
+  changed_when: false
+  check_mode: false
+  run_once: true
+
+- name: Check the token exists
+  ansible.builtin.assert:
+    that: proxmox_cluster_api_token_id.split('!')[1] in (proxmox_cluster_api_tokens.stdout | from_json | map(attribute='tokenid'))
+    fail_msg: "{{ proxmox_cluster_api_token_id }}, which provider.sops.env names, is not on the cluster."
+    quiet: true
+  run_once: true
+
+# A check run cannot regenerate the token, so it has nothing to record.
+- name: Report a check run
+  ansible.builtin.debug:
+    msg: A rotation would regenerate {{ proxmox_cluster_api_token_id }}'s secret from {{ inventory_hostname }}.
+  run_once: true
+  when: ansible_check_mode
+
+- name: Regenerate, from one node
+  run_once: true
+  when: not ansible_check_mode
+  vars:
+    proxmox_cluster_api_token_new: >-
+      {{ (proxmox_cluster_api_token_regenerated.stdout | from_json)['full-tokenid'] }}={{
+      (proxmox_cluster_api_token_regenerated.stdout | from_json)['value'] }}
+  block:
+    - name: Regenerate the token's secret
+      ansible.builtin.command:
+        argv:
+          - pveum
+          - user
+          - token
+          - modify
+          - "{{ proxmox_cluster_api_token_id.split('!')[0] }}"
+          - "{{ proxmox_cluster_api_token_id.split('!')[1] }}"
+          - --regenerate
+          - "1"
+          - --output-format
+          - json
+      register: proxmox_cluster_api_token_regenerated
+      changed_when: true
+      no_log: true
+
+    - name: Make it PROXMOX_VE_API_TOKEN in SOPS
+      ansible.builtin.command:
+        argv: [sops, set, --value-stdin, "{{ proxmox_cluster_api_token_sops_file }}", '["PROXMOX_VE_API_TOKEN"]']
+        stdin: "{{ proxmox_cluster_api_token_new | to_json }}"
+      delegate_to: localhost
+      changed_when: true
+      no_log: true
+
+    - name: Check the new token opens the API
+      ansible.builtin.uri:
+        url: "{{ proxmox_cluster_api_endpoint }}/api2/json/version"
+        headers:
+          Authorization: PVEAPIToken={{ proxmox_cluster_api_token_new }}
+      delegate_to: localhost
+      no_log: true

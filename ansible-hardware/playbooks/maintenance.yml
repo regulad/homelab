@@ -6,6 +6,19 @@
 - name: Maintenance both stages share
   ansible.builtin.import_playbook: ../../ansible-common/playbooks/maintenance.yml
 
+# Regenerate the secret of the API token tofu/gonkputer authenticates with, and
+# make the new one its PROXMOX_VE_API_TOKEN in SOPS. The old secret stops
+# working at once.
+- name: Proxmox API token rotation
+  hosts: proxmox_nodes
+  gather_facts: false
+  tags: [proxmox-api-token]
+  tasks:
+    - name: Regenerate the token, recorded in SOPS
+      ansible.builtin.include_role:
+        name: proxmox_cluster
+        tasks_from: rotate_api_token
+
 # The facts of the hosts this run changed, gathered again (facts.yml).
 - name: Facts gathered afresh after this run
   ansible.builtin.import_playbook: ../../ansible-common/playbooks/facts.yml

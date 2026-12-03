@@ -117,7 +117,7 @@ and rebooted VM 129 to apply `scsihw`. A plan is now a no-op. Every adopted reso
 |---|---|
 | Node network, DNS, hosts, time, APT, node options, host firewall | Ansible, with the hardware hosts |
 | Users and groups | The `home.arpa` realm sync |
-| The `root@pam!homelab` API token | A credential, rotated by hand |
+| The `root@pam!homelab` API token | A credential: `ansible-hardware`'s `maintenance.yml --tags proxmox-api-token` regenerates its secret and writes it to `provider.sops.env` |
 | LDAP bind password, cloud-init passwords | Never returned by Proxmox; kept out of the repository |
 | `.mgr` and the RGW pools | Created outside Proxmox; not described |
 | Ceph monitors, managers and OSDs, Ceph configuration, and CRUSH rules | No provider resource; CRUSH rules can only be observed in Proxmox |
