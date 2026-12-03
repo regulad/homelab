@@ -57,6 +57,11 @@ which carries all of that user's access. OpenTofu uses an account-owned API toke
 belongs to the account rather than to a user. It is in `provider.sops.env`, which `prepare.sh`
 exports as `CLOUDFLARE_API_TOKEN`. Deleting it under Manage Account → API Tokens revokes it.
 
+Every other Cloudflare token, the homelab's and Parker's projects' alike, is an account-owned
+token in `tokens.tf`, one per task, which this root issues and passes on through its outputs;
+replacing it (`tofu apply -replace`) rotates it. No user (profile) token is used; a consumer
+found to need a token gets its own here.
+
 ## Running it
 
 From the repository root, in bash or zsh on Linux or macOS:
@@ -89,7 +94,5 @@ state with them.
 | `_acme-challenge` TXT records | ACME clients create and delete them for DNS-01 challenges |
 | `regulad.xyz`'s `http_config_settings` ruleset | It holds no rules |
 | The `homelab-tofu` API token | This root's own credential, in `provider.sops.env`, created by hand like `svc-tofu-state`'s key, so that no apply can change or revoke the access it runs with. It holds every permission group, on the account and on all its zones |
-| The user API token of `cloudflare-ddns` on dodo and ingress, and of certbot on dodo | It belongs to Parker's user, whose tokens an account-owned token cannot read |
-
 Discovery output stays local in `docs/snapshot/cloudflare/`. Every mutation or state change
 needs Parker's explicit approval.
