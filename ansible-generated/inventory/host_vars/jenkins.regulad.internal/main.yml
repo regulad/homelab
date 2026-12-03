@@ -121,15 +121,16 @@ aide_exclude_paths_host: [/home/jenkins-agents/.local/share/containers]
 # - podman-python: regulad/jobs's images/podman-python, tagged with the commit
 #   that built it. It is that image's Red Hat UBI 9 variant, of the release its
 #   Dockerfile names, whose base has Python 3.9 as python3 alone, with
-#   python-unversioned-command added for python. Its git comes from UBI 9's
-#   AppStream, and it has no OpenSSH client.
+#   python-unversioned-command added for python, and binutils for the objcopy
+#   that jlink's --strip-debug runs. Its git comes from UBI 9's AppStream, and
+#   it has no OpenSSH client.
 jenkins_agent_templates:
   - name: inbound-agent
     label: podman
     image: docker.io/jenkins/inbound-agent:3395.v6e5377b_0fb_3c-5-jdk21
   - name: inbound-agent-python
     label: podman-python
-    image: ghcr.io/regulad/jobs/podman-python:b0f55bb97854122c14c8298536d7d643cdabf158
+    image: ghcr.io/regulad/jobs/podman-python:dd45127c3bd4f4b4627fca453f992b80476fe1d4
 
 # Java's copy of the system trust store, /etc/ssl/certs/java/cacerts, which the
 # Jenkins container reads for its LDAP server's certificate.
