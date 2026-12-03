@@ -143,6 +143,16 @@ credentials:
               username: "svc-pam-rssh-ci"
               usernameSecret: false
               password: "${nexus_svc_pam_rssh_ci_password}"
+          # svc-patched-ci, the Nexus user regulad/jobs's pipelines deploy their
+          # patched builds of other projects to maven-snapshots as (group_vars
+          # nexus_servers.yml).
+          - usernamePassword:
+              scope: GLOBAL
+              id: "svc-patched-ci"
+              description: "svc-patched-ci, which deploys patched builds to Nexus's maven-snapshots"
+              username: "svc-patched-ci"
+              usernameSecret: false
+              password: "${nexus_svc_patched_ci_password}"
 
 unclassified:
   location:

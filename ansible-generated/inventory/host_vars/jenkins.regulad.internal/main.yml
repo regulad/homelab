@@ -55,6 +55,16 @@ host_files_list:
                 extract='["nexus_svc_pam_rssh_ci_password"]') }}
     secret: true
     restarts: [jenkins.service]
+  # svc-patched-ci's Nexus password, likewise.
+  - path: /etc/jenkins/secrets/nexus_svc_patched_ci_password
+    owner: "1000"
+    group: "1000"
+    mode: "0400"
+    content: >-
+      {{ lookup('community.sops.sops', inventory_dir ~ '/group_vars/nexus_servers.sops.yml',
+                extract='["nexus_svc_patched_ci_password"]') }}
+    secret: true
+    restarts: [jenkins.service]
   # The age key that opens regulad/jobs's SOPS files, such as winget.sops.yaml,
   # regubot's signing key.
   - path: /etc/jenkins/secrets/jobs_sops_age_key
