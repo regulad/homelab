@@ -14,9 +14,12 @@ quadlet_services:
     network: host
     # app.ini at the image's own path, in the data volume, which is the only
     # one it reads from 15 on.
+    # The host's CA certificates, wako's FreeIPA CA among them, which the
+    # LDAP source's LDAPS checks wako against.
     volumes:
       - forgejo_data:/var/lib/gitea
       - /etc/forgejo/app.ini:/var/lib/gitea/custom/conf/app.ini:ro
+      - /etc/ssl/certs:/etc/ssl/certs:ro
     restart: always
     wanted_by: [multi-user.target, default.target]
 

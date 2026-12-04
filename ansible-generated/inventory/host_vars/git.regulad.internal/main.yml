@@ -30,6 +30,33 @@ forgejo_secret_key: >-
             project_path=inventory_dir ~ '/../../tofu/gonkputer',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
 
+# Forgejo's LDAP source, freeipa, which maintenance.yml's forgejo-ldap sets:
+# wako's directory, bound as svc-git, whose password is also Forgejo's mail
+# login. Members of gitusers sign in, and members of admins administer Forgejo.
+# %[1]s is what the user typed, their uid or address. The source's group
+# settings, which update-ldap cannot set, are left as they were.
+forgejo_ldap_base: "{{ freeipa_server.domain | split('.') | map('regex_replace', '^', 'dc=') | join(',') }}"
+forgejo_ldap:
+  name: freeipa
+  security_protocol: LDAPS
+  host: "{{ freeipa_server.fqdn }}"
+  port: 636
+  bind_dn: uid=svc-git,cn=users,cn=accounts,{{ forgejo_ldap_base }}
+  user_search_base: cn=users,cn=accounts,{{ forgejo_ldap_base }}
+  user_filter: >-
+    (&(objectClass=posixAccount)(|(uid=%[1]s)(mail=%[1]s))(memberOf=cn=gitusers,cn=groups,cn=accounts,{{ forgejo_ldap_base }}))
+  admin_filter: >-
+    (&(objectClass=posixAccount)(|(uid=%[1]s)(mail=%[1]s))(memberOf=cn=admins,cn=groups,cn=accounts,{{ forgejo_ldap_base }}))
+  username_attribute: uid
+  firstname_attribute: givenname
+  surname_attribute: sn
+  email_attribute: mail
+  public_ssh_key_attribute: ipaSshPubKey
+forgejo_ldap_bind_password: "{{ forgejo_secrets.mailer_passwd }}"
+# Local accounts that sign in through the source instead, with their FreeIPA
+# passwords, so Forgejo's own two-factor check no longer applies to them.
+forgejo_ldap_users: [regulad]
+
 # Forgejo's local administrator, which maintenance.yml's forgejo-upgrade logs
 # in as through the API; its password, forgejo_admin_password, is in
 # secrets.sops.yml. Created by hand with forgejo admin user create.

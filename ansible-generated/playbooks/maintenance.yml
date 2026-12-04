@@ -1697,6 +1697,108 @@
         label: "{{ item.Names | default(['<untagged>']) | join(', ') }}"
       changed_when: true
 
+# Set Forgejo's LDAP source to forgejo_ldap, its bind password to svc-git's,
+# and move the local accounts forgejo_ldap_users lists onto it. Forgejo keeps
+# the source in its database and encrypts the bind password there with its
+# SECRET_KEY, and its CLI's update-ldap sets every setting it is given each
+# time, so site.yml does not converge it: run this play after SECRET_KEY, svc-git's
+# password or forgejo_ldap changes, with --limit <host>. update-ldap takes the
+# bind password only as an argument, so it is on that command's line, inside
+# the container, while it runs. update-ldap has no flags for the source's group
+# settings, which stay as they were. An account moves through the admin API,
+# as forgejo_admin_user, and keeps its repositories, keys and tokens; an LDAP
+# login skips Forgejo's own two-factor check (the source's SkipLocalTwoFA).
+- name: Forgejo's LDAP source and the accounts that sign in through it
+  hosts: podman_hosts
+  gather_facts: false
+  become: true
+  tags: [forgejo-ldap]
+  vars:
+    forgejo_ldap_service: "{{ quadlet_services | default([]) | selectattr('name', 'eq', 'forgejo') | first | default({}) }}"
+    # The app.ini Forgejo reads, at the path the unit binds it to.
+    forgejo_ldap_config: >-
+      {{ (forgejo_ldap_service.volumes | default([]) | select('search', '/app[.]ini:') | first | default('::')).split(':')[1] }}
+    forgejo_ldap_url: http://127.0.0.1:3000
+  tasks:
+    - name: Only where Forgejo and its LDAP source are declared
+      ansible.builtin.meta: end_host
+      when: not forgejo_ldap_service or forgejo_ldap is not defined
+
+    - name: Forgejo's authentication sources
+      ansible.builtin.command:
+        argv: [podman, exec, forgejo, forgejo, admin, auth, list, "--config={{ forgejo_ldap_config }}"]
+      register: forgejo_ldap_sources
+      changed_when: false
+      check_mode: false
+
+    # The list is a table: ID, name, type, enabled, by whitespace.
+    - name: The declared source's ID
+      ansible.builtin.set_fact:
+        forgejo_ldap_id: >-
+          {{ forgejo_ldap_sources.stdout_lines | map('split') | selectattr(1, 'defined')
+             | selectattr(1, 'eq', forgejo_ldap.name) | map(attribute=0) | first }}
+
+    - name: Its settings and bind password
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - forgejo
+          - forgejo
+          - admin
+          - auth
+          - update-ldap
+          - "--config={{ forgejo_ldap_config }}"
+          - "--id={{ forgejo_ldap_id }}"
+          - --active
+          - "--security-protocol={{ forgejo_ldap.security_protocol }}"
+          - "--host={{ forgejo_ldap.host }}"
+          - "--port={{ forgejo_ldap.port }}"
+          - "--bind-dn={{ forgejo_ldap.bind_dn }}"
+          - "--bind-password={{ forgejo_ldap_bind_password }}"
+          - --attributes-in-bind
+          - "--user-search-base={{ forgejo_ldap.user_search_base }}"
+          - "--user-filter={{ forgejo_ldap.user_filter }}"
+          - "--admin-filter={{ forgejo_ldap.admin_filter }}"
+          - "--username-attribute={{ forgejo_ldap.username_attribute }}"
+          - "--firstname-attribute={{ forgejo_ldap.firstname_attribute }}"
+          - "--surname-attribute={{ forgejo_ldap.surname_attribute }}"
+          - "--email-attribute={{ forgejo_ldap.email_attribute }}"
+          - "--public-ssh-key-attribute={{ forgejo_ldap.public_ssh_key_attribute }}"
+      changed_when: true
+      no_log: true
+
+    # An administrator's view of each account includes its source.
+    - name: The accounts that are to sign in through it
+      ansible.builtin.uri:
+        url: "{{ forgejo_ldap_url }}/api/v1/users/{{ item }}"
+        url_username: "{{ forgejo_admin_user }}"
+        url_password: "{{ forgejo_admin_password }}"
+        force_basic_auth: true
+      loop: "{{ forgejo_ldap_users | default([]) }}"
+      register: forgejo_ldap_accounts
+      check_mode: false
+      no_log: true
+
+    - name: Each moved onto it
+      ansible.builtin.uri:
+        url: "{{ forgejo_ldap_url }}/api/v1/admin/users/{{ item.item }}"
+        method: PATCH
+        url_username: "{{ forgejo_admin_user }}"
+        url_password: "{{ forgejo_admin_password }}"
+        force_basic_auth: true
+        body_format: json
+        body:
+          source_id: "{{ forgejo_ldap_id | int }}"
+          login_name: "{{ item.item }}"
+        status_code: 200
+      loop: "{{ forgejo_ldap_accounts.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.json.source_id | default(0) | int != forgejo_ldap_id | int
+      changed_when: true
+      no_log: true
+
 # Upgrade Jellyfin to the major release jellyfin_major declares: bump it, then
 # run this play rather than site.yml, with --limit <host> so alock locks that
 # host alone. A major release migrates the database in a way only a full
