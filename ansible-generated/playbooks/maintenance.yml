@@ -1702,7 +1702,10 @@
 # the source in its database and encrypts the bind password there with its
 # SECRET_KEY, and its CLI's update-ldap sets every setting it is given each
 # time, so site.yml does not converge it: run this play after SECRET_KEY, svc-git's
-# password or forgejo_ldap changes, with --limit <host>. update-ldap takes the
+# password or forgejo_ldap changes, with --limit <host>. After SECRET_KEY
+# changes, Forgejo cannot load the source until its stored bind password, which
+# the old key encrypted, is blanked in its database; the play does that first,
+# and only then. update-ldap takes the
 # bind password only as an argument, so it is on that command's line, inside
 # the container, while it runs. update-ldap has no flags for the source's group
 # settings, which stay as they were. An account moves through the admin API,
@@ -1724,12 +1727,46 @@
       ansible.builtin.meta: end_host
       when: not forgejo_ldap_service or forgejo_ldap is not defined
 
-    - name: Forgejo's authentication sources
+    # Forgejo decrypts a source's stored bind password whenever it loads the
+    # source, and refuses to load it when that fails, as once SECRET_KEY has
+    # changed: listing the sources then fails, and so would update-ldap.
+    - &forgejo_ldap_list
+      name: Forgejo's authentication sources
       ansible.builtin.command:
         argv: [podman, exec, forgejo, forgejo, admin, auth, list, "--config={{ forgejo_ldap_config }}"]
       register: forgejo_ldap_sources
       changed_when: false
+      failed_when: forgejo_ldap_sources.rc != 0 and 'failed to decrypt by secret' not in forgejo_ldap_sources.stderr
       check_mode: false
+
+    # So the declared source's stored ciphertext, which no key opens now, is
+    # blanked in Forgejo's database (services/auth/source/ldap/source.go loads
+    # an empty one as no password), and update-ldap below sets the bind
+    # password again under the current key. Nothing else in the row changes.
+    - name: The declared source's undecryptable bind password blanked
+      when: forgejo_ldap_sources.rc != 0
+      ansible.builtin.command:
+        argv: [python3, -I, -B, "-", "{{ forgejo_ldap.name }}"]
+        stdin: |
+          import json, sqlite3, subprocess, sys
+          volumes = json.loads(subprocess.run(["podman", "volume", "ls", "--format", "json"],
+                                              capture_output=True, text=True, check=True).stdout)
+          names = [v["Name"] for v in volumes if v["Name"].endswith("forgejo_data")]
+          assert len(names) == 1, names
+          path = subprocess.run(["podman", "volume", "inspect", "--format", "{% raw %}{{.Mountpoint}}{% endraw %}", names[0]],
+                                capture_output=True, text=True, check=True).stdout.strip()
+          db = sqlite3.connect("%s/data/forgejo.db" % path, timeout=30)
+          rows = db.execute("SELECT id, cfg FROM login_source WHERE name = ?", (sys.argv[1],)).fetchall()
+          assert len(rows) == 1, len(rows)
+          cfg = json.loads(rows[0][1])
+          cfg["BindPasswordEncrypt"] = ""
+          with db:
+              db.execute("UPDATE login_source SET cfg = ? WHERE id = ?", (json.dumps(cfg), rows[0][0]))
+      changed_when: true
+
+    - <<: *forgejo_ldap_list
+      name: Forgejo's authentication sources, all loading
+      failed_when: forgejo_ldap_sources.rc != 0
 
     # The list is a table: ID, name, type, enabled, by whitespace.
     - name: The declared source's ID
