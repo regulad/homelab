@@ -66,9 +66,16 @@ Health{{ setting | capitalize }}={{ item['health_' ~ setting] }}
 {% if item.environment | default({}) %}
 
 {# Quadlet copies each value as written into ExecStart=, where systemd expands
-   $ and reads $$ as a literal $, so each $ is doubled to reach the container. #}
+   $ and reads $$ as a literal $, so each $ is doubled to reach the container.
+   Quadlet splits the line at whitespace outside quotes, as systemd does, so a
+   value with whitespace is written quoted, with its \ and " escaped. #}
 {% for name, value in item.environment.items() %}
-Environment={{ name }}={{ value | replace('$', '$$') }}
+{% set dollars = value | string | replace('$', '$$') %}
+{% if dollars is search('\\s') %}
+Environment="{{ name }}={{ dollars | replace('\\', '\\\\') | replace('"', '\\"') }}"
+{% else %}
+Environment={{ name }}={{ dollars }}
+{% endif %}
 {% endfor %}
 {% endif %}
 {% if item.env_file | default(false) %}
