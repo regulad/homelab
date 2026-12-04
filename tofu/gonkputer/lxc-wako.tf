@@ -204,3 +204,33 @@ output "freeipa_passwords" {
   value     = { for account, password in random_password.freeipa : account => password.result }
   sensitive = true
 }
+
+# The passwords of FreeIPA's service accounts, and regubot's, by uid, which
+# ansible-generated reads from the freeipa_user_passwords output. The
+# freeipa_server role sets each on wako as it sets admin's, and each account's
+# consumer binds or signs in to mail with it. Replacing one rotates it: apply,
+# then site.yml --tags freeipa_server on wako, then its consumer's own run;
+# between them that consumer's logins fail. Nexus's LDAP connection takes
+# svc-nexus's through maintenance.yml --tags nexus-ldap-password, and regubot's
+# goes into Parker's mail client by hand.
+resource "random_password" "freeipa_user" {
+  for_each = toset([
+    "regubot",
+    "svc-freeradius",
+    "svc-git",
+    "svc-ingress",
+    "svc-mail",
+    "svc-nextcloud",
+    "svc-nexus",
+    "svc-synapse",
+    "svc-vaultwarden",
+  ])
+
+  length  = 32
+  special = false
+}
+
+output "freeipa_user_passwords" {
+  value     = { for uid, password in random_password.freeipa_user : uid => password.result }
+  sensitive = true
+}
