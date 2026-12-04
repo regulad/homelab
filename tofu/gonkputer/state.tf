@@ -1,6 +1,8 @@
 # tflint-ignore-file: terraform_required_version  # OpenTofu's version is versions.tf's language block.
 # State lives in the homelab-tofu-state bucket that tofu/oracle manages, under
 # this root's own key, encrypted client-side with this root's own passphrase.
+# pq: secrets.sops.json's state_encryption_passphrase was written after the move
+# to post-quantum SOPS keys.
 # The passphrase, which secrets.sops.json holds with no comment, being JSON:
 # generated 2026-12-03, 48 characters of [A-Za-z0-9_-], from Python's
 # secrets.token_urlsafe(36). The one before it, whose provenance is unknown, is
