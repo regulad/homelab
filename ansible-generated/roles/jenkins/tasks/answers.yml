@@ -1,0 +1,14 @@
+---
+# Jenkins's login page, which answers once Jenkins has loaded its plugins and
+# jobs. The role waits for it after it restarts Jenkins (handlers), and before
+# it first calls Jenkins's API, as an earlier play of the run, host_files's or
+# quadlet's, may have just restarted it. Read-only, so a check run waits too.
+- name: Jenkins answers
+  ansible.builtin.uri:
+    url: "{{ jenkins_url }}/login"
+    status_code: 200
+  register: jenkins_up
+  until: jenkins_up.status == 200
+  retries: 60
+  delay: 5
+  check_mode: false

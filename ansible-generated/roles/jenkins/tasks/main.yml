@@ -45,6 +45,11 @@
   when: jenkins_freeipa_members | length > 0 or jenkins_freeipa_service_users | length > 0
   no_log: true
 
+# Before the role first calls Jenkins's API: an earlier play of the run may
+# have just restarted it.
+- name: Jenkins answers before its API is called
+  ansible.builtin.import_tasks: answers.yml
+
 # A service user whose password Jenkins refuses, as after it changes in SOPS,
 # gets it set again. A check run cannot reach a user it has yet to create.
 - name: Test the service users' passwords
