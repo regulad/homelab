@@ -52,9 +52,8 @@ jenkins_freeipa_client_group: jenkinsclients
 jenkins_freeipa_client_users: []
 jenkins_client_token_name: regulad/homelab
 
-# The account Jenkins's LDAP realm binds as, its password from SOPS, and when
-# that expires. maintenance.yml's jenkins-ldap-password sets both in FreeIPA;
-# the configuration as code gives Jenkins the same password.
+# The account Jenkins's LDAP realm binds as, and its password, which the
+# configuration as code gives Jenkins. The role does not set it in FreeIPA:
+# whatever manages the account there sets the same password.
 jenkins_ldap_manager_user: svc-jenkins
 jenkins_ldap_manager_password: ""
-jenkins_ldap_manager_password_expiration: "{{ jenkins_freeipa_password_expiration }}"

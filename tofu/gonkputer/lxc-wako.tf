@@ -219,6 +219,7 @@ resource "random_password" "freeipa_user" {
     "svc-freeradius",
     "svc-git",
     "svc-ingress",
+    "svc-jenkins",
     "svc-mail",
     "svc-nextcloud",
     "svc-nexus",
