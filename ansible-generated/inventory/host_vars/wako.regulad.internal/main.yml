@@ -13,9 +13,10 @@ freeipa_passwords: >-
 freeipa_server_admin_password: "{{ freeipa_passwords.admin }}"
 freeipa_server_ds_password: "{{ freeipa_passwords.directory_manager }}"
 # svc-ansible's, as which ipauser, mail_relay and the other roles call
-# FreeIPA's API, from the shared all.sops.yml.
-freeipa_server_user_passwords:
-  svc-ansible: "{{ mail_relay_freeipa_password }}"
+# FreeIPA's API, from the shared all.sops.yml, and the service accounts' and
+# regubot's, tofu/gonkputer's (group_vars/all.yml).
+freeipa_server_user_passwords: >-
+  {{ {'svc-ansible': mail_relay_freeipa_password} | combine(freeipa_user_passwords) }}
 
 # The Admins sudo rule asks its members to authenticate: on riko through the
 # pam_rssh role, and elsewhere, as on wako, with their FreeIPA password.
@@ -50,8 +51,8 @@ host_files_list:
       ExecStartPre=/bin/sh -c 'until ip -4 -o address show to {{ freeipa_server.ipv4 }} | grep -q .; do sleep 2; done'
 
 # RADIUS for softether, checking each password by binding to this directory as
-# the user, as svc-freeradius finds them. svc-freeradius's password and
-# softether's secret are in secrets.sops.yml.
+# the user, as svc-freeradius finds them. svc-freeradius's password is
+# tofu/gonkputer's, and softether's secret is in secrets.sops.yml.
 freeradius_clients:
   # From anywhere on the LAN's ULA /64, as the old server allowed it anywhere on
   # the LAN. Its RadiusServerName is this server's ULA: SoftEther tries a name's
@@ -62,6 +63,7 @@ freeradius_clients:
 freeradius_ldap_uri: ldaps://{{ inventory_hostname }}
 freeradius_ldap_base_dn: "{{ freeipa_server_domain | split('.') | map('regex_replace', '^', 'dc=') | join(',') }}"
 freeradius_ldap_identity: uid=svc-freeradius,cn=users,cn=accounts,{{ freeradius_ldap_base_dn }}
+freeradius_ldap_password: "{{ freeipa_user_passwords['svc-freeradius'] }}"
 freeradius_ldap_ca_file: /etc/ipa/ca.crt
 
 # FreeIPA's declared accounts (freeipa_users role), merged with
@@ -108,9 +110,9 @@ freeipa_users_public:
   # regubot, Parker's GitHub machine account (tofu/github-user): its mailbox,
   # which receives GitHub's mail to the account and is read by logging in to
   # mail as regubot@regulad.xyz. It only receives: holding no address at
-  # regulad.xyz, it may send as none. Its password, generated, is in
-  # freeipa_users_private; it expires at 2038-01-19 03:14:07 UTC, FreeIPA's
-  # latest.
+  # regulad.xyz, it may send as none. Its password is tofu/gonkputer's, which
+  # freeipa_server sets (freeipa_server_user_passwords); it expires at
+  # 2038-01-19 03:14:07 UTC, FreeIPA's latest.
   - name: regubot
     first: regubot
     last: Bot

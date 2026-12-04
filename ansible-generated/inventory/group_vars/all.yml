@@ -40,6 +40,16 @@ freeipa_server:
   ipv4: 10.23.2.34
   domain: regulad.internal
 
+# The passwords of FreeIPA's service accounts, and regubot's, by uid:
+# tofu/gonkputer's freeipa_user_passwords output, read by the stage's
+# tofu-gonkputer on the operator's machine, which needs
+# tofu/gonkputer/prepare.sh run first. wako's freeipa_server sets them, and each
+# account's consumer reads its own.
+freeipa_user_passwords: >-
+  {{ lookup('cloud.terraform.tf_output', 'freeipa_user_passwords',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+
 # The old FreeIPA server's address, which its stand-in, the freeipa container,
 # keeps by DHCP while consumers move to wako. Its one name is the CR1000B's
 # freeipa.regulad-verizon-livingston.internal (A and PTR); arawi registers none.
