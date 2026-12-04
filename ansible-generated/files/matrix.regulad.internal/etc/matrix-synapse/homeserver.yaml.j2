@@ -74,7 +74,7 @@ email:
   smtp_host: mail.regulad.xyz
   smtp_port: 587
   smtp_user: {{ synapse_smtp_user }}
-  smtp_pass: {{ synapse_secrets.ldap_bind_password | to_json }}
+  smtp_pass: {{ synapse_svc_password | to_json }}
   require_transport_security: true
   notif_from: "%(app)s <{{ synapse_smtp_user }}@regulad.xyz>"
   app_name: "matrix.regulad.xyz"
@@ -108,7 +108,7 @@ modules:
            name: "displayname"
         filter: "(objectClass=posixAccount)"
         bind_dn: "uid=svc-synapse,cn=users,cn=accounts,dc=home,dc=arpa"
-        bind_password: {{ synapse_secrets.ldap_bind_password | to_json }}
+        bind_password: {{ synapse_svc_password | to_json }}
         tls_options:
            validate: true
     - module: shared_secret_authenticator.SharedSecretAuthProvider

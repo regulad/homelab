@@ -170,3 +170,7 @@ ingress_dns_tokens: >-
   {{ lookup('cloud.terraform.tf_output', 'dns_tokens',
             project_path=inventory_dir ~ '/../../tofu/cloudflare',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
+
+# svc-ingress's password, tofu/gonkputer's (group_vars/all.yml), which wako's
+# freeipa_server sets and ldap-auth binds with for archive.regulad.xyz.
+ingress_ldap_bind_password: "{{ freeipa_user_passwords['svc-ingress'] }}"

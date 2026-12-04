@@ -1,8 +1,8 @@
 ---
 # Forgejo and its Cloudflare tunnel, moved here from the git VM. app.ini is
-# rendered with forgejo_secret_key and forgejo_tokens, from tofu/gonkputer, and
-# the mail login, forgejo_secrets.mailer_passwd from secrets.sops.yml, readable
-# only by the rootless image's user (1000).
+# rendered with forgejo_secret_key, forgejo_tokens and the mail login,
+# forgejo_svc_git_password, all from tofu/gonkputer, readable only by the
+# rootless image's user (1000).
 host_files_directories:
   - path: /etc/forgejo
     mode: "0755"
@@ -59,7 +59,11 @@ forgejo_ldap:
   surname_attribute: sn
   email_attribute: mail
   public_ssh_key_attribute: ipaSshPubKey
-forgejo_ldap_bind_password: "{{ forgejo_secrets.mailer_passwd }}"
+# svc-git's password, tofu/gonkputer's (group_vars/all.yml), which wako's
+# freeipa_server sets: the source binds with it, and app.ini's mailer logs in
+# with it.
+forgejo_svc_git_password: "{{ freeipa_user_passwords['svc-git'] }}"
+forgejo_ldap_bind_password: "{{ forgejo_svc_git_password }}"
 # Local accounts that sign in through the source instead, with their FreeIPA
 # passwords, so Forgejo's own two-factor check no longer applies to them.
 forgejo_ldap_users: [regulad]

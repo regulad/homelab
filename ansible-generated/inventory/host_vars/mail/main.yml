@@ -276,6 +276,9 @@ mailserver_dir: /etc/mailserver
 # mail keeps its users while the homelab is down.
 mailserver_ldap_server: "{{ hostvars['riko'].freeipa_server_hostname }}"
 mailserver_ldap_suffix: "{{ freeipa_server.domain | split('.') | map('regex_replace', '^', 'dc=') | join(',') }}"
+# svc-mail's FreeIPA password, tofu/gonkputer's (group_vars/all.yml), which
+# wako's freeipa_server sets and riko replicates.
+mailserver_ldap_bind_password: "{{ freeipa_user_passwords['svc-mail'] }}"
 # svc-mail's SMTP credential, Postfix's login to Email Delivery: tofu/oracle's
 # mail_smtp_credential output, read on the operator's machine through the
 # stage's tofu-oracle, which needs tofu/oracle/prepare.sh run first.

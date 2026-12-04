@@ -27,8 +27,10 @@ matrix_compressor_user: synapse_user
 matrix_compressor_database: "host=/var/run/postgresql user={{ matrix_compressor_user }} dbname=synapse"
 
 # Synapse sends mail through mail.regulad.xyz as svc-synapse, the FreeIPA
-# account it also binds to LDAP as, with the same password.
+# account it also binds to LDAP as, with the same password: tofu/gonkputer's
+# (group_vars/all.yml), which wako's freeipa_server sets.
 synapse_smtp_user: svc-synapse
+synapse_svc_password: "{{ freeipa_user_passwords[synapse_smtp_user] }}"
 
 # The site key of the reCAPTCHA Enterprise key registration shows, tofu/gcp's
 # recaptcha_site_keys output, read on the operator's machine, which needs

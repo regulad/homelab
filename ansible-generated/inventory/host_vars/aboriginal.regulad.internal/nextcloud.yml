@@ -5,9 +5,11 @@
 
 # The name it is served at, through ingress's Caddy.
 nextcloud_domain: nextcloud.regulad.xyz
-# Its FreeIPA account, as which user_ldap binds and it sends its own mail; its
-# password is nextcloud_svc_password, in secrets.sops.yml.
+# Its FreeIPA account, as which user_ldap binds and it sends its own mail, and
+# that account's password, tofu/gonkputer's (group_vars/all.yml), which wako's
+# freeipa_server sets.
 nextcloud_svc_account: svc-nextcloud
+nextcloud_svc_password: "{{ freeipa_user_passwords[nextcloud_svc_account] }}"
 # The mail server, and the domain of its mailboxes: the address each user logs
 # in with is <uid>@ it.
 nextcloud_mail_host: mail.regulad.xyz
