@@ -5,13 +5,16 @@
 #
 # Host keys: OpenSSH accepts only each host's keys in this stage's known_hosts,
 # under its inventory name, and reads or writes no other file, so a key missing
-# there or changed fails the connection instead of being trusted. The switches'
-# libssh reads only ~/.ssh/known_hosts. Where sudo goes through pam_rssh, the
-# agent is forwarded too, for its become to sign with: on the hosts that enable
-# the pam_rssh role, and on the Macs, where regulad/dotfiles sets it up.
+# there or changed fails the connection instead of being trusted. It looks them
+# up under the name it connects to, which is the inventory name, so there is no
+# HostKeyAlias: a delegated task templates these arguments with the delegating
+# host's inventory_hostname, and would look up the wrong host's keys. The
+# switches' libssh reads only ~/.ssh/known_hosts. Where sudo goes through
+# pam_rssh, the agent is forwarded too, for its become to sign with: on the
+# hosts that enable the pam_rssh role, and on the Macs, where regulad/dotfiles
+# sets it up.
 ansible_ssh_common_args: >-
   -F /dev/null
-  -o HostKeyAlias={{ inventory_hostname }}
   -o UserKnownHostsFile={{ inventory_dir }}/../known_hosts
   -o GlobalKnownHostsFile=/dev/null
   -o StrictHostKeyChecking=yes
