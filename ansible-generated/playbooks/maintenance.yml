@@ -1357,7 +1357,8 @@
         body: >-
           {{ nexus_ldap_server | dict2items | rejectattr('key', 'in', ['id', 'order']) | items2dict
              | combine({'authPassword': nexus_ldap_password}) }}
-        status_code: 200
+        # 204, though Nexus's API description lists only 200 (seen 2026-12-04).
+        status_code: [200, 204]
       no_log: true
       when: not ansible_check_mode
 
