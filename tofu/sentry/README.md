@@ -48,7 +48,8 @@ high-priority triggers have no native form in the provider, which passes them th
 
 A project created here, rather than adopted, sets `default_key` and `default_rules` to
 `false`, so that Sentry makes neither its own key named `Default` nor its own alert, and
-the key and alert declared for it are its only ones: koala, koala-vcam, landing, lime, ml4webedit, tinyxnb, warlock,
+the key and alert declared for it are its only ones: koala, koala-vcam, landing, lime, ml4webedit,
+openclockinject, openclockinject-installer, tinyxnb, warlock,
 warlock-extcap, warlock-installer and warlockctl. Both take
 effect only while the provider creates the project, when it deletes every key named
 `Default`, before the declared key exists. Never set them on an adopted project, whose key
@@ -104,6 +105,12 @@ checkout, GitHub's Windows runner for release builds and the development checkou
 development builds, from `local.tinyxnb_checkouts` in `locals.tf`, written as koala's and
 warlock's are.
 
+openclockinject's frames, the OBS plugin's, and openclockinject-installer's, its MSI's
+custom actions', are C, built from the same checkouts, and carry the absolute path that
+their PDBs record. Each has a mapping per checkout, GitHub's Windows runner for release
+builds and the development checkout for development builds, from
+`local.openclockinject_checkouts` in `locals.tf`, written as koala's and warlock's are.
+
 lime's frames carry the absolute path that its debug information records, of the Linux
 checkout that built it. It has a mapping per checkout, GitHub's Linux runners for release
 builds and the development clone for development builds, from `local.lime_checkouts` in
@@ -131,7 +138,7 @@ A key replaced here reaches them at the next `site.yml` run on those hosts.
 Vercel project's `NEXT_PUBLIC_SENTRY_DSN` and ml4webedit's as its `VITE_SENTRY_DSN`, which
 their builds read; their source keeps the same DSN as its default.
 
-koala, koala-vcam, lime, rosellaview, tinyxnb and Warlock's four programs build their DSNs into their source, so nothing here
+koala, koala-vcam, lime, rosellaview, tinyxnb, OpenClockInject's two programs and Warlock's four build their DSNs into their source, so nothing here
 delivers them; a key replaced here reaches them only through a change to that source.
 
 ## Organization tokens

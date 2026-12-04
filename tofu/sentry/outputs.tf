@@ -12,6 +12,8 @@ output "dsn" {
       sentry_key.landing,
       sentry_key.lime,
       sentry_key.ml4webedit,
+      sentry_key.openclockinject,
+      sentry_key.openclockinject_installer,
       sentry_key.peppercord,
       sentry_key.pheidippides_administrate,
       sentry_key.pheidippides_locate,
