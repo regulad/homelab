@@ -57,7 +57,7 @@ SMTP_ADDR = mail.regulad.xyz
 SMTP_PORT = 465
 FROM = svc-git@regulad.xyz
 USER = svc-git
-PASSWD = {{ forgejo_secrets.mailer_passwd }}
+PASSWD = {{ forgejo_svc_git_password }}
 
 [service]
 REGISTER_EMAIL_CONFIRM = true
