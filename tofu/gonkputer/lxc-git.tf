@@ -147,3 +147,30 @@ output "forgejo_secret_key" {
   value     = random_password.forgejo_secret_key.result
   sensitive = true
 }
+
+# Forgejo's other generated secrets, which ansible-generated writes into
+# app.ini from the forgejo_tokens output: INTERNAL_TOKEN, with which its
+# processes call each other, and the JWT secrets that sign LFS's tokens over SSH
+# and OAuth2's, Actions' and the package registry's. Forgejo reads a JWT secret
+# as unpadded URL-safe base64 of 32 bytes. Replacing one rotates it: apply,
+# then site.yml --tags host_files on git, which restarts Forgejo; tokens issued
+# under the old secrets stop working.
+resource "random_password" "forgejo_internal_token" {
+  length  = 64
+  special = false
+}
+
+resource "random_bytes" "forgejo_jwt_secret" {
+  for_each = toset(["lfs", "oauth2"])
+
+  length = 32
+}
+
+output "forgejo_tokens" {
+  value = {
+    internal_token    = random_password.forgejo_internal_token.result
+    lfs_jwt_secret    = replace(replace(replace(random_bytes.forgejo_jwt_secret["lfs"].base64, "+", "-"), "/", "_"), "=", "")
+    oauth2_jwt_secret = replace(replace(replace(random_bytes.forgejo_jwt_secret["oauth2"].base64, "+", "-"), "/", "_"), "=", "")
+  }
+  sensitive = true
+}

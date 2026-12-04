@@ -1,6 +1,6 @@
 ; Forgejo's configuration, rendered by Ansible: the git VM's app.ini with its
-; secrets from SOPS, paths under the rootless image's /var/lib/gitea, and the
-; built-in SSH server.
+; generated secrets from tofu/gonkputer and its mail login from SOPS, paths
+; under the rootless image's /var/lib/gitea, and the built-in SSH server.
 APP_NAME = regulad's git
 APP_SLOGAN = https://regulad.xyz
 RUN_USER = git
@@ -45,7 +45,7 @@ BUILTIN_SSH_SERVER_USER = forgejo
 ; The VM's sshd host keys, so clients' known_hosts still match.
 SSH_SERVER_HOST_KEYS = ssh/ssh_host_ed25519_key, ssh/ssh_host_ecdsa_key, ssh/ssh_host_rsa_key
 LFS_START_SERVER = true
-LFS_JWT_SECRET = {{ forgejo_secrets.server_lfs_jwt_secret }}
+LFS_JWT_SECRET = {{ forgejo_tokens.lfs_jwt_secret }}
 OFFLINE_MODE = false
 
 [lfs]
@@ -104,14 +104,14 @@ DEFAULT_TRUST_MODEL = committer
 REVERSE_PROXY_LIMIT = 1
 REVERSE_PROXY_TRUSTED_PROXIES = 10.23.0.0/20, fd83:b84c:aa57:1::/64
 INSTALL_LOCK = true
-INTERNAL_TOKEN = {{ forgejo_secrets.security_internal_token }}
+INTERNAL_TOKEN = {{ forgejo_tokens.internal_token }}
 ; Encrypts what Forgejo stores encrypted; unset, Forgejo uses a published
 ; constant (host_vars).
 SECRET_KEY = {{ forgejo_secret_key }}
 PASSWORD_HASH_ALGO = pbkdf2_hi
 
 [oauth2]
-JWT_SECRET = {{ forgejo_secrets.oauth2_jwt_secret }}
+JWT_SECRET = {{ forgejo_tokens.oauth2_jwt_secret }}
 
 [git.timeout]
 DEFAULT = 3600

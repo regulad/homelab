@@ -1,7 +1,8 @@
 ---
 # Forgejo and its Cloudflare tunnel, moved here from the git VM. app.ini is
-# rendered with forgejo_secrets from secrets.sops.yml, readable only by the
-# rootless image's user (1000).
+# rendered with forgejo_secret_key and forgejo_tokens, from tofu/gonkputer, and
+# the mail login, forgejo_secrets.mailer_passwd from secrets.sops.yml, readable
+# only by the rootless image's user (1000).
 host_files_directories:
   - path: /etc/forgejo
     mode: "0755"
@@ -27,6 +28,12 @@ cloudflared_tunnel_token: >-
 # needs tofu/gonkputer/prepare.sh run first.
 forgejo_secret_key: >-
   {{ lookup('cloud.terraform.tf_output', 'forgejo_secret_key',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+# Its INTERNAL_TOKEN and its LFS and OAuth2 JWT secrets, which app.ini sets:
+# tofu/gonkputer's forgejo_tokens output, read likewise.
+forgejo_tokens: >-
+  {{ lookup('cloud.terraform.tf_output', 'forgejo_tokens',
             project_path=inventory_dir ~ '/../../tofu/gonkputer',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
 
