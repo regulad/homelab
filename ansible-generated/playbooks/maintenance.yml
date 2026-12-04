@@ -1231,6 +1231,72 @@
         nexus_repositories_raw_files: []
         nexus_repositories_force: true
 
+# After tofu/gonkputer's nexus_logins.svc_ansible changes, set svc-ansible's
+# Nexus password to it, signed in as admin, so that nexus_security signs in
+# again; nexus_security itself sets admin's. Where admin's password is to change
+# in the same run, previous_nexus_api_password in nexus_servers.sops.yml, the
+# password svc-ansible had, first signs in to set admin's. It does nothing where
+# svc-ansible's password already signs in. Run with --limit <host>.
+- name: Nexus's local logins
+  hosts: nexus_servers
+  gather_facts: false
+  tags: [nexus-logins]
+  vars:
+    # A request only an administrator may make.
+    nexus_logins_check: "{{ nexus_url }}/service/rest/v1/security/users?userId={{ nexus_api_user }}"
+  tasks:
+    - name: Whether svc-ansible's password signs in as an administrator
+      ansible.builtin.uri:
+        url: "{{ nexus_logins_check }}"
+        url_username: "{{ nexus_api_user }}"
+        url_password: "{{ nexus_api_password }}"
+        force_basic_auth: true
+        status_code: [200, 401]
+      register: nexus_logins_current
+      check_mode: false
+      no_log: true
+
+    - name: Set them
+      when: nexus_logins_current.status == 401
+      block:
+        - name: Set admin's, as svc-ansible with its previous password
+          ansible.builtin.uri:
+            url: "{{ nexus_url }}/service/rest/v1/security/users/admin/change-password"
+            method: PUT
+            url_username: "{{ nexus_api_user }}"
+            url_password: "{{ previous_nexus_api_password }}"
+            force_basic_auth: true
+            headers:
+              Content-Type: text/plain
+            body: "{{ nexus_admin_password }}"
+            status_code: 204
+          changed_when: true
+          no_log: true
+          when: previous_nexus_api_password is defined
+
+        - name: Set svc-ansible's, as admin
+          ansible.builtin.uri:
+            url: "{{ nexus_url }}/service/rest/v1/security/users/{{ nexus_api_user }}/change-password"
+            method: PUT
+            url_username: admin
+            url_password: "{{ nexus_admin_password }}"
+            force_basic_auth: true
+            headers:
+              Content-Type: text/plain
+            body: "{{ nexus_api_password }}"
+            status_code: 204
+          changed_when: true
+          no_log: true
+
+        - name: Check svc-ansible signs in with it as an administrator
+          ansible.builtin.uri:
+            url: "{{ nexus_logins_check }}"
+            url_username: "{{ nexus_api_user }}"
+            url_password: "{{ nexus_api_password }}"
+            force_basic_auth: true
+          no_log: true
+          when: not ansible_check_mode
+
 # Set svc-jenkins's FreeIPA password, the one Jenkins's LDAP realm binds with,
 # to jenkins_ldap_manager_password, after site.yml has given Jenkins the same
 # password through its configuration as code. Run with --limit.

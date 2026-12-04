@@ -1,8 +1,18 @@
 ---
-# Nexus's API, as svc-ansible (nx-admin), whose password is in
-# nexus_servers.sops.yml. The public URL reaches Nexus wherever it runs.
+# Nexus's API, as svc-ansible (nx-admin). The public URL reaches Nexus wherever
+# it runs.
 nexus_url: https://repo.regulad.xyz
 nexus_api_user: svc-ansible
+# Nexus's two local logins' passwords, svc-ansible's and admin's (below):
+# tofu/gonkputer's nexus_logins output, read by the stage's tofu-gonkputer on the
+# operator's machine, which needs tofu/gonkputer/prepare.sh run first. When it
+# changes, maintenance.yml's nexus-logins sets them.
+nexus_logins: >-
+  {{ lookup('cloud.terraform.tf_output', 'nexus_logins',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+nexus_api_password: "{{ nexus_logins.svc_ansible }}"
+nexus_admin_password: "{{ nexus_logins.admin }}"
 
 # Nexus's secrets file, as Sonatype's runtime configuration documents it, in
 # place of the encryption defaults every Nexus shares: active names the key that
@@ -49,7 +59,7 @@ nexus_secrets_file:
 #   browse, add and edit in the maven-snapshots hosted repository, and nothing
 #   else.
 # - admin, Nexus's own administrator, is for signing in when the LDAP realm
-#   can't; its password is only in nexus_servers.sops.yml. People administer
+#   can't; its password is tofu/gonkputer's (nexus_logins). People administer
 #   Nexus as themselves, through FreeIPA's nx-admin group, which the LDAP realm
 #   maps to the nx-admin role by name.
 # tofu/github reads the GitHub CI users' names here; it generates their

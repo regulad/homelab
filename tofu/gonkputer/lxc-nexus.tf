@@ -147,3 +147,22 @@ resource "ansible_host" "nexus" {
     proxmox_vmid = proxmox_virtual_environment_container.nexus.vm_id
   }
 }
+
+# Nexus's two local logins, which ansible-generated's group_vars/nexus_servers.yml
+# reads from the nexus_logins output: svc-ansible's (nx-admin), as which every
+# role and play calls Nexus's API, and admin's, the built-in administrator for
+# when the LDAP realm cannot sign anyone in. Replacing one rotates it: admin's
+# at the next site.yml, whose nexus_security sets it signed in as svc-ansible,
+# and svc-ansible's by maintenance.yml --tags nexus-logins on nexus, which sets
+# it signed in as admin. Replace them one at a time.
+resource "random_password" "nexus_login" {
+  for_each = toset(["admin", "svc_ansible"])
+
+  length  = 32
+  special = false
+}
+
+output "nexus_logins" {
+  value     = { for login, password in random_password.nexus_login : login => password.result }
+  sensitive = true
+}
