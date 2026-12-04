@@ -1,11 +1,13 @@
 ---
 # FreeIPA for regulad.internal: a replica of wako, so that the directory still
-# answers from OCI while the homelab is down. It joins as admin, with the
-# admin password wako's secrets hold, and keeps no CA of its own.
+# answers from OCI while the homelab is down. It joins as admin, with wako's
+# admin password, keeps no CA of its own, and shares wako's Directory Manager
+# password.
 freeipa_server_domain: "{{ freeipa_server.domain }}"
 freeipa_server_hostname: "{{ inventory_hostname }}.{{ freeipa_server.domain }}"
 freeipa_server_replica_of: "{{ freeipa_server.fqdn }}"
 freeipa_server_admin_password: "{{ hostvars[freeipa_server.fqdn].freeipa_server_admin_password }}"
+freeipa_server_ds_password: "{{ hostvars[freeipa_server.fqdn].freeipa_server_ds_password }}"
 
 # FreeIPA keeps the NFS client the other OCI instances remove: ipa-server
 # requires gssproxy, and ipa-client nfs-utils, which requires rpcbind. firewalld

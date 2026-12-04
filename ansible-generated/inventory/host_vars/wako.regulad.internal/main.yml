@@ -2,6 +2,21 @@
 # The deployment's domain, declared once with the server in group_vars.
 freeipa_server_domain: "{{ freeipa_server.domain }}"
 
+# admin's and the Directory Manager's passwords: tofu/gonkputer's
+# freeipa_passwords output, read by the stage's tofu-gonkputer on the
+# operator's machine, which needs tofu/gonkputer/prepare.sh run first. riko
+# reads them from here.
+freeipa_passwords: >-
+  {{ lookup('cloud.terraform.tf_output', 'freeipa_passwords',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+freeipa_server_admin_password: "{{ freeipa_passwords.admin }}"
+freeipa_server_ds_password: "{{ freeipa_passwords.directory_manager }}"
+# svc-ansible's, as which ipauser, mail_relay and the other roles call
+# FreeIPA's API, from the shared all.sops.yml.
+freeipa_server_user_passwords:
+  svc-ansible: "{{ mail_relay_freeipa_password }}"
+
 # The Admins sudo rule asks its members to authenticate: on riko through the
 # pam_rssh role, and elsewhere, as on wako, with their FreeIPA password.
 freeipa_server_sudorule_options_absent:

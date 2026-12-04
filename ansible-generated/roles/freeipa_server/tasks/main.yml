@@ -1,7 +1,8 @@
 ---
 # Install a FreeIPA server once, with its own CA and no integrated DNS, which
 # arawi's unbound serves, or join one as a replica, then converge its
-# directory's anonymous access and migration mode. Runs on the generated hosts
+# directory's anonymous access, migration mode and the passwords it holds.
+# Runs on the generated hosts
 # in freeipa_servers. FreeIPA configures no NTP client: in a
 # container time comes from the Proxmox node, which the container cannot set,
 # and an OCI instance's chrony already follows OCI's own time source.
@@ -13,7 +14,7 @@
       - freeipa_server_admin_password | length > 0
     fail_msg: >-
       Set the domain and the admin password, and for a first server the
-      Directory Manager's, in the host's secrets.sops.yml.
+      Directory Manager's, in the host's vars.
     quiet: true
   no_log: true
 
@@ -72,6 +73,79 @@
   loop_control:
     label: "{{ item.dn }}"
   when: not (ansible_check_mode and (freeipa_server_installed is changed or freeipa_server_replicated is changed))
+
+# The passwords the role holds, each set wherever it does not bind, as root
+# through LDAPI, where root binds as the Directory Manager and needs no earlier
+# password: a new value is a rotation, made at the next run. Before the tasks
+# that sign in as admin. ldapwhoami exits with 49 on invalid credentials.
+- name: Whether the Directory Manager's password binds
+  ansible.builtin.command:
+    argv: [ldapwhoami, -x, -H, "{{ freeipa_server_ldapi_uri }}", -D, cn=Directory Manager, -y, /dev/stdin]
+    stdin: "{{ freeipa_server_ds_password }}"
+    stdin_add_newline: false
+  register: freeipa_server_ds_bind
+  changed_when: false
+  failed_when: freeipa_server_ds_bind.rc not in [0, 49]
+  check_mode: false
+  when:
+    - freeipa_server_ds_password | length > 0
+    - not (ansible_check_mode and (freeipa_server_installed is changed or freeipa_server_replicated is changed))
+  no_log: true
+
+# A cleartext value, which 389 Directory Server hashes with its storage scheme
+# for the Directory Manager's password. It is the instance's own: wako's and
+# riko's are set apart.
+- name: The Directory Manager's password
+  community.general.ldap_attrs:
+    dn: cn=config
+    attributes: {nsslapd-rootpw: "{{ freeipa_server_ds_password }}"}
+    state: exact
+    server_uri: "{{ freeipa_server_ldapi_uri }}"
+  when: freeipa_server_ds_bind.rc | default(0) == 49
+  no_log: true
+
+# Dogtag keeps its own administrator in the same instance, under o=ipaca,
+# with the Directory Manager's password since the install.
+- name: Whether the server has a CA
+  ansible.builtin.stat:
+    path: /var/lib/pki/pki-tomcat/conf/ca/CS.cfg
+  register: freeipa_server_ca
+
+- name: Dogtag's administrator's password
+  community.general.ldap_passwd:
+    dn: uid=admin,ou=people,o=ipaca
+    passwd: "{{ freeipa_server_ds_password }}"
+    server_uri: "{{ freeipa_server_ldapi_uri }}"
+  when:
+    - freeipa_server_ca.stat.exists
+    - freeipa_server_ds_password | length > 0
+  no_log: true
+
+# On the first server, from which they replicate. FreeIPA's password
+# extension makes each new password's Kerberos keys.
+- name: The passwords of admin and the other accounts
+  community.general.ldap_passwd:
+    dn: uid={{ item.key }},cn=users,cn=accounts,{{ freeipa_server_suffix }}
+    passwd: "{{ item.value }}"
+    server_uri: "{{ freeipa_server_ldapi_uri }}"
+  loop: "{{ {'admin': freeipa_server_admin_password} | combine(freeipa_server_user_passwords) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when:
+    - freeipa_server_replica_of | length == 0
+    - not (ansible_check_mode and freeipa_server_installed is changed)
+  no_log: true
+
+- name: Their expirations
+  community.general.ldap_attrs:
+    dn: uid={{ item }},cn=users,cn=accounts,{{ freeipa_server_suffix }}
+    attributes: {krbPasswordExpiration: "{{ freeipa_server_password_expiration }}"}
+    state: exact
+    server_uri: "{{ freeipa_server_ldapi_uri }}"
+  loop: "{{ ['admin'] + freeipa_server_user_passwords.keys() | list }}"
+  when:
+    - freeipa_server_replica_of | length == 0
+    - not (ansible_check_mode and freeipa_server_installed is changed)
 
 # As admin, through ipalib on the server itself. no_log: its password.
 - name: Sudo options kept out of FreeIPA's sudo rules

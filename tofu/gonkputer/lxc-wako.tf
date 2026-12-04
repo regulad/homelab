@@ -185,3 +185,22 @@ resource "ansible_host" "wako" {
     eth0_mac_address = lower(proxmox_virtual_environment_container.wako.network_interface[0].mac_address)
   }
 }
+
+# FreeIPA's bootstrap passwords, which ansible-generated reads from the
+# freeipa_passwords output: admin's, FreeIPA's built-in administrator, and the
+# Directory Manager's, the same on wako and riko, which is also the password of
+# Dogtag's own administrator on a server with a CA. The freeipa_server role sets
+# each wherever it does not bind, as root through LDAPI, where it binds as the
+# Directory Manager, so replacing one rotates it: apply, then site.yml --tags
+# freeipa_server on freeipa_servers.
+resource "random_password" "freeipa" {
+  for_each = toset(["admin", "directory_manager"])
+
+  length  = 32
+  special = false
+}
+
+output "freeipa_passwords" {
+  value     = { for account, password in random_password.freeipa : account => password.result }
+  sensitive = true
+}

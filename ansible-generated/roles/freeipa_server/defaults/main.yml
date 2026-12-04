@@ -12,11 +12,20 @@ freeipa_server_hostname: "{{ inventory_hostname }}"
 # installs the first server.
 freeipa_server_replica_of: ""
 
-# The Directory Manager's and admin's passwords, from the host's
-# secrets.sops.yml. A replica joins as admin and needs no Directory Manager
-# password.
+# The Directory Manager's and admin's passwords, which the install uses and
+# every run sets wherever they do not bind. A replica joins as admin; its
+# Directory Manager's password is set once it has joined, where it is given.
+# On a server with a CA, Dogtag's own administrator, uid=admin in o=ipaca,
+# shares the Directory Manager's, as the installer made it.
 freeipa_server_ds_password: ""
 freeipa_server_admin_password: ""
+# Other accounts whose passwords every run sets, by uid, on the first server,
+# from which they replicate, such as the one other roles call the API as.
+freeipa_server_user_passwords: {}
+# The expiration each password the role sets gets, as FreeIPA expires one an
+# administrator sets at once: the largest the 32-bit time_t of Kerberos's
+# clients can hold, as the declared accounts' (freeipa_users).
+freeipa_server_password_expiration: "20380119031407Z"
 
 # The directory's suffix, its 389 Directory Server instance, and the instance's
 # LDAPI socket, where root binds as the Directory Manager.
