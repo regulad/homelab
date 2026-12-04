@@ -76,16 +76,6 @@ resource "cloudflare_dns_record" "regulad_net_smtp_tls_txt" {
   ttl     = 1 # Automatic
 }
 
-# regulad.net's former DKIM key, under selector mail, published until mail
-# holds nothing signed with it (dkim.tf has the current one).
-resource "cloudflare_dns_record" "regulad_net_mail_domainkey_txt" {
-  name    = "mail._domainkey.${cloudflare_zone.regulad_net.name}"
-  zone_id = cloudflare_zone.regulad_net.id
-  type    = "TXT"
-  content = "\"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoodhZe4X7PcVKGvmHqua4x6pCn3pkXFLcr/yqfM+BsflzYTBlrdPtN/0a8OQR/nDigfVm3m8ULxSzptxX4t7YWScGN8bV3nkupZsjZ3DVZO+aOZ+PtwH3shyFl2ToGniNbGefw4BDEc5xMY5L8IaMbiKQWa+i8TeIZUoHDwYlJgrcAo/8I1Js60hlnTc3zeSN\" \"bGU4kV7UleOkNWDdHkeuCPa8afxUDC+BkItuROX4i3ecXNOqNC3LbScYBZdRH6QWrRvztccADR73zWZ43IVbZrDYb49P0h6poKKZj7GSQ4DIcb2FZjrQo55WSiDQHSc8vGmWpYACYqWxop0tT4ifwIDAQAB\""
-  ttl     = 1 # Automatic
-}
-
 resource "cloudflare_dns_record" "regulad_net_email_dkim_cname" {
   name    = trimsuffix(data.terraform_remote_state.oracle.outputs.email_dkim[cloudflare_zone.regulad_net.name].name, ".")
   zone_id = cloudflare_zone.regulad_net.id

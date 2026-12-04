@@ -95,16 +95,6 @@ resource "cloudflare_dns_record" "doppelgangerhq_com_smtp_tls_txt" {
   ttl     = 1 # Automatic
 }
 
-# doppelgangerhq.com's former DKIM key, under selector mail, published until
-# mail holds nothing signed with it (dkim.tf has the current one).
-resource "cloudflare_dns_record" "doppelgangerhq_com_mail_domainkey_txt" {
-  name    = "mail._domainkey.${cloudflare_zone.doppelgangerhq_com.name}"
-  zone_id = cloudflare_zone.doppelgangerhq_com.id
-  type    = "TXT"
-  content = "\"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxO4iP0AsJeXOBGfTB7u+WcSZSmdmG4Aj2toWVH00Kiyv+9YA5QujTzIxsw3O2b/s7rs1QEsRv7Z4FezulkfCSMJezpTnMQNm6DSWikrWPebl2IzT9JWem8ViPw+a0/ZQRHPWi+tXDne+aAlQjxX970Oalgkj/dLq3ajENOS2lqMrhXcmMLV5+g/Iz97WQyWGR\" \"Uj1/PmcQHyc6XyPq/cI+65QZwG++3TivY137hSwpG+GAHErnmJOHyVDHeMxigPptMx5nPVxCR40wlO0yNtIHaWjyDfp6Bs19aIcrRWSUIZVsJ62Qd7ysG75/AmuC5tOBpZJB+aU4Chue0ZVaPkj/QIDAQAB\""
-  ttl     = 1 # Automatic
-}
-
 resource "cloudflare_dns_record" "doppelgangerhq_com_email_dkim_cname" {
   name    = trimsuffix(data.terraform_remote_state.oracle.outputs.email_dkim[cloudflare_zone.doppelgangerhq_com.name].name, ".")
   zone_id = cloudflare_zone.doppelgangerhq_com.id

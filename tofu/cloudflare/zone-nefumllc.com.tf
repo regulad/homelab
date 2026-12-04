@@ -69,21 +69,6 @@ resource "cloudflare_dns_record" "nefumllc_com_dmarc_txt" {
   }
 }
 
-# nefumllc.com's former DKIM key, under selector mail, published until mail
-# holds nothing signed with it (dkim.tf has the current one).
-resource "cloudflare_dns_record" "nefumllc_com_mail_domainkey_txt" {
-  name    = "mail._domainkey.${cloudflare_zone.nefumllc_com.name}"
-  zone_id = cloudflare_zone.nefumllc_com.id
-  type    = "TXT"
-  content = "\"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApVj/pHNnnP0eXbgGKll1bO9RcNnY0Ajic+4PgOy3tjU1ZTCKlvdNThyT9LApdVqfXRjkGyG7NuqaJ02QiTuO2Hl1I6L50plOxubQOvrSF1GhCqBRBoGaYGAi1Pe0o+pt5mEuLtvfqjKIDZv5demsaSjUVfDv7hdJrTaDymBcv2RJR35oG5EZKjAzQZ9W+Xn96\" \"wcWDwhBCoie2vkKHQ6KvlB6zm/C6kAk/XoOwEInsY11h/lt61nFKAAq9etx/dHlG8EN71xN7jMU2i8LNtGLTI5Xc53Y1Z6+NOObJ0hTtZsKjCBZLOHdnRGEwLCjWygp8/21YPSao/YEXhVMgwKy3wIDAQAB\""
-  ttl     = 1 # Automatic
-
-  # The following exists as an artifact of import from the imperative setup.
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 # The policy the mta-sts Worker serves at mta-sts.nefumllc.com, by its id.
 resource "cloudflare_dns_record" "nefumllc_com_mta_sts_txt" {
   name    = "_mta-sts.${cloudflare_zone.nefumllc_com.name}"
