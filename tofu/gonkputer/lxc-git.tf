@@ -174,3 +174,18 @@ output "forgejo_tokens" {
   }
   sensitive = true
 }
+
+# The password of Forgejo's local administrator, svc-ansible, which
+# maintenance.yml's Forgejo plays sign in to its API with; ansible-generated
+# reads it from the forgejo_admin_password output. Replacing it rotates it:
+# apply, then maintenance.yml --tags forgejo-admin-password on git, which sets
+# it through Forgejo's own command line wherever the API refuses it.
+resource "random_password" "forgejo_admin" {
+  length  = 32
+  special = false
+}
+
+output "forgejo_admin_password" {
+  value     = random_password.forgejo_admin.result
+  sensitive = true
+}

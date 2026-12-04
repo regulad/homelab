@@ -68,7 +68,12 @@ forgejo_ldap_bind_password: "{{ forgejo_svc_git_password }}"
 # passwords, so Forgejo's own two-factor check no longer applies to them.
 forgejo_ldap_users: [regulad]
 
-# Forgejo's local administrator, which maintenance.yml's forgejo-upgrade logs
-# in as through the API; its password, forgejo_admin_password, is in
-# secrets.sops.yml. Created by hand with forgejo admin user create.
+# Forgejo's local administrator, which maintenance.yml's Forgejo plays log in
+# as through the API, created by hand with forgejo admin user create, and its
+# password: tofu/gonkputer's forgejo_admin_password output, read likewise, which
+# maintenance.yml's forgejo-admin-password sets in Forgejo.
 forgejo_admin_user: svc-ansible
+forgejo_admin_password: >-
+  {{ lookup('cloud.terraform.tf_output', 'forgejo_admin_password',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}

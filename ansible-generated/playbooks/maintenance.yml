@@ -1362,6 +1362,74 @@
       no_log: true
       when: not ansible_check_mode
 
+# Set the password of Forgejo's local administrator, forgejo_admin_user, to
+# forgejo_admin_password after tofu/gonkputer's changes it, through Forgejo's
+# own command line in its container, which needs no other administrator. It
+# does nothing where the password already logs in to the API. Run with
+# --limit <host>.
+- name: Forgejo's administrator's password
+  hosts: podman_hosts
+  gather_facts: false
+  tags: [forgejo-admin-password]
+  vars:
+    forgejo_admin_service: "{{ quadlet_services | default([]) | selectattr('name', 'eq', 'forgejo') | first | default({}) }}"
+    # The app.ini Forgejo reads, at the path the unit binds it to.
+    forgejo_admin_config: >-
+      {{ (forgejo_admin_service.volumes | default([]) | select('search', '/app[.]ini:') | first | default('::')).split(':')[1] }}
+    forgejo_admin_url: http://127.0.0.1:3000
+  tasks:
+    - name: Only where Forgejo and its administrator are declared
+      ansible.builtin.meta: end_host
+      when: not forgejo_admin_service or forgejo_admin_user is not defined
+
+    - name: Whether its password logs in
+      ansible.builtin.uri:
+        url: "{{ forgejo_admin_url }}/api/v1/user"
+        url_username: "{{ forgejo_admin_user }}"
+        url_password: "{{ forgejo_admin_password }}"
+        force_basic_auth: true
+        status_code: [200, 401]
+      register: forgejo_admin_login
+      check_mode: false
+      no_log: true
+
+    - name: Set it
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - forgejo
+          - forgejo
+          - admin
+          - user
+          - change-password
+          - "--config={{ forgejo_admin_config }}"
+          - "--username={{ forgejo_admin_user }}"
+          - "--password={{ forgejo_admin_password }}"
+          - --must-change-password=false
+      changed_when: true
+      when: forgejo_admin_login.status == 401
+      no_log: true
+
+    - name: Check it logs in as an administrator
+      ansible.builtin.uri:
+        url: "{{ forgejo_admin_url }}/api/v1/user"
+        url_username: "{{ forgejo_admin_user }}"
+        url_password: "{{ forgejo_admin_password }}"
+        force_basic_auth: true
+      register: forgejo_admin_after
+      no_log: true
+      when: not ansible_check_mode
+
+    - name: As an administrator
+      ansible.builtin.assert:
+        that:
+          - forgejo_admin_after.json.login == forgejo_admin_user
+          - forgejo_admin_after.json.is_admin
+        fail_msg: "{{ forgejo_admin_user }} logs in to Forgejo, but not as an administrator."
+        quiet: true
+      when: not ansible_check_mode
+
 # Upgrade Forgejo to the long-term support major services.yml declares: bump
 # its image's tag there, with whatever its release notes ask of the unit, then
 # run this play rather than site.yml, with --limit <host> so alock locks that
