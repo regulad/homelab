@@ -18,8 +18,8 @@ jenkins:
     - "hudson.util.DoubleLaunchChecker"
     - "jenkins.diagnostics.ControllerExecutorsAgents"
     - "hudson.diagnosis.ReverseProxySetupMonitor"
-  # wako's directory, which admits jenkinsusers' members alone; every one of
-  # them administers Jenkins.
+  # wako's directory, which admits the members of two groups alone (host_vars
+  # main.yml): jenkins_freeipa_group's and jenkins_freeipa_client_group's.
   securityRealm:
     ldap:
       configurations:
@@ -27,7 +27,7 @@ jenkins:
           rootDN: "dc=regulad,dc=internal"
           inhibitInferRootDN: false
           userSearchBase: "cn=users,cn=accounts"
-          userSearch: "(&(uid={0})(memberOf=cn=jenkinsusers,cn=groups,cn=accounts,dc=regulad,dc=internal))"
+          userSearch: "(&(uid={0})(|(memberOf=cn={{ jenkins_freeipa_group }},cn=groups,cn=accounts,dc=regulad,dc=internal)(memberOf=cn={{ jenkins_freeipa_client_group }},cn=groups,cn=accounts,dc=regulad,dc=internal)))"
           groupSearchBase: "cn=groups,cn=accounts"
           groupSearchFilter: "(& (cn={0}) (| (objectclass=groupOfNames) (objectclass=groupOfUniqueNames) (objectclass=posixGroup)))"
           groupMembershipStrategy:
@@ -42,9 +42,34 @@ jenkins:
       disableRolePrefixing: true
       userIdStrategy: "caseInsensitive"
       groupIdStrategy: "caseInsensitive"
+  # Who may do what, by the groups the realm reads from each user's memberOf,
+  # each named by its cn; anonymous may do nothing. jenkins_freeipa_group's
+  # members administer Jenkins. jenkins_freeipa_client_group's, its API clients,
+  # read, build, cancel and annotate every job and its builds, and read every
+  # job's configuration and Jenkins's own, but change neither, nor replay a
+  # build with a script of their own: regulad/jobs, the Jenkinsfiles and this
+  # file define those. Job/ExtendedRead and Overall/SystemRead take effect
+  # through the JVM properties services.yml sets. A config.xml shown to a user
+  # without Job/Configure has its secrets replaced by ********
+  # (ExtendedReadSecretRedaction); Configuration as Code's export shows them
+  # encrypted with the controller's key, which stays in jenkins_home.
   authorizationStrategy:
-    loggedInUsersCanDoAnything:
-      allowAnonymousRead: false
+    globalMatrix:
+      entries:
+        - group:
+            name: "{{ jenkins_freeipa_group }}"
+            permissions:
+              - "Overall/Administer"
+        - group:
+            name: "{{ jenkins_freeipa_client_group }}"
+            permissions:
+              - "Overall/Read"
+              - "Overall/SystemRead"
+              - "Job/Read"
+              - "Job/ExtendedRead"
+              - "Job/Build"
+              - "Job/Cancel"
+              - "Run/Update"
   # The agents: a container for each build, under rootless Podman as
   # jenkins-agents, whose API socket the controller mounts (services.yml), from
   # the template whose label the build asks for (host_vars main.yml). Each

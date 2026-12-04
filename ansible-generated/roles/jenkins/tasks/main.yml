@@ -97,6 +97,90 @@
   become: false
   no_log: true
 
+# The API clients, without a password, before their group.
+- name: API clients in FreeIPA
+  community.general.ipa_user:
+    name: "{{ item.name }}"
+    givenname: "{{ item.givenname }}"
+    sn: "{{ item.sn }}"
+    state: present
+    ipa_host: "{{ jenkins_freeipa_host }}"
+    ipa_user: "{{ jenkins_freeipa_user }}"
+    ipa_pass: "{{ jenkins_freeipa_password }}"
+    validate_certs: true
+  loop: "{{ jenkins_freeipa_client_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  delegate_to: "{{ jenkins_freeipa_delegate }}"
+  become: false
+  no_log: true
+
+# FIXME(#2): community.general 13.5.0's IPA client fails a member change that
+# succeeded, as for the realm's group above. Revisit with it.
+- name: The API clients' group
+  community.general.ipa_group:
+    name: "{{ jenkins_freeipa_client_group }}"
+    user: "{{ jenkins_freeipa_client_users | map(attribute='name') | list }}"
+    append: false
+    state: present
+    ipa_host: "{{ jenkins_freeipa_host }}"
+    ipa_user: "{{ jenkins_freeipa_user }}"
+    ipa_pass: "{{ jenkins_freeipa_password }}"
+    validate_certs: true
+  delegate_to: "{{ jenkins_freeipa_delegate }}"
+  become: false
+  when: jenkins_freeipa_client_users | length > 0
+  no_log: true
+
+# A client whose token Jenkins refuses, as before the role first sets it or
+# after it changes, gets it set again. Jenkins answers 401 to Basic credentials
+# it refuses, and 500, which fails the run, to a token it takes for a user the
+# realm does not admit. A check run cannot reach a client it has yet to create.
+- name: Test the API clients' tokens
+  ansible.builtin.uri:
+    url: "{{ jenkins_url }}/whoAmI/api/json"
+    url_username: "{{ item.name }}"
+    url_password: "{{ item.token }}"
+    force_basic_auth: true
+    status_code: [200, 401]
+  loop: "{{ jenkins_freeipa_client_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: jenkins_client_logins
+  check_mode: false
+  no_log: true
+
+# Through the script console, as jenkins_api_user: Jenkins's API makes a token
+# only for the user who asks, and Configuration as Code sets none for a user of
+# the LDAP realm. The client's tokens named jenkins_client_token_name are
+# replaced by its token; string.Template fills in each $name, so the script
+# itself uses no $.
+- name: The tokens Jenkins refuses
+  community.general.jenkins_script:
+    script: |
+      import hudson.model.User
+      import jenkins.security.ApiTokenProperty
+
+      User user = User.getById('$name', true)
+      ApiTokenProperty property = user.getProperty(ApiTokenProperty)
+      if (property == null) {
+          property = new ApiTokenProperty()
+          user.addProperty(property)
+      }
+      property.tokenList.findAll { it.name == '$token_name' }.each { property.revokeToken(it.uuid) }
+      property.addFixedNewToken('$token_name', '$token')
+    args:
+      name: "{{ item.item.name }}"
+      token_name: "{{ jenkins_client_token_name }}"
+      token: "{{ item.item.token }}"
+    url: "{{ jenkins_url }}"
+    user: "{{ jenkins_api_user }}"
+    password: "{{ jenkins_api_password }}"
+  loop: "{{ jenkins_client_logins.results | selectattr('status', 'eq', 401) | list }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  no_log: true
+
 # The plugin manager's view of each plugin's version. jenkins_plugin downloads
 # a pinned plugin on every run to compare its checksum, and in check mode
 # reports every installed one as changed, so only the plugins whose version

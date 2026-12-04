@@ -33,7 +33,12 @@ quadlet_services:
       # The image's JDK keeps its own keystore, without the homelab's CAs.
       JAVA_OPTS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts
       # The controller's heap. Inside Podman inside the container, the JVM sees
-      # no memory limit and the node's whole RAM.
-      JENKINS_JAVA_OPTS: -Xmx1g
+      # no memory limit and the node's whole RAM. Then Job/ExtendedRead and
+      # Overall/SystemRead, which core grants no one unless these properties
+      # are set, for the API clients (the configuration as code's matrix).
+      JENKINS_JAVA_OPTS: >-
+        -Xmx1g
+        -Dhudson.security.ExtendedReadPermission=true
+        -Djenkins.security.SystemReadPermission=true
     restart: always
     wanted_by: [multi-user.target, default.target]

@@ -1,7 +1,7 @@
 ---
-# Jenkins's API, for the plugin manager, as jenkins_api_user with
-# jenkins_api_password, its LDAP password: the realm admits only
-# jenkins_freeipa_group's members, and every member administers Jenkins.
+# Jenkins's API, for the plugin manager and the API clients' tokens, as
+# jenkins_api_user with jenkins_api_password, its LDAP password: a member of
+# jenkins_freeipa_group, all of whose members administer Jenkins.
 jenkins_url: http://localhost:8080
 jenkins_api_user: ""
 jenkins_api_password: ""
@@ -17,8 +17,9 @@ jenkins_owner: "1000"
 # they are.
 jenkins_plugins: {}
 
-# The FreeIPA group whose members the LDAP realm admits, and its members: the
-# group is converged to exactly these users, through FreeIPA's API on
+# The FreeIPA group whose members the LDAP realm admits as Jenkins's
+# administrators, and its members: the group is converged to exactly these
+# users, through FreeIPA's API on
 # jenkins_freeipa_host, called from jenkins_freeipa_delegate, as
 # jenkins_freeipa_user with jenkins_freeipa_password.
 jenkins_freeipa_group: jenkinsusers
@@ -38,6 +39,18 @@ jenkins_freeipa_password_expiration: "20380119031407"
 # and password, from SOPS. Each is created with its password; where Jenkins
 # refuses the password, as after it changes in SOPS, the role sets it again.
 jenkins_freeipa_service_users: []
+
+# Jenkins's API clients, which do not administer it: FreeIPA users without a
+# password, so that each signs in to nothing but Jenkins, and there only with
+# its API token, which the role sets in Jenkins under jenkins_client_token_name.
+# Each has name, givenname and sn, and token, in Jenkins's format for a token
+# it did not make: 11, then 32 hex characters. jenkins_freeipa_client_group is
+# converged to exactly these users; the LDAP realm admits its members, and the
+# configuration as code grants it their permissions. Where Jenkins refuses a
+# token, as after it changes, the role sets it again.
+jenkins_freeipa_client_group: jenkinsclients
+jenkins_freeipa_client_users: []
+jenkins_client_token_name: regulad/homelab
 
 # The account Jenkins's LDAP realm binds as, its password from SOPS, and when
 # that expires. maintenance.yml's jenkins-ldap-password sets both in FreeIPA;

@@ -147,22 +147,43 @@ clamav_scan_paths_host: [/mnt/jenkins]
 jenkins_github_app_id: "5826423"
 jenkins_github_app_installation_id: "183530243"
 
-# The jenkins role. jenkinsusers is the group the LDAP realm admits, and every
-# member administers Jenkins: regulad, and svc-ansible, as which the role signs
-# in for the plugin manager, with the FreeIPA password that mail_relay also
-# uses (group_vars/all.sops.yml). FreeIPA's API is called on its server, which
+# The jenkins role. The LDAP realm admits the members of two groups, which the
+# configuration as code also names: jenkinsusers, every member of which
+# administers Jenkins, and jenkinsclients, its API clients. jenkinsusers is
+# regulad, and svc-ansible, as which the role signs in for the plugin manager
+# and the clients' tokens, with the FreeIPA password that mail_relay also uses
+# (group_vars/all.sops.yml). FreeIPA's API is called on its server, which
 # trusts its own CA, as for mail_relay (group_vars/all.yml).
 jenkins_api_user: svc-ansible
 jenkins_api_password: "{{ mail_relay_freeipa_password }}"
+jenkins_freeipa_group: jenkinsusers
 jenkins_freeipa_members: [regulad, svc-ansible]
 jenkins_freeipa_host: "{{ freeipa_server.fqdn }}"
 jenkins_freeipa_delegate: "{{ freeipa_server.fqdn }}"
 jenkins_freeipa_password: "{{ mail_relay_freeipa_password }}"
 
+# The API clients, each signing in with its token alone:
+# - svc-dotfiles, regulad/dotfiles's MCP clients, through the mcp-server
+#   plugin's endpoint, /mcp-server/mcp. Its token is tofu/gonkputer's
+#   jenkins_dotfiles_token output, which needs tofu/gonkputer/prepare.sh run
+#   first, and which the exports step also delivers to dotfiles
+#   (ansible-generated/exports/jenkins.json.j2).
+jenkins_freeipa_client_group: jenkinsclients
+jenkins_freeipa_client_users:
+  - name: svc-dotfiles
+    givenname: Dotfiles
+    sn: Client
+    token: >-
+      {{ lookup('cloud.terraform.tf_output', 'jenkins_dotfiles_token',
+                project_path=inventory_dir ~ '/../../tofu/gonkputer',
+                binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+
 # Every plugin Jenkins 2.580.2 loaded on 2026-11-18, pinned at its version
 # then, and Configuration as Code and Job DSL, their latest for it then, whose
-# dependencies were all already among these. jenkins_home/plugins also holds
-# github-organization-folder 1.6 unpacked, without the .jpi Jenkins loads.
+# dependencies were all already among these. mcp-server is its latest on
+# 2026-12-04, and its dependencies were already among these, at the same
+# versions or newer. jenkins_home/plugins also holds github-organization-folder
+# 1.6 unpacked, without the .jpi Jenkins loads.
 jenkins_plugins:
   ant: "520.vd082ecfb_16a_9"
   antisamy-markup-formatter: "173.v680e3a_b_69ff3"
@@ -230,6 +251,7 @@ jenkins_plugins:
   mailer: "534.v1b_36f5864073"
   matrix-auth: "3.3"
   matrix-project: "928.v1effc3f3a_236"
+  mcp-server: "0.231.v79b_26fb_c8182"
   metrics: "4.2.37-494.v06f9a_939d33a_"
   mina-sshd-api-common: "2.19.0-192.v2b_a_7b_2c1dc71"
   mina-sshd-api-core: "2.19.0-192.v2b_a_7b_2c1dc71"
