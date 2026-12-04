@@ -131,10 +131,19 @@
   loop: "{{ {'admin': freeipa_server_admin_password} | combine(freeipa_server_user_passwords) | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
+  register: freeipa_server_passwords_set
   when:
     - freeipa_server_replica_of | length == 0
     - not (ansible_check_mode and freeipa_server_installed is changed)
   no_log: true
+
+# A check sets no password, so the tasks below that sign in as admin would sign
+# in with one admin does not have yet: a check skips them while admin's changes.
+- name: Whether admin's password changes
+  ansible.builtin.set_fact:
+    freeipa_server_admin_rotated: >-
+      {{ freeipa_server_passwords_set.results | default([])
+         | selectattr('item.key', 'eq', 'admin') | selectattr('changed') | list | length > 0 }}
 
 - name: Their expirations
   community.general.ldap_attrs:
@@ -159,19 +168,25 @@
   loop: "{{ freeipa_server_sudorule_options_absent | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
-  when: not (ansible_check_mode and (freeipa_server_installed is changed or freeipa_server_replicated is changed))
+  when: >-
+    not (ansible_check_mode and (freeipa_server_installed is changed
+    or freeipa_server_replicated is changed or freeipa_server_admin_rotated))
   no_log: true
 
 # Passwords never expire (maxlife 0, as FreeIPA's own host, service and system
 # account policies have it): every account here is a service account or an
 # admin's, rotated deliberately (AGENTS.md § Generated secrets), and an expiry
 # set per account is capped by this policy. Accounts that already have a
-# password keep its stored expiration.
+# password keep its stored expiration. On the first server, from which it
+# replicates: a replica would sign in as admin before a new password of
+# admin's reached it.
 - name: Global password policy
   freeipa.ansible_freeipa.ipapwpolicy:
     ipaadmin_password: "{{ freeipa_server_admin_password }}"
     ipaapi_context: server
     name: global_policy
     maxlife: "0"
-  when: not (ansible_check_mode and (freeipa_server_installed is changed or freeipa_server_replicated is changed))
+  when:
+    - freeipa_server_replica_of | length == 0
+    - not (ansible_check_mode and (freeipa_server_installed is changed or freeipa_server_admin_rotated))
   no_log: true
