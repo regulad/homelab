@@ -1,7 +1,7 @@
-# jenkins: container, its HA resource and its Ansible host: the Jenkins
-# controller, moved here from aboriginal's compose project, behind Caddy on
-# ingress, and its agents, containers of rootless Podman beside it.
-# jenkins_home is on its own mount point.
+# jenkins: container, its HA resource, its firewall, its Ansible host and
+# svc-dotfiles's API token: the Jenkins controller, moved here from aboriginal's
+# compose project, behind Caddy on ingress, and its agents, containers of
+# rootless Podman beside it. jenkins_home is on its own mount point.
 
 resource "proxmox_virtual_environment_container" "jenkins" {
   node_name = "prodingus"
@@ -147,4 +147,20 @@ resource "ansible_host" "jenkins" {
     proxmox_node = ansible_host.node[proxmox_virtual_environment_container.jenkins.node_name].name
     proxmox_vmid = proxmox_virtual_environment_container.jenkins.vm_id
   }
+}
+
+# svc-dotfiles's API token, with which regulad/dotfiles's MCP clients sign in to
+# Jenkins: the jenkins role sets it in Jenkins, and the exports step delivers it
+# to dotfiles (ansible-generated/exports/jenkins.json.j2), both from the
+# jenkins_dotfiles_token output. Jenkins takes a token it did not make as its
+# hash version, 11, then 32 hex characters (ApiTokenStore.addFixedNewToken).
+# Replacing it rotates it: apply, then site.yml --tags jenkins on jenkins, then
+# exports:apply.
+resource "random_bytes" "jenkins_dotfiles_token" {
+  length = 16
+}
+
+output "jenkins_dotfiles_token" {
+  value     = "11${random_bytes.jenkins_dotfiles_token.hex}"
+  sensitive = true
 }
