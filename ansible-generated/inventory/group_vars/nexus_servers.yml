@@ -13,6 +13,10 @@ nexus_logins: >-
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
 nexus_api_password: "{{ nexus_logins.svc_ansible }}"
 nexus_admin_password: "{{ nexus_logins.admin }}"
+# svc-nexus's FreeIPA password, tofu/gonkputer's (group_vars/all.yml), which
+# wako's freeipa_server sets and Nexus's LDAP connection binds with:
+# maintenance.yml's nexus-ldap-password gives it to Nexus.
+nexus_ldap_password: "{{ freeipa_user_passwords['svc-nexus'] }}"
 
 # Nexus's secrets file, as Sonatype's runtime configuration documents it, in
 # place of the encryption defaults every Nexus shares: active names the key that

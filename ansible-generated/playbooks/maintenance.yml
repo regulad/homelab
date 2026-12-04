@@ -1297,6 +1297,70 @@
           no_log: true
           when: not ansible_check_mode
 
+# Give Nexus's LDAP connection svc-nexus's password, nexus_ldap_password, after
+# tofu/gonkputer's freeipa_user_passwords changes it and wako's freeipa_server
+# has set it in FreeIPA. Nexus returns an LDAP server's settings without its
+# password and takes them back with one, so this reads the server that binds as
+# svc-nexus and writes it back with the password. Nexus cannot show which
+# password it holds, so every run sets it. Run with --limit <host>.
+- name: Nexus's LDAP bind password
+  hosts: nexus_servers
+  gather_facts: false
+  tags: [nexus-ldap-password]
+  vars:
+    # Of the LDAP servers Nexus returned, those that bind as svc-nexus.
+    nexus_ldap_bound: >-
+      {{ nexus_ldap_servers.json | selectattr('authUsername', 'defined')
+         | selectattr('authUsername', 'search', '^uid=svc-nexus,') }}
+    nexus_ldap_server: "{{ nexus_ldap_bound | first }}"
+  tasks:
+    - name: Nexus's LDAP servers
+      ansible.builtin.uri:
+        url: "{{ nexus_url }}/service/rest/v1/security/ldap"
+        url_username: "{{ nexus_api_user }}"
+        url_password: "{{ nexus_api_password }}"
+        force_basic_auth: true
+      register: nexus_ldap_servers
+      check_mode: false
+
+    - name: The one that binds as svc-nexus
+      ansible.builtin.assert:
+        that: nexus_ldap_bound | length == 1
+        fail_msg: "Expected one LDAP server binding as svc-nexus, found {{ nexus_ldap_bound | map(attribute='name') }}."
+        quiet: true
+
+    - name: Set its password
+      ansible.builtin.uri:
+        url: "{{ nexus_url }}/service/rest/v1/security/ldap/{{ nexus_ldap_server.name | urlencode }}"
+        method: PUT
+        url_username: "{{ nexus_api_user }}"
+        url_password: "{{ nexus_api_password }}"
+        force_basic_auth: true
+        body_format: json
+        # The settings as Nexus returned them, less order, which it reads but
+        # does not take, with the password.
+        body: >-
+          {{ nexus_ldap_server | dict2items | rejectattr('key', 'eq', 'order') | items2dict
+             | combine({'authPassword': nexus_ldap_password}) }}
+        status_code: 204
+      changed_when: true
+      no_log: true
+
+    - name: Check Nexus connects to LDAP with it
+      ansible.builtin.uri:
+        url: "{{ nexus_url }}/service/rest/v1/security/ldap/verify-connection"
+        method: POST
+        url_username: "{{ nexus_api_user }}"
+        url_password: "{{ nexus_api_password }}"
+        force_basic_auth: true
+        body_format: json
+        body: >-
+          {{ nexus_ldap_server | dict2items | rejectattr('key', 'in', ['id', 'order']) | items2dict
+             | combine({'authPassword': nexus_ldap_password}) }}
+        status_code: 200
+      no_log: true
+      when: not ansible_check_mode
+
 # Set svc-jenkins's FreeIPA password, the one Jenkins's LDAP realm binds with,
 # to jenkins_ldap_manager_password, after site.yml has given Jenkins the same
 # password through its configuration as code. Run with --limit.
