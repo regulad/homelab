@@ -162,8 +162,10 @@ jenkins_freeipa_host: "{{ freeipa_server.fqdn }}"
 jenkins_freeipa_delegate: "{{ freeipa_server.fqdn }}"
 jenkins_freeipa_password: "{{ mail_relay_freeipa_password }}"
 # svc-jenkins's password, which its LDAP realm binds with: tofu/gonkputer's
-# (group_vars/all.yml), which wako's freeipa_server sets.
-jenkins_ldap_manager_password: "{{ freeipa_user_passwords[jenkins_ldap_manager_user] }}"
+# (group_vars/all.yml), which wako's freeipa_server sets. Named here, not
+# through the role's jenkins_ldap_manager_user, because host_files renders the
+# file Jenkins reads it from, in a play without the jenkins role's defaults.
+jenkins_ldap_manager_password: "{{ freeipa_user_passwords['svc-jenkins'] }}"
 
 # The API clients, each signing in with its token alone:
 # - svc-dotfiles, regulad/dotfiles's MCP clients, through the mcp-server
