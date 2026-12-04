@@ -1,0 +1,8 @@
+{#- svc-dotfiles's username and API token, with which regulad/dotfiles's MCP
+    clients sign in to Jenkins's MCP server: the Jenkins controller's
+    jenkins_freeipa_client_users entry, whose token is tofu/gonkputer's
+    jenkins_dotfiles_token. tasks/exports.sh renders it on the controller
+    alone, against localhost, and delivers it to dotfiles age-encrypted. -#}
+{%- set controller = hostvars[groups['jenkins_controllers'] | first] -%}
+{%- set client = controller.jenkins_freeipa_client_users | selectattr('name', 'eq', 'svc-dotfiles') | first -%}
+{{ {'username': client.name, 'token': client.token} | to_nice_json }}

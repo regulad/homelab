@@ -1,7 +1,8 @@
-# The export of the exported groups' SSH client configuration and host keys to
-# regulad/dotfiles (tasks/exports.sh): a step of the pipeline, after the
-# OpenTofu roots, whose state the generated inventory reads, and before the
-# generated hosts' Ansible steps. AGENTS.md § Tasks.
+# The export of the exported groups' SSH client configuration and host keys,
+# and of svc-dotfiles's Jenkins credential, to regulad/dotfiles
+# (tasks/exports.sh): a step of the pipeline, after the OpenTofu roots, whose
+# state and outputs the generated inventory reads, and before the generated
+# hosts' Ansible steps. AGENTS.md § Tasks.
 version: "3"
 
 vars:
@@ -37,10 +38,11 @@ tasks:
       - tasks/upstream.sh --list exports ansible {{.SCAN}}
 
   plan:
-    desc: Render the export and compare it with dotfiles' master, showing any difference; skipped while its inputs are unchanged and the last comparison matched.
+    desc: Render the export and compare it with dotfiles' master, showing any difference but the token's, which it names; skipped while its inputs are unchanged and the last comparison matched.
     deps: [upstream]
     sources:
       - ansible-common/exports/*
+      - ansible-generated/exports/*
       - ansible-hardware/inventory/**/*
       - ansible-hardware/known_hosts
       - ansible-generated/inventory/**/*
