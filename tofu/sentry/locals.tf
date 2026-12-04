@@ -26,6 +26,17 @@ locals {
     development = "D:\\repositories\\Warlock\\"
   }
 
+  # Where each build of OpenClockInject's plugin and its MSI's custom actions
+  # checks the repository out, as Windows writes the path, which the code
+  # mappings of openclockinject and openclockinject-installer map from, as
+  # Koala's and Warlock's do.
+  openclockinject_checkouts = {
+    # Release builds, on GitHub's Windows runner.
+    release = "D:\\a\\OpenClockInject\\OpenClockInject\\"
+    # Development builds.
+    development = "D:\\repositories\\OpenClockInject\\"
+  }
+
   # Where each build of tinyxnb's thumbnail handler and xnb2png checks the
   # repository out, as Windows writes the path, which tinyxnb's code mappings
   # map from, as Koala's and Warlock's do.
