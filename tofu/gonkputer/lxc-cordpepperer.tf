@@ -88,7 +88,7 @@ resource "proxmox_haresource" "cordpepperer" {
   }
 }
 
-# In: peppercord's 8080 from the homelab's own ranges, for Uptime Kuma's check
+# In: peppercord's 8080 from the homelab's own ranges, for Gatus's check
 # of its /health, whose failures restart the container. Out: the internet-only
 # group, since anyone on Discord chooses where the bot's downloads and lookups
 # connect. Tailscale's traffic passes it encapsulated, so the tailnet's policy
