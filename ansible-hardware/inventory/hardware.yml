@@ -25,7 +25,7 @@ hardware:
     kdump:
       hosts:
         prodingus.tail11540.ts.net:
-    # webhookd, for Uptime Kuma's webhook notifications.
+    # webhookd, for Gatus's watchdog alerts.
     webhookd:
       hosts:
         prodingus.tail11540.ts.net:

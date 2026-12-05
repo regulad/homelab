@@ -1,7 +1,7 @@
 ---
 # webhookd, from azlux's APT repository: an HTTP endpoint that runs one script
-# per hook, with the request body as the script's $1. Uptime Kuma's webhook
-# notifications call it to reboot the guests whose monitors go down.
+# per hook, with the request body as the script's $1. Gatus's custom alerts
+# call it to reboot the guests whose checks fail.
 
 # Its settings, WHD_* by name, in /etc/webhookd.env, which the unit reads after
 # the package's /etc/default/webhookd.env. The package does not register that
@@ -10,8 +10,9 @@
 # webhookd_hook_dir.
 webhookd_env: {}
 # Hooks by name: <name>.sh in webhookd_hook_dir, which runs its command as root
-# through sudo when Uptime Kuma's payload reports the monitor down, and ignores
-# every other payload.
+# through sudo when Gatus's payload, {"status": "TRIGGERED"}, reports its alert
+# triggered, and ignores every other payload. A script in the directory that no
+# hook names is removed.
 webhookd_hooks: {}
 webhookd_hook_dir: /etc/webhookd/scripts
 

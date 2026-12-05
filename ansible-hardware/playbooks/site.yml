@@ -30,8 +30,8 @@
   roles:
     - ceph_rgw
 
-# webhookd, which reboots the guests whose Uptime Kuma monitors go down.
-- name: Uptime Kuma's webhooks
+# webhookd, which reboots the guests whose Gatus checks fail.
+- name: Gatus's watchdog hooks
   hosts: webhookd
   become: true
   tags: [webhookd]

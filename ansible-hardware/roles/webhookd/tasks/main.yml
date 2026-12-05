@@ -32,7 +32,7 @@
     update_cache: true
   when: webhookd_apt_key is changed or webhookd_apt_source is changed
 
-# Updates come from unattended-upgrades; jq reads Uptime Kuma's payload.
+# Updates come from unattended-upgrades; jq reads Gatus's payload.
 - name: Install webhookd and jq
   ansible.builtin.apt:
     name: [webhookd, jq]
@@ -80,7 +80,7 @@
     content: |
       #!/bin/bash
       set -eu
-      [ "$(printf '%s' "${1:-}" | jq -r '.heartbeat.status')" = "0" ] || exit 0
+      [ "$(printf '%s' "${1:-}" | jq -r '.status')" = "TRIGGERED" ] || exit 0
       exec sudo -n {{ item.value }} 2>&1
     owner: root
     group: root
@@ -88,6 +88,23 @@
   loop: "{{ webhookd_hooks | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
+
+# The directory holds the hooks above alone: one no longer listed goes, with
+# its sudo rule below.
+- name: Find hook scripts
+  ansible.builtin.find:
+    paths: "{{ webhookd_hook_dir }}"
+    patterns: ["*.sh"]
+  register: webhookd_hook_scripts
+
+- name: Remove hook scripts no longer listed
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ webhookd_hook_scripts.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: (item.path | basename | splitext | first) not in webhookd_hooks
 
 - name: Each hook's command, as root through sudo
   ansible.builtin.copy:
