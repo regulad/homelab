@@ -75,8 +75,8 @@ resource "proxmox_haresource" "uptime" {
   }
 }
 
-# In: Uptime Kuma from ingress alone (uptime.regulad.xyz), and UDP from
-# anywhere, for tailscaled's NAT traversal.
+# In: Uptime Kuma and Gatus from ingress alone (uptime.regulad.xyz), and UDP
+# from anywhere, for tailscaled's NAT traversal.
 resource "proxmox_virtual_environment_firewall_rules" "uptime" {
   node_name    = proxmox_virtual_environment_container.uptime.node_name
   container_id = proxmox_virtual_environment_container.uptime.vm_id
@@ -93,6 +93,14 @@ resource "proxmox_virtual_environment_firewall_rules" "uptime" {
     source = local.ingress_ipv4
     proto  = "tcp"
     dport  = "3001" # Uptime Kuma
+  }
+
+  rule {
+    type   = "in"
+    action = "ACCEPT"
+    source = local.ingress_ipv4
+    proto  = "tcp"
+    dport  = "8080" # Gatus
   }
 
   # UDP, for tailscaled's NAT traversal, and mDNS, which systemd-resolved
