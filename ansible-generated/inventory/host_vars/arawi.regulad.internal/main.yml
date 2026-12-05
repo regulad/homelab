@@ -548,14 +548,9 @@ pfsense_aliases:
     address: 80 443
     descr: Web GUI
     detail: HTTP, redirecting to HTTPS||HTTPS
-  # The rules take their IPv6 sources from home_ipv6 and tailnet_subnet_ipv6:
-  # pfsense_rule 0.7.1 cannot take an IPv6 literal
+  # The rules take their IPv6 sources from tailnet_subnet_ipv6 and
+  # vcn_subnet_ipv6: pfsense_rule 0.7.1 cannot take an IPv6 literal
   # (https://github.com/pfsensible/core/issues/219), which 0.7.2 fixes (#28).
-  - name: home_ipv6
-    type: network
-    address: '{{ arawi_ipv6_prefixes.verizon_56 }}::/56'
-    descr: Home IPv6 prefix
-    detail: ''
   # The tailnet's whole IPv6 range, as the Tailnet IPv6 route has it: nodes
   # have addresses such as fd7a:115c:a1e0::ae01:c388, outside the older
   # fd7a:115c:a1e0:ab12::/64.
@@ -575,13 +570,6 @@ pfsense_aliases:
 # https://github.com/pfsensible/core/pull/235), and pfsense_aggregate deletes
 # and recreates a rule it cannot match.
 pfsense_rules:
-  - name: Allow home IPv6 to any
-    action: pass
-    interface: WAN
-    ipprotocol: inet6
-    protocol: any
-    source: home_ipv6
-    destination: any
   - name: Allow LAN to LAN address
     action: pass
     interface: LAN
@@ -921,6 +909,11 @@ pfsense_config_sections:
   - name: outbound_nat
     select:
       - nat
+    # pfSense records who changed each rule and from which address, which DHCP
+    # gave the client: its records, kept as it wrote them.
+    ignore:
+      - outbound/rule/created
+      - outbound/rule/updated
     template: outbound_nat.xml.j2
     reload: filter
   # pfsense_cert fails on two certificates with the same description; selection
