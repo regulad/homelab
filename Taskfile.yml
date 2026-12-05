@@ -40,6 +40,7 @@ vars:
     - ansible-generated
     - authentik
     - ansible-generated--memory
+    - ansible-generated--uptime
 
 includes:
   backblaze: {taskfile: tasks/tofu.yml, vars: {ROOT: backblaze}}
@@ -73,13 +74,14 @@ includes:
   # its own before them, on the local fact cache: the cache never depends on
   # itself.
   ansible-generated--ansiblecache: {taskfile: tasks/ansible.yml, vars: {STAGE: ansible-generated, HOST: ansiblecache.regulad.internal, STEP: ansible-generated--ansiblecache}}
-  # memory signs in through authentik, so it reads tofu/authentik's outputs and
-  # runs after it, as a step of its own.
-  ansible-generated: {taskfile: tasks/ansible.yml, vars: {STAGE: ansible-generated, EXCEPT: memory.regulad.internal ansiblecache.regulad.internal, CACHE: ansiblecache}}
+  # memory and uptime sign in through authentik, so they read tofu/authentik's
+  # outputs and run after it, each as a step of its own.
+  ansible-generated: {taskfile: tasks/ansible.yml, vars: {STAGE: ansible-generated, EXCEPT: memory.regulad.internal uptime.regulad.internal ansiblecache.regulad.internal, CACHE: ansiblecache}}
   # tofu/authentik signs in to the authentik that ansible-generated brings up,
   # which no file of the root names, so the dependency is declared here.
   authentik: {taskfile: tasks/tofu.yml, vars: {ROOT: authentik, EXTRA: ansible-generated}}
   ansible-generated--memory: {taskfile: tasks/ansible.yml, vars: {STAGE: ansible-generated, HOST: memory.regulad.internal, STEP: ansible-generated--memory, CACHE: ansiblecache}}
+  ansible-generated--uptime: {taskfile: tasks/ansible.yml, vars: {STAGE: ansible-generated, HOST: uptime.regulad.internal, STEP: ansible-generated--uptime, CACHE: ansiblecache}}
 
 tasks:
   default:
