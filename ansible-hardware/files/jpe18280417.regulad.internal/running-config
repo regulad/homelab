@@ -50,7 +50,7 @@ interface Ethernet4
 interface Ethernet5
    switchport mode trunk
 !
-! Ring security system: b0:09:da:6c:5e:fe, a Ring Solutions address (IEEE OUI), 10.23.1.231. Access port on VLAN 1, admitting only its MAC address.
+! Ring security system: b0:09:da:6c:5e:fe, a Ring Solutions address (IEEE OUI). Access port on VLAN 1, admitting only its MAC address.
 interface Ethernet6
    switchport port-security
 !
