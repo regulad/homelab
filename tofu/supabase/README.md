@@ -12,7 +12,6 @@ organization itself, so the organization's own settings and members stay in the 
 | `gcp.tf` | `tofu/gcp`'s outputs, read from its state: the OAuth client IDs of Google's projects |
 | `passwords.tf` | The generated passwords: the `postgres` role's, and Auth's SMTP login's with its output |
 | `variables.tf` | The Google OAuth clients' secrets input |
-| `jwt-secrets.sops.yaml` | Each project's legacy JWT secret, copied by hand from the Dashboard, as the provider exposes none for a project; `ansible-generated` reads it, and no OpenTofu input does |
 | `providers.tf`, `versions.tf` | Provider auth and pinned versions |
 | `state.tf` | Enforced state encryption and its passphrase input |
 
@@ -43,9 +42,18 @@ Google's client secret makes the whole `auth` group sensitive, so a plan shows i
 as `(sensitive value)`; review it in `tofu show -json` of the saved plan, with the secret
 taken out.
 
+## API keys and JWT signing
+
+`doppelganger` signs its JWTs with an ECC (P-256) signing key made in the Dashboard, as the
+provider has no resource for signing keys; clients verify them through the project's JWKS,
+at `/auth/v1/.well-known/jwks.json`. Its legacy JWT secret is disabled, and so are the
+`anon` and `service_role` keys that secret signed. Its one API key is the `default`
+publishable key, which the `doppelganger` output hands to doppelgangerhq.com; it has no
+secret key, as the app needs none.
+
 ## Credentials
 
-OpenTofu authenticates with `homelab-tofu`, a scoped personal access token (`sbp_fc…`)
+OpenTofu authenticates with `homelab-tofu`, a scoped personal access token
 limited to the `regulad` organization, created under Account → Access Tokens. A scoped token's access
 cannot change after it is made, and it expires within a year: a new token replaces it.
 It is in `provider.sops.env`, which `prepare.sh` exports as `SUPABASE_ACCESS_TOKEN`.

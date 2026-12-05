@@ -61,14 +61,14 @@ data "supabase_apikeys" "doppelganger" {
   project_ref = supabase_project.doppelganger.id
 }
 
-# What doppelgangerhq.com's web.env takes from the project: its URL, the anon
-# key, which ships to the browser, and the service role key. The provider does
-# not expose the JWT secret, which stays in doppelgangerhq.com's SOPS file.
+# What doppelgangerhq.com's web.env takes from the project: its URL and its
+# publishable key, both of which ship to the browser. The project signs its
+# JWTs with an asymmetric key whose public half its JWKS serves, so no signing
+# secret leaves Supabase, and the app uses no secret key.
 output "doppelganger" {
   value = {
-    url              = "https://${supabase_project.doppelganger.id}.supabase.co"
-    anon_key         = data.supabase_apikeys.doppelganger.anon_key
-    service_role_key = data.supabase_apikeys.doppelganger.service_role_key
+    url             = "https://${supabase_project.doppelganger.id}.supabase.co"
+    publishable_key = data.supabase_apikeys.doppelganger.publishable_key
   }
   sensitive = true
 }

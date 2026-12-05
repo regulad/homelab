@@ -45,15 +45,11 @@ pam_rssh_users: ["{{ ansible_user }}"]
 # API key values come from their OpenTofu roots' outputs, and the keys made by
 # hand from those roots' SOPS files.
 doppelganger_web_env:
-  # Supabase: the project's URL and its anon key, which ship to the browser,
-  # and its service role key, from tofu/supabase's output, and its JWT secret,
-  # from tofu/supabase's jwt-secrets.sops.yaml.
+  # Supabase: the project's URL and its publishable key, which ship to the
+  # browser, from tofu/supabase's output. The app reads the key under the anon
+  # key's name.
   NEXT_PUBLIC_SUPABASE_URL: "{{ doppelganger_supabase.url }}"
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: "{{ doppelganger_supabase.anon_key }}"
-  SUPABASE_SERVICE_ROLE_KEY: "{{ doppelganger_supabase.service_role_key }}"
-  SUPABASE_JWT_SECRET: >-
-    {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/supabase/jwt-secrets.sops.yaml',
-              extract='["jwt_secrets"]["doppelganger"]') }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: "{{ doppelganger_supabase.publishable_key }}"
   # Google: sign-in with Google's doppelganger client, whose ID the browser
   # gets. The image's build also has it, from the app's .env.local.public.
   NEXT_PUBLIC_GOOGLE_CLIENT_ID: "{{ doppelganger_google_client_ids.doppelganger }}"
@@ -105,9 +101,8 @@ doppelganger_stripe_outputs: >-
   {{ lookup('cloud.terraform.tf_output',
             project_path=inventory_dir ~ '/../../tofu/stripe', workspace='live',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
-# tofu/supabase's doppelganger output: the project's URL, anon key and service
-# role key, read on the operator's machine, which needs tofu/supabase/prepare.sh
-# sourced.
+# tofu/supabase's doppelganger output: the project's URL and publishable key,
+# read on the operator's machine, which needs tofu/supabase/prepare.sh sourced.
 doppelganger_supabase: >-
   {{ lookup('cloud.terraform.tf_output', 'doppelganger',
             project_path=inventory_dir ~ '/../../tofu/supabase',
