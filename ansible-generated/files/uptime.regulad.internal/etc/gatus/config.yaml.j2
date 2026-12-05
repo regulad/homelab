@@ -4,9 +4,8 @@
 # Quadlet's env file from secrets.sops.yml and tofu/authentik, so this file
 # holds no secret.
 #
-# Each check counts failures as Uptime Kuma's retries did: an alert fires after
-# failure-threshold failures in a row, one more than Kuma's retries, and
-# resolves at the first success.
+# An alert fires after failure-threshold failures in a row, two unless a check
+# says otherwise, and resolves at the first success.
 
 web:
   # Both families; Caddy on ingress reaches it over IPv4 (lxc-uptime.tf).
@@ -77,8 +76,8 @@ x-shared:
     tls:
       certificate-file: /config/client.crt
       private-key-file: /config/client.key
-  # Kuma resent a down bot's alerts every 10 checks, a minute apart, and the
-  # webhookd hook reboots the bot's container at each.
+  # A down bot's alerts repeat every 10 minutes, and the webhookd hook reboots
+  # the bot's container at each.
   bot_alerts: &bot_alerts
     - type: discord
       minimum-reminder-interval: 10m
@@ -125,8 +124,8 @@ endpoints:
     url: https://ci.regulad.xyz/login
     conditions: *http
     alerts: *discord
-  # The Minecraft server on dodo. Kuma queried it with GameDig, which Gatus
-  # lacks; a connection is all this tells.
+  # The Minecraft server on dodo. Gatus has no Minecraft query; a connection is
+  # all this tells.
   - name: mc.regulad.xyz
     group: gonkputer
     url: tcp://dodo.regulad.xyz:45510

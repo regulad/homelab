@@ -3264,8 +3264,8 @@
 # nothing of its own, so a jump across majors needs only each skipped major's
 # changes made too; but a major can move to a new Debian release, and with it
 # Dovecot, Postfix and Redis, whose files the old release may not read back.
-# So, with webhookd stopped, which would restart the service on Uptime Kuma's
-# report of the outage, and docker-mailserver stopped, it copies the data
+# So, with webhookd stopped, which would restart the service on Gatus's alert
+# for the outage, and docker-mailserver stopped, it copies the data
 # directories the Quadlet binds, its configuration and its unit, in full: a
 # reflink copy would leave the live files' blocks shared, each copied at its
 # next write. It then writes the declared configuration and unit and starts the
@@ -3746,10 +3746,11 @@
 # answers ok; a Discord outage fails the step too. If anything fails after the
 # copy, it puts the copy and the old compose file back, starts the old release
 # again, then fails: revert the mongo image's tag before the next site.yml. It
-# does nothing where the declared release runs. Pause the host's monitor in
-# Uptime Kuma for the run: when the bot's health check fails, as it does while
-# the stack is stopped, its notification reboots the container through
-# prodingus's webhookd, which would cut the run short.
+# does nothing where the declared release runs. Stop Gatus on uptime for the
+# run (systemctl stop gatus there, then start it), as it has no pause: when the
+# bot's health check fails, as it does while the stack is stopped, its alert
+# reboots the container through prodingus's webhookd, which would cut the run
+# short.
 - name: PepperCord's MongoDB upgrade to its declared release
   hosts: peppercord
   gather_facts: false
