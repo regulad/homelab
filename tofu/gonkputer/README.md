@@ -82,9 +82,12 @@ tofu -chdir=tofu/gonkputer plan -input=false -detailed-exitcode
 `tofu`. It needs `sops`, `jq` and `git`. It exports `PROXMOX_VE_API_TOKEN` from
 `provider.sops.env` into that shell only, and sets `TF_CLI_CONFIG_FILE` to this root's
 `tofu.rc`. It decrypts `secrets.sops.json` into the ignored `secrets.auto.tfvars.json`,
-with `tofu/oracle`'s state passphrase: the file holds this root's passphrase and the
-LAN's GUA /64, which guest firewalls admit. OCI's pubsub subnet's /64, which they admit
-too, comes from `tofu/oracle`'s `tailnet` output (`oracle.tf`). `local.nodes` in
+with `tofu/oracle`'s state passphrase: the file holds this root's passphrase. Guest
+firewalls admit the LAN by its ULA, the canonical IPv6 range of its hosts, and, best
+effort, by the GUA /64 the ISP's router delegates, which rotates: `locals.tf` reads it
+from the addresses arawi's agent reports at each refresh, and nothing stores it. OCI's
+pubsub subnet's /64, which they admit too, comes from `tofu/oracle`'s `tailnet` output
+(`oracle.tf`). `local.nodes` in
 `locals.tf` names each node by its tailnet name, which is the provider's endpoint (port
 8006, through Tailscale Serve) and its SSH address (it uploads snippets over SSH as root,
 through the operator's SSH agent).

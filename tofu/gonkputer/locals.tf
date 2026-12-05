@@ -20,11 +20,29 @@ locals {
     prodingus = "prodingus.${local.tailnet_domain}"
   }
 
-  # VLAN 1's (the LAN's) own ranges, by IP family. Its GUA /64 comes from the
-  # ISP's router and is var.lan_ipv6_cidr.
+  # VLAN 1's (the LAN's) own ranges, by IP family. The ULA is its hosts'
+  # canonical IPv6 range.
   dual_stack_lan_cidrs = {
     ipv4 = "10.23.0.0/20"
     ipv6 = "fd83:b84c:aa57:1::/64"
+  }
+
+  # The LAN's GUA /64s, best effort: the ISP's router delegates the prefix and
+  # rotates it, so it is state, never kept here (AGENTS.md: Addresses given by
+  # DHCP are state). They are read from the addresses arawi's agent reports
+  # for its LAN interface, vtnet0, at each refresh: usually one /64, two while
+  # a rotation's old address lingers, and none while the agent reports nothing.
+  # Kept sensitive, as pubsub_ipv6_cidr is.
+  lan_gua_cidrs = sensitive(distinct([
+    for address in try(proxmox_virtual_environment_vm.arawi.ipv6_addresses[index(proxmox_virtual_environment_vm.arawi.network_interface_names, "vtnet0")], []) :
+    cidrsubnet("${address}/64", 0, 0) if can(regex("^[23]", address))
+  ]))
+
+  # The LAN as guest firewall sources, by IP family: its ranges, and its GUA
+  # /64s, best effort.
+  dual_stack_lan_sources = {
+    ipv4 = local.dual_stack_lan_cidrs.ipv4
+    ipv6 = join(",", concat([local.dual_stack_lan_cidrs.ipv6], local.lan_gua_cidrs))
   }
 
   # OCI's pubsub subnet, in tofu/oracle's wahlecloud VCN. Its instances reach the
@@ -39,8 +57,8 @@ locals {
   # router itself, and any device reaching the LAN over the tailnet, comes from
   # its tailnet address; the tailnet's policy decides which devices those are.
   dual_stack_internal_sources = {
-    ipv4 = join(",", [local.dual_stack_lan_cidrs.ipv4, local.pubsub_ipv4_cidr, module.shared.tailscale_cidrs.ipv4])
-    ipv6 = join(",", [local.dual_stack_lan_cidrs.ipv6, var.lan_ipv6_cidr, local.pubsub_ipv6_cidr, module.shared.tailscale_cidrs.ipv6])
+    ipv4 = join(",", [local.dual_stack_lan_sources.ipv4, local.pubsub_ipv4_cidr, module.shared.tailscale_cidrs.ipv4])
+    ipv6 = join(",", [local.dual_stack_lan_sources.ipv6, local.pubsub_ipv6_cidr, module.shared.tailscale_cidrs.ipv6])
   }
 
   # ingress's reserved IPv4 address, arawi's DHCP static mapping for it. Guests

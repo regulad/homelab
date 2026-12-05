@@ -85,23 +85,17 @@ resource "proxmox_virtual_environment_firewall_rules" "i2p" {
 
   # SAM has no authentication: whoever reaches it opens I2P destinations
   # through this router, so only the LAN may.
-  rule {
-    type   = "in"
-    action = "ACCEPT"
-    source = local.dual_stack_lan_cidrs.ipv4
-    proto  = "tcp"
-    dport  = "7656" # SAM
-  }
+  dynamic "rule" {
+    for_each = local.dual_stack_lan_sources
+    iterator = sources
 
-  # Over IPv6, clients reach SAM on its GUA from theirs: the qBittorrents' musl
-  # ranks a GUA above IPv4 and a ULA below both (RFC 6724), and the LAN's DNS
-  # publishes guests' GUAs.
-  rule {
-    type   = "in"
-    action = "ACCEPT"
-    source = "${local.dual_stack_lan_cidrs.ipv6},${var.lan_ipv6_cidr}"
-    proto  = "tcp"
-    dport  = "7656" # SAM
+    content {
+      type   = "in"
+      action = "ACCEPT"
+      source = sources.value
+      proto  = "tcp"
+      dport  = "7656" # SAM
+    }
   }
 
   rule {

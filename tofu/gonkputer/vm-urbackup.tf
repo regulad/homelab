@@ -182,7 +182,7 @@ resource "proxmox_virtual_environment_firewall_rules" "urbackup" {
   rule {
     type   = "in"
     action = "ACCEPT"
-    source = "${local.dual_stack_lan_cidrs.ipv6},${var.lan_ipv6_cidr},fe80::/10"
+    source = "${local.dual_stack_lan_sources.ipv6},fe80::/10"
     proto  = "udp"
     dport  = "35623" # Discovery answers
   }
