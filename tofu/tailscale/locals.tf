@@ -5,7 +5,7 @@ locals {
   # GitHub's issuer of the identity tokens Actions runs present.
   github_actions_issuer = "https://token.actions.githubusercontent.com"
 
-  # The homelab's routers, as ansible-generated declares them.
+  # The homelab's routers and pihole, as ansible-generated declares them.
   homelab = yamldecode(file("${path.module}/../../ansible-generated/inventory/group_vars/all.yml"))
 
   # tofu/oracle's services subnet and its two resolvers. Their IPv6 values derive
@@ -17,7 +17,7 @@ locals {
   # configuration and the policy file's IP sets, hosts and tests.
   resolvers = {
     # Global (homelab): its DHCP reservation on arawi, and its SLAAC address.
-    pihole = { ipv4 = "10.23.2.41", ipv6 = "fd83:b84c:aa57:1:be24:11ff:fec8:9b09" }
+    pihole = { ipv4 = local.homelab.lan_pihole.ipv4, ipv6 = local.homelab.lan_pihole.ipv6 }
     # Global (Oracle VCN).
     pihole2 = local.oracle.pihole2
     # Split, for regulad.internal (homelab).

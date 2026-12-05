@@ -33,6 +33,13 @@ lan_upstream_router:
   ipv4: 10.23.0.1
   ipv6_link_local: fe80::1ef4:3fff:fe14:4bee
 
+# pihole, the homelab's global resolver: the address its static mapping on arawi
+# fixes, and its SLAAC address in the LAN's ULA prefix. tofu/tailscale reads
+# both for the tailnet's DNS, and uptime's Gatus checks it.
+lan_pihole:
+  ipv4: 10.23.2.41
+  ipv6: fd83:b84c:aa57:1:be24:11ff:fec8:9b09
+
 # FreeIPA's server for regulad.internal, at the address its static mapping on
 # arawi fixes for it.
 freeipa_server:
