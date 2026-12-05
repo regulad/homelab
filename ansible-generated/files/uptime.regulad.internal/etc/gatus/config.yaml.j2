@@ -1,0 +1,317 @@
+# Gatus on uptime: every check of the homelab and of the sites around it, and
+# the alerts each sends (main.yml, services.yml). Rendered by Ansible from
+# host_files; Gatus substitutes each ${GATUS_...} from its environment, the
+# Quadlet's env file from secrets.sops.yml and tofu/authentik, so this file
+# holds no secret.
+#
+# Each check counts failures as Uptime Kuma's retries did: an alert fires after
+# failure-threshold failures in a row, one more than Kuma's retries, and
+# resolves at the first success.
+
+web:
+  # Both families; Caddy on ingress reaches it over IPv4 (lxc-uptime.tf).
+  address: "[::]"
+  port: 8080
+
+ui:
+  title: uptime | regulad
+  header: Regulad Service Status
+
+# Its sign-in, authentik's uptime application (tofu/authentik), which admits
+# regulad alone. /health stays open, as do the badges and uptimes by endpoint.
+security:
+  oidc:
+    issuer-url: https://authentik.regulad.xyz/application/o/uptime/
+    redirect-url: https://uptime.regulad.xyz/authorization-code/callback
+    client-id: {{ gatus_oidc_client_id }}
+    client-secret: ${GATUS_OIDC_CLIENT_SECRET}
+    scopes: [openid]
+
+# The results, on the Quadlet's volume.
+storage:
+  type: sqlite
+  path: /data/data.db
+
+alerting:
+  # regulad's server; mc and softether override it with their own channels.
+  discord:
+    webhook-url: ${GATUS_DISCORD_WEBHOOK_URL_REGULAD}
+    default-alert:
+      failure-threshold: 2
+      success-threshold: 1
+      send-on-resolved: true
+  telegram:
+    token: ${GATUS_TELEGRAM_TOKEN}
+    id: ${GATUS_TELEGRAM_CHAT_ID}
+    default-alert:
+      failure-threshold: 2
+      success-threshold: 1
+      send-on-resolved: true
+  # The watchdog: webhookd's hook named after the endpoint, on prodingus, which
+  # reboots its guest when told the alert has triggered (ansible-hardware's
+  # webhookd role). Each endpoint with this alert takes its hook's name; mail's
+  # goes to mail's own webhookd, which admits the same login. Sent on
+  # triggering alone, and on each reminder.
+  custom:
+    url: https://prodingus.regulad.internal:8108/[ENDPOINT_NAME]
+    method: POST
+    headers:
+      Authorization: ${GATUS_WEBHOOKD_AUTHORIZATION}
+      Content-Type: application/json
+    body: '{"status": "[ALERT_TRIGGERED_OR_RESOLVED]"}'
+    default-alert:
+      failure-threshold: 2
+      success-threshold: 1
+      send-on-resolved: false
+
+# The checks' shared parts, which Gatus ignores under a key of its own.
+x-shared:
+  http: &http
+    - "[STATUS] < 300"
+  connected: &connected
+    - "[CONNECTED] == true"
+  discord: &discord
+    - type: discord
+  # The client certificate ingress's mtls sites require (main.yml).
+  mtls: &mtls
+    tls:
+      certificate-file: /config/client.crt
+      private-key-file: /config/client.key
+  # Kuma resent a down bot's alerts every 10 checks, a minute apart, and the
+  # webhookd hook reboots the bot's container at each.
+  bot_alerts: &bot_alerts
+    - type: discord
+      minimum-reminder-interval: 10m
+    - type: custom
+      minimum-reminder-interval: 10m
+
+endpoints:
+  # gonkputer: the Proxmox cluster's guests, and what ingress serves from them.
+  - name: pihole
+    group: gonkputer
+    url: "[{{ lan_pihole.ipv6 }}]:53"
+    dns:
+      query-name: google.com
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+    alerts: *discord
+  - name: matrix.regulad.xyz
+    group: gonkputer
+    url: https://matrix.regulad.xyz/health
+    conditions: *http
+    alerts: *discord
+  # FreeIPA's LDAPS; its hook reboots the container.
+  - name: wako
+    group: gonkputer
+    url: tls://{{ freeipa_server.fqdn }}:636
+    conditions: *connected
+    alerts:
+      - type: discord
+      - type: telegram
+      - type: custom
+  - name: git.regulad.xyz
+    group: gonkputer
+    url: https://git.regulad.xyz
+    conditions: *http
+    alerts: *discord
+  - name: repo.regulad.xyz
+    group: gonkputer
+    url: https://repo.regulad.xyz
+    conditions: *http
+    alerts: *discord
+  - name: ci.regulad.xyz
+    group: gonkputer
+    url: https://ci.regulad.xyz/login
+    conditions: *http
+    alerts: *discord
+  # The Minecraft server on dodo. Kuma queried it with GameDig, which Gatus
+  # lacks; a connection is all this tells.
+  - name: mc.regulad.xyz
+    group: gonkputer
+    url: tcp://dodo.regulad.xyz:45510
+    conditions: *connected
+    alerts:
+      - type: discord
+        provider-override:
+          webhook-url: ${GATUS_DISCORD_WEBHOOK_URL_MINORS}
+  - name: immich.regulad.xyz
+    group: gonkputer
+    url: https://immich.regulad.xyz
+    client: *mtls
+    conditions: *http
+    alerts: *discord
+  - name: vw.regulad.xyz
+    group: gonkputer
+    url: https://vw.regulad.xyz
+    conditions: *http
+    alerts: *discord
+  - name: authentik.regulad.xyz
+    group: gonkputer
+    url: https://authentik.regulad.xyz
+    conditions: *http
+    alerts: *discord
+  - name: timemachine
+    group: gonkputer
+    url: tcp://timemachine.regulad.internal:445
+    conditions: *connected
+    alerts: *discord
+  - name: urbackup
+    group: gonkputer
+    url: http://urbackup.regulad.internal:55414
+    conditions: *http
+    alerts: *discord
+  - name: softether
+    group: gonkputer
+    url: tcp://softether.regulad.internal:5555
+    interval: 6m
+    conditions: *connected
+    alerts:
+      - type: discord
+        provider-override:
+          webhook-url: ${GATUS_DISCORD_WEBHOOK_URL_CHESMOND}
+  - name: s3.regulad.xyz
+    group: gonkputer
+    url: https://s3.regulad.xyz
+    conditions: *http
+    alerts: *discord
+  # Its web interface asks for a login.
+  - name: tvheadend-livingston
+    group: gonkputer
+    url: https://tvheadend-livingston.regulad.xyz
+    conditions:
+      - "[STATUS] == 401"
+    alerts: *discord
+  # The PepperCord bots' health; their hooks reboot the containers.
+  - name: peppercord
+    group: gonkputer
+    url: http://peppercord.regulad.internal:8080/health
+    conditions: *http
+    alerts: *bot_alerts
+  - name: cordpepperer
+    group: gonkputer
+    url: http://cordpepperer.regulad.internal:8080/health
+    conditions: *http
+    alerts: *bot_alerts
+  - name: gonkputer.regulad.xyz
+    group: gonkputer
+    url: https://gonkputer.regulad.xyz
+    client: *mtls
+    conditions: *http
+    alerts:
+      - type: discord
+        failure-threshold: 1
+  - name: kasm.regulad.xyz
+    group: gonkputer
+    url: https://kasm.regulad.xyz
+    conditions: *http
+    alerts:
+      - type: discord
+        failure-threshold: 1
+  - name: qb.tail11540.ts.net
+    group: gonkputer
+    url: https://qb.tail11540.ts.net:8443
+    conditions: *http
+    alerts:
+      - type: discord
+        failure-threshold: 4
+  - name: clamd.regulad.internal
+    group: gonkputer
+    url: tcp://clamd.regulad.internal:3310
+    conditions: *connected
+    alerts:
+      - type: discord
+        failure-threshold: 4
+
+  # aboriginal: what ingress serves from it.
+  - name: nextcloud.regulad.xyz
+    group: aboriginal
+    url: https://nextcloud.regulad.xyz/index.php
+    conditions: *http
+    alerts: *discord
+  # Behind ingress's forward auth, as a member of archiveusers.
+  - name: archive.regulad.xyz
+    group: aboriginal
+    url: https://archive.regulad.xyz
+    headers:
+      Authorization: ${GATUS_ARCHIVE_AUTHORIZATION}
+    conditions: *http
+    alerts: *discord
+  - name: hass-livingston.regulad.xyz
+    group: aboriginal
+    url: https://hass-livingston.regulad.xyz
+    conditions: *http
+    alerts: *discord
+  - name: jf.regulad.xyz
+    group: aboriginal
+    url: https://jf.regulad.xyz
+    conditions: *http
+    alerts: *discord
+
+  # us-ashburn-1: the OCI tenancy.
+  - name: livekit.regulad.xyz
+    group: us-ashburn-1
+    url: https://livekit.regulad.xyz
+    conditions: *http
+    alerts: *discord
+  # docker-mailserver's SMTPS; mail's own webhookd restarts it.
+  - name: mail.regulad.xyz
+    group: us-ashburn-1
+    url: tls://mail.regulad.xyz:465
+    conditions: *connected
+    alerts:
+      - type: discord
+      - type: custom
+        provider-override:
+          url: https://{{ hostvars['mail'].ansible_host }}:8108/mail
+  # FreeIPA's replica's LDAPS.
+  - name: riko
+    group: us-ashburn-1
+    url: tls://{{ hostvars['riko'].freeipa_server_hostname }}:636
+    conditions: *connected
+    alerts:
+      - type: discord
+      - type: telegram
+  - name: doppelgangerhq.com
+    group: us-ashburn-1
+    url: https://doppelgangerhq.com
+    conditions: *http
+    alerts: *discord
+
+  # vercel: Parker's sites there.
+  - name: github-readme-stats
+    group: vercel
+    url: https://github-readme-stats-five-mocha-74.vercel.app/api?username=regulad&show_icons=true&theme=transparent
+    conditions: *http
+    alerts:
+      - type: discord
+        failure-threshold: 4
+  - name: landing
+    group: vercel
+    url: https://regulad.net
+    conditions: *http
+    alerts:
+      - type: discord
+        failure-threshold: 4
+  - name: battleship-visualizer
+    group: vercel
+    url: https://battleship-visualizer.vercel.app
+    conditions: *http
+    alerts:
+      - type: discord
+        failure-threshold: 4
+  - name: picture-triangulator
+    group: vercel
+    url: https://picture-triangulator.vercel.app
+    conditions: *http
+    alerts:
+      - type: discord
+        failure-threshold: 4
+
+  # BlueBubbles on overture, over the tailnet.
+  - name: BlueBubbles
+    url: https://overture.tail11540.ts.net:29132
+    conditions: *http
+    alerts:
+      - type: discord
+        failure-threshold: 1
