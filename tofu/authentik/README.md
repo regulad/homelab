@@ -3,10 +3,12 @@
 The `.tf` files are the source of truth for authentik's own configuration, the identity
 provider in the `authentik` container (CT 201): the Immich application with its OAuth2
 provider and its bindings, the memory application, whose client is mcp-auth-proxy on
-`memory` (memory.regulad.xyz), with its binding to `memoryusers`, the `freeipa` LDAP
-source with the CA certificate it checks its server against, and the system settings.
-What was set up by hand was adopted in a first, descriptive pass that mirrored the live
-configuration; the memory application was created here.
+`memory` (memory.regulad.xyz), with its binding to `memoryusers`, the uptime
+application, whose client is Gatus on `uptime` (uptime.regulad.xyz), with its binding to
+`regulad`, the `freeipa` LDAP source with the CA certificate it checks its server against,
+and the system settings. What was set up by hand was adopted in a first, descriptive pass
+that mirrored the live configuration; the memory and uptime applications were created
+here.
 
 The stack itself, its compose file, `.env` and release, is `ansible-generated`'s
 (`host_vars/authentik.regulad.internal/`), which brings authentik up before this root can
