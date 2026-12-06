@@ -58,8 +58,10 @@ deleted with the repository's retirement rather than adopted.
 
 The `tailscale` role, in both Ansible stages, signs in to Tailscale's API as the `ansible`
 OAuth client, with the scopes `auth_keys` and `devices:core`, to mint a one-off auth key for a
-node it joins and to retag a joined node. It may assign every tag the policy's `tagOwners`
-defines, which `acl.tf` reads from the rendered policy. The role reads the client's ID and
+node it joins and to retag a joined node. It carries one tag alone, `tag:ansible`, which
+`tagOwners` makes an owner of every other tag beside the admins: a client with several tags
+may mint keys only for tags its own tags own, so it may assign every tag the policy defines.
+The tag's name is `acl.tf`'s `ansible_tag`, which the template and the client read. The role reads the client's ID and
 secret from the `ansible_oauth_client` output, on the operator's machine, and only when a node
 needs either; it exchanges them for an hour's access token. The secret does not expire.
 Replacing the client (`-replace=tailscale_oauth_client.ansible`) rotates it; the role's next

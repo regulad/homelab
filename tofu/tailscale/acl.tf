@@ -5,14 +5,19 @@
 # test fails the apply and leaves the tailnet as it was.
 
 locals {
-  policy = templatefile("${path.module}/policy.hujson.tftpl", {
-    oracle    = local.oracle
-    resolvers = local.resolvers
-  })
+  # The tag the ansible OAuth client carries alone (oauth-client-ansible.tf),
+  # which owns every other tag beside the tailnet's admins: a client with
+  # several tags may mint keys only for tags its own tags own, as Tailscale's
+  # guide to OAuth clients sets out, so carrying all of them let it mint none
+  # ("requested tags [tag:server] are invalid or not permitted").
+  ansible_tag = "tag:ansible"
 
-  # The tags the policy defines: the keys of its tagOwners, the only keys in
-  # it that are tags, each followed by its list of owners.
-  policy_tags = sort(distinct(flatten(regexall("\"(tag:[a-z0-9-]+)\":\\s*\\[", local.policy))))
+  policy = templatefile("${path.module}/policy.hujson.tftpl", {
+    oracle      = local.oracle
+    resolvers   = local.resolvers
+    ansible_tag = local.ansible_tag
+    tag_owners  = ["autogroup:admin", local.ansible_tag]
+  })
 }
 
 resource "tailscale_acl" "policy" {
