@@ -85,7 +85,7 @@ git, so a commit never waits on one.
    - Read one value with `sops decrypt --extract '["<key>"]'` straight into the pipe or file of the command that uses it, never onto the terminal. To check a property of a secret, print only what a parser picks out of it, such as a URL's host or a key's DER field offsets, never a substitution that lets unmatched text through.
    - Search hosts with `grep -rl`, file names only, never `grep -rn` over `/etc` or `/root`. Keep `no_log` on tasks that pass secrets, drop `--diff` from a check run whose change removes a secret from a file, and list inventories with `ansible-inventory --graph`: `--list` and `--host` print the SOPS variables decrypted.
    - Filter service logs by the exact message wanted, never by words such as cookie, token, key or password.
-   - Parker has ruled some secrets low-value: an exposure of one is reported, but needs no rotation and blocks nothing. They are notification webhooks (dodo's cloudflare-ddns Discord webhook), Wings node tokens, Nexus's pull-only `knownguest` token, which is shared on purpose, and a truncated prefix a service logs. For a partial key leak, map what printed onto the key's DER fields, printing offsets and booleans only, and let him rule.
+   - Parker has ruled some secrets low-value: an exposure of one is reported, but needs no rotation and blocks nothing. They are notification webhooks, Wings node tokens, Nexus's pull-only `knownguest` token, which is shared on purpose, and a truncated prefix a service logs. For a partial key leak, map what printed onto the key's DER fields, printing offsets and booleans only, and let him rule.
 
 ## Model architecture
 
