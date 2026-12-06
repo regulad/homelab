@@ -135,6 +135,8 @@ State and saved plans use enforced AES-GCM encryption. Never lose a passphrase. 
 | What | Why, or who owns it |
 |---|---|
 | The accounts, their emails and their tokens | Made by hand; GitHub has no API for them |
+| regulad's budgets, among them the Actions budget that pays for regulad/dotfiles' Actions cache above what GitHub includes | Set in the account's billing settings; GitHub's REST API has budgets only for organizations and enterprises |
+| regulad/dotfiles' Actions cache storage limit, raised above GitHub's default so that its staged Docker builds stay cached | Set with `gh api -X PUT /repos/regulad/dotfiles/actions/cache/storage-limit -F max_cache_size_gb=<limit>`; the provider has no resource for it |
 | The repositories' secrets and environments | `tofu/github`, through each account's App |
 | regubot's mailbox | wako's FreeIPA accounts, through `ansible-generated` |
 
