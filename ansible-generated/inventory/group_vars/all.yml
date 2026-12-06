@@ -40,6 +40,12 @@ lan_pihole:
   ipv4: 10.23.2.41
   ipv6: fd83:b84c:aa57:1:be24:11ff:fec8:9b09
 
+# metrics, Prometheus's host: the address its static mapping on arawi fixes,
+# which Prometheus scrapes from over IPv4, and which the firewalls of what it
+# scrapes admit (tofu/gonkputer reads it).
+lan_metrics:
+  ipv4: 10.23.2.35
+
 # FreeIPA's server for regulad.internal, at the address its static mapping on
 # arawi fixes for it.
 freeipa_server:
