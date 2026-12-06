@@ -1,0 +1,29 @@
+---
+quadlet_services:
+  - name: prometheus
+    description: Prometheus
+    after: [network-online.target]
+    wants: [network-online.target]
+    # Its major version: Prometheus follows SemVer, as its RELEASE.md says and
+    # its API stability guarantees and release history agree (checked
+    # 2026-12-05), and tags each release and its major.
+    image: docker.io/prom/prometheus:v3
+    container_name: prometheus
+    auto_update: registry
+    # Loopback, where Tailscale Serve reaches its interface; it scrapes from the
+    # host's reserved IPv4 address, which its targets' firewalls admit.
+    network: host
+    volumes:
+      # Its time series database, at the path the image declares.
+      - prometheus_data:/prometheus
+      - /etc/prometheus:/etc/prometheus:ro
+    # The image's own arguments, then its interface on loopback alone, under
+    # the name Tailscale Serve gives it.
+    exec: >-
+      --config.file=/etc/prometheus/prometheus.yml
+      --storage.tsdb.path=/prometheus
+      --web.listen-address=127.0.0.1:9090
+      --web.external-url=https://metrics.tail11540.ts.net/
+    no_new_privileges: true
+    restart: always
+    wanted_by: [multi-user.target, default.target]

@@ -1,0 +1,25 @@
+---
+# metrics: Prometheus (services.yml), which keeps 15 days of what it scrapes,
+# its own default. It listens on loopback alone; Tailscale Serve offers its
+# interface on the tailnet over TLS at metrics.tail11540.ts.net, with the
+# node's own certificate, which tailscaled renews.
+tailscale_enabled: true
+tailscale_join: true
+tailscale_tags: [server]
+tailscale_settings:
+  # Off: the tailnet's split DNS sends NC State's domains to its own
+  # resolvers, which this host cannot reach, so every failed lookup waited
+  # on them. arawi resolves the tailnet's names in its stead.
+  accept_dns: false
+tailscale_serve:
+  - port: 443
+    target: http://127.0.0.1:9090
+
+# Its configuration, read through /etc/prometheus.
+host_files_directories:
+  - path: /etc/prometheus
+    mode: "0755"
+host_files_list:
+  - path: /etc/prometheus/prometheus.yml
+    mode: "0644"
+    restarts: [prometheus.service]
