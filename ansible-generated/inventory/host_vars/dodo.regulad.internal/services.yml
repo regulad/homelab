@@ -18,7 +18,6 @@ quadlet_services:
       IPV6_PROVIDER: cloudflare.trace
       # Its records go when it stops, so that none outlives the updater.
       DELETE_ON_STOP: "true"
-      DELETE_ON_FAILURE: "true"
     # CLOUDFLARE_API_TOKEN and SHOUTRRR, below.
     env_file: true
     restart: always
