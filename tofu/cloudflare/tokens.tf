@@ -38,6 +38,14 @@ resource "cloudflare_account_token" "ingress_ddns" {
   policies   = local.regulad_xyz_dns_write
 }
 
+# cloudflare-ddns on srtrelay keeps srtrelay.regulad.xyz's records on its
+# addresses with this token.
+resource "cloudflare_account_token" "srtrelay_ddns" {
+  name       = "srtrelay DDNS"
+  account_id = local.account_id
+  policies   = local.regulad_xyz_dns_write
+}
+
 # certbot on dodo renews dodo.regulad.xyz's certificate by DNS-01, and
 # cloudflare-ddns there keeps that name's records on its addresses, with this
 # token.

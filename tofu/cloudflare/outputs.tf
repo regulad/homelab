@@ -6,6 +6,7 @@ output "dns_tokens" {
     ingress_caddy = cloudflare_account_token.ingress_caddy.value
     ingress_ddns  = cloudflare_account_token.ingress_ddns.value
     mail_certbot  = cloudflare_account_token.mail_certbot.value
+    srtrelay_ddns = cloudflare_account_token.srtrelay_ddns.value
   }
   sensitive = true
 }
