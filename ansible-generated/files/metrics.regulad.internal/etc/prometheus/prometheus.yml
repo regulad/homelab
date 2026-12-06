@@ -1,0 +1,40 @@
+# Prometheus on metrics: what it scrapes (host_vars/metrics.regulad.internal).
+#
+# Each target but itself is found by its name's A record alone, and scraped over
+# IPv4: on VLAN 1, Go dials a name's GUA first, which rotates with the delegated
+# prefix, so no target's firewall could admit it by address. Its instance label
+# is that name.
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+
+  # Gatus's results, on uptime.
+  - job_name: gatus
+    dns_sd_configs:
+      - names: [uptime.regulad.internal]
+        type: A
+        port: 8080
+    relabel_configs: &instance_by_name
+      - source_labels: [__meta_dns_name]
+        regex: (.+?)\.?
+        target_label: instance
+
+  # Ceph's, from its active manager on prodingus. Its metrics carry labels of
+  # their own naming each daemon, which Ceph's guide says to keep.
+  - job_name: ceph
+    honor_labels: true
+    dns_sd_configs:
+      - names: [prodingus.regulad.internal]
+        type: A
+        port: 9283
+    relabel_configs: *instance_by_name
+
+  # Caddy's, on ingress.
+  - job_name: caddy
+    dns_sd_configs:
+      - names: [ingress.regulad.internal]
+        type: A
+        port: 9180
+    relabel_configs: *instance_by_name
