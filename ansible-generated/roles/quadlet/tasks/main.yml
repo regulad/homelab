@@ -1,7 +1,8 @@
 ---
 # Template each network's .network unit and each service's .container unit,
 # with its secret env file, into /etc/containers/systemd/, and keep each
-# service running; a service's state: absent removes its unit and env file.
+# service running; a service's state: absent removes its unit and env file, and
+# clears a failed state its stop left.
 # Runs on generated hosts in podman_hosts.
 - name: Split services into present and absent
   ansible.builtin.set_fact:
@@ -69,6 +70,26 @@
   loop_control:
     label: "{{ item.0.name }}.{{ item.1 }}"
   notify: Reload systemd
+
+# A removed service whose process exited with an error as it stopped, as Uptime
+# Kuma's Node did, stays failed, its unit not found, until a reset or a reboot.
+- name: Read removed Quadlet services' states
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}.service"
+  loop: "{{ quadlet_absent }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: quadlet_absent_states
+
+# The systemd modules have no reset-failed.
+- name: Reset removed Quadlet services that failed  # noqa: command-instead-of-module
+  ansible.builtin.command: systemctl reset-failed {{ item.item.name }}.service
+  loop: >-
+    {{ quadlet_absent_states.results | selectattr('status', 'defined')
+       | selectattr('status.ActiveState', 'eq', 'failed') | list }}
+  loop_control:
+    label: "{{ item.item.name }}"
+  changed_when: true
 
 - name: Quadlet services running
   # Quadlet units are generated, so systemd cannot enable them; [Install]
