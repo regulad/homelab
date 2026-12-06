@@ -24,6 +24,16 @@
 	servers {
 		protocols h1 h2
 	}
+
+	# Each request's metrics, which the listener below serves.
+	metrics
+}
+
+# Caddy's metrics, for metrics's Prometheus, which the guest's firewall alone
+# admits to this port (tofu/gonkputer's lxc-ingress.tf); plain HTTP, as the
+# admin API, which also serves them, could change the configuration.
+http://:9180 {
+	metrics
 }
 
 (hsts) {
