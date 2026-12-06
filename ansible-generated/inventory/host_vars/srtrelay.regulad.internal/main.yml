@@ -1,0 +1,22 @@
+---
+# srtrelay: regulad/srtrelay's relay (services.yml), whose SRT port the CR1000B
+# forwards from the internet to the address arawi reserves for it
+# (lan_srtrelay). As ingress does, it routes through the CR1000B, so that
+# replies to what that router forwards go back through it: IPv4 by its
+# reservation's gateway, IPv6 by eth0's routes here.
+host_files_directories:
+  - path: /etc/srtrelay
+    mode: "0755"
+  - path: /etc/systemd/network/eth0.network.d
+    mode: "0755"
+host_files_list:
+  - path: /etc/srtrelay/config.toml
+    mode: "0644"
+    restarts: [srtrelay.service]
+  # eth0's IPv6 default routes, the upstream router's first; networkd
+  # reconfigures eth0 when it reloads.
+  - path: /etc/systemd/network/eth0.network.d/ra.conf
+    shared_src: etc/systemd/network/eth0.network.d/ra.conf.j2
+    mode: "0644"
+    template: true
+    reloads: [systemd-networkd.service]

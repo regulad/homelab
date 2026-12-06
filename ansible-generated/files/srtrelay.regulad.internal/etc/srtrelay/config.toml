@@ -1,0 +1,20 @@
+# srtrelay's configuration (host_vars/srtrelay.regulad.internal). Settings left
+# out keep srtrelay's defaults, as config.toml.example lists them. The fork's
+# MISB ST 0604 sync ([misbSync]) stays off, its default.
+
+[app]
+# Both families, on every address: the CR1000B forwards SRT here from the
+# internet.
+addresses = ["[::]:1337"]
+
+[api]
+# Its stream list and /metrics, which the guest's firewall admits from the LAN
+# alone.
+address = "[::]:8080"
+
+[auth]
+type = "static"
+
+[auth.static]
+# Anyone may publish or play any stream.
+allow = ["*"]
