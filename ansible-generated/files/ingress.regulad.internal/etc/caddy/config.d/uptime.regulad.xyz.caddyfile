@@ -2,6 +2,10 @@ uptime.regulad.xyz {
 	import common
 	import cache
 
+	# Gatus serves its metrics to anyone, outside its sign-in; metrics's
+	# Prometheus scrapes them on the LAN, so this site refuses them.
+	respond /metrics* 403
+
 	# Gatus, which signs its users in through authentik itself. IPv4 only: the
 	# guest's firewall admits ingress's reserved IPv4 address alone, as
 	# ingress's GUA rotates with the delegated prefix.
