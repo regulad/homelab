@@ -8,4 +8,9 @@ resource "tailscale_oauth_client" "ansible" {
   description = "ansible"
   scopes      = ["auth_keys", "devices:core"]
   tags        = [local.ansible_tag]
+
+  # After the policy that defines its tag: Tailscale refuses a client whose
+  # tag the policy doesn't define yet ("requested tags [tag:ansible] are
+  # invalid or not permitted").
+  depends_on = [tailscale_acl.policy]
 }
