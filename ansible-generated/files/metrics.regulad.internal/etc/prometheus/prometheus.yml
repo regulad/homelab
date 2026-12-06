@@ -38,3 +38,11 @@ scrape_configs:
         type: A
         port: 9180
     relabel_configs: *instance_by_name
+
+  # srtrelay's, from its API.
+  - job_name: srtrelay
+    dns_sd_configs:
+      - names: [srtrelay.regulad.internal]
+        type: A
+        port: 8080
+    relabel_configs: *instance_by_name
