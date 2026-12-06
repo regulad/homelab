@@ -126,6 +126,18 @@ host_files_list:
     mode: "0644"
     template: true
     reloads: [systemd-networkd.service]
+  # eth0's IPv4 default route through the upstream router, ahead of the
+  # lease's through arawi.
+  - path: /etc/systemd/network/eth0.network.d/dhcp4.conf
+    shared_src: etc/systemd/network/eth0.network.d/dhcp4.conf.j2
+    mode: "0644"
+    template: true
+    reloads: [systemd-networkd.service]
+# Proxmox's marker that kept it from writing eth0.network at each start, which
+# held a hand-made IPv4 route that dhcp4.conf above now declares. Proxmox
+# writes the file afresh at the container's next start.
+host_files_removed_files:
+  - /etc/systemd/network/.pve-ignore.eth0.network
 # xcaddy builds Caddy with Go; cydia-sync signs with gpg and draws the icon
 # with ImageMagick.
 # Each site's Caddyfile, which the Caddyfile imports, checked whole with
