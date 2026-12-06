@@ -28,6 +28,20 @@ if [ "${CACHE:-}" = ansiblecache ]; then
     PYTHONPATH="$top/.task/python${PYTHONPATH:+:$PYTHONPATH}"
     export ANSIBLE_CACHE_PLUGIN ANSIBLE_CACHE_PLUGIN_CONNECTION PYTHONPATH
     unset password
+    # The facts alone: ANSIBLE_CACHE_PLUGIN and its connection are also sources
+    # of the inventory plugins' cache options, ahead of ansible.cfg, and would
+    # cache the inventory in the Valkey too, where no <root>:apply clears it.
+    # ANSIBLE_INVENTORY_CACHE_* come after them and win, so they keep the
+    # inventory in the cache the stage's ansible.cfg names.
+    inventory_cache() {
+        python3 -I -B -c 'import configparser, os, sys
+config = configparser.ConfigParser(interpolation=None)
+config.read("ansible.cfg")
+print(os.path.expanduser(config["inventory"][sys.argv[1]]))' "$1"
+    }
+    ANSIBLE_INVENTORY_CACHE_PLUGIN=$(inventory_cache cache_plugin)
+    ANSIBLE_INVENTORY_CACHE_CONNECTION=$(inventory_cache cache_connection)
+    export ANSIBLE_INVENTORY_CACHE_PLUGIN ANSIBLE_INVENTORY_CACHE_CONNECTION
 fi
 # sops exec-env takes one command string: quote each argument for the shell.
 command=ansible-playbook
