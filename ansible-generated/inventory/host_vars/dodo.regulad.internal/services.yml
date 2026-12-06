@@ -18,14 +18,12 @@ quadlet_services:
       IPV6_PROVIDER: cloudflare.trace
       # Its records go when it stops, so that none outlives the updater.
       DELETE_ON_STOP: "true"
-    # CLOUDFLARE_API_TOKEN and SHOUTRRR, below.
+    # CLOUDFLARE_API_TOKEN, below.
     env_file: true
     restart: always
     wanted_by: [multi-user.target, default.target]
 
-# The token certbot also uses, from tofu/cloudflare, and the Discord webhook,
-# from secrets.sops.yml.
+# The token certbot also uses, from tofu/cloudflare.
 quadlet_env_files:
   cloudflare-ddns: |-
     CLOUDFLARE_API_TOKEN={{ cloudflare_api_token }}
-    SHOUTRRR={{ cloudflare_ddns_shoutrrr }}
