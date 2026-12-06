@@ -225,6 +225,12 @@ endpoints:
     alerts:
       - type: discord
         failure-threshold: 4
+  # srtrelay's API: its stream list answers while the relay runs.
+  - name: srtrelay
+    group: gonkputer
+    url: http://srtrelay.regulad.internal:8080/streams
+    conditions: *http
+    alerts: *discord
 
   # aboriginal: what ingress serves from it.
   - name: nextcloud.regulad.xyz
