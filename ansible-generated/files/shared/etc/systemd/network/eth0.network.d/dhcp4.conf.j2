@@ -1,0 +1,10 @@
+# IPv4 through the upstream router, which forwards {{ inventory_hostname_short }}'s ports. arawi's
+# leases carry classless static routes (option 121), among them a default
+# route through arawi, and under RFC 3442 a client that takes them ignores the
+# router option, which the host's static mapping sets to the upstream router.
+# So this route is static, ahead of the lease's at networkd's metric for DHCP
+# (1024), which stays behind it, as do the lease's routes to the tailnet and
+# OCI through tailscalerouter.
+[Route]
+Gateway={{ lan_upstream_router.ipv4 }}
+Metric=256
