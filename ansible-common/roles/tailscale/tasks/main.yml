@@ -230,6 +230,17 @@
           delegate_to: localhost
           become: false
           no_log: true
+          # Reported below: no_log hides a failure's reason along with a
+          # success's key.
+          failed_when: false
+
+        # A refusal carries no key, so its status and message print.
+        - name: Report a refused auth key
+          ansible.builtin.fail:
+            msg: >-
+              Tailscale's API refused the auth key: {{ tailscale_key.status | default('no status') }}
+              {{ tailscale_key.json.message | default(tailscale_key.msg | default('')) }}
+          when: tailscale_key.status | default(0) != 200
 
         # With the declared settings that tailscale up takes too, so the node
         # never runs on Tailscale's defaults for them; the rest follow below.
