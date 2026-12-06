@@ -25,3 +25,11 @@ host_files_list:
     mode: "0644"
     template: true
     reloads: [systemd-networkd.service]
+
+# cloudflare-ddns's token (services.yml), tofu/cloudflare's dns_tokens output,
+# read on the operator's machine, which needs tofu/cloudflare/prepare.sh's
+# inputs.
+srtrelay_dns_tokens: >-
+  {{ lookup('cloud.terraform.tf_output', 'dns_tokens',
+            project_path=inventory_dir ~ '/../../tofu/cloudflare',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
