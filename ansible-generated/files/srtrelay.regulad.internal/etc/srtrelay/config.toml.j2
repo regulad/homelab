@@ -1,6 +1,5 @@
 # srtrelay's configuration (host_vars/srtrelay.regulad.internal). Settings left
-# out keep srtrelay's defaults, as config.toml.example lists them. The fork's
-# MISB ST 0604 sync ([misbSync]) stays off, its default.
+# out keep srtrelay's defaults, as config.toml.example lists them.
 
 [app]
 # Both families, on every address: the CR1000B forwards SRT here from the
@@ -28,3 +27,10 @@ allow = [
   "play/*/{{ srtrelay_wildcard_password }}",
   "publish/*/{{ srtrelay_wildcard_password }}",
 ]
+
+[misbSync]
+# The fork's alignment of published streams by their MISB ST 0604 time
+# stamps, each presented targetLatency after its capture: its default, 5s.
+# Streams without time stamps pass straight through. The guest's clock is
+# prodingus's, which warnOnUndisciplinedClock, on by default, checks at start.
+doMisbSync = true
