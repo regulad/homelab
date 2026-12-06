@@ -40,8 +40,12 @@ quadlet_services:
       IP6_PROVIDER: local
       # Never its ULA, which local would choose were its GUA gone.
       IP6_DETECTION_FILTER: "!addr-in(fc00::/7)"
-      # Its records go when it stops, so that none outlives the updater.
-      DELETE_ON_STOP: "true"
+      # Keep the records when it stops. Deleted, the name has none until the
+      # updater adds them again (after a restart of the host, as late as its
+      # second update, five minutes on), and every resolver that asks
+      # meanwhile caches their absence for the zone's negative TTL, its SOA's
+      # 1800 s, so a gap of seconds can hide the name for half an hour.
+      DELETE_ON_STOP: "false"
     # CLOUDFLARE_API_TOKEN, below.
     env_file: true
     restart: always
