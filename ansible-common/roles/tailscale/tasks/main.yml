@@ -234,13 +234,16 @@
           # success's key.
           failed_when: false
 
-        # A refusal carries no key, so its status and message print.
+        # A refusal carries no key, so its status and message print. A check
+        # skips the mint, which has no status then.
         - name: Report a refused auth key
           ansible.builtin.fail:
             msg: >-
               Tailscale's API refused the auth key: {{ tailscale_key.status | default('no status') }}
               {{ tailscale_key.json.message | default(tailscale_key.msg | default('')) }}
-          when: tailscale_key.status | default(0) != 200
+          when:
+            - tailscale_key is not skipped
+            - tailscale_key.status | default(0) != 200
 
         # With the declared settings that tailscale up takes too, so the node
         # never runs on Tailscale's defaults for them; the rest follow below.
