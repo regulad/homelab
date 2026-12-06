@@ -46,6 +46,11 @@ lan_pihole:
 lan_metrics:
   ipv4: 10.23.2.35
 
+# srtrelay, the SRT relay: the address its static mapping on arawi fixes, to
+# which the CR1000B forwards SRT from the internet.
+lan_srtrelay:
+  ipv4: 10.23.2.36
+
 # FreeIPA's server for regulad.internal, at the address its static mapping on
 # arawi fixes for it.
 freeipa_server:
