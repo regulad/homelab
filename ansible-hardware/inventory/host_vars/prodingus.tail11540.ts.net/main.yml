@@ -27,6 +27,10 @@ auto_updates_unattended_upgrade:
 # of, and arawi's hookscript lives on (tofu/gonkputer).
 proxmox_cluster_guest_storages: [cephfs]
 
+# The cluster's metrics, which metrics's Prometheus scrapes on port 9283; the
+# node's own firewall admits all input (tofu/gonkputer's firewall.tf).
+proxmox_cluster_ceph_mgr_modules: [prometheus]
+
 tailscale_enabled: true
 tailscale_tags: [server]
 tailscale_settings:
