@@ -16,8 +16,8 @@ quadlet_services:
       DOMAINS: dodo.regulad.xyz
       PROXIED: "false"
       IPV6_PROVIDER: cloudflare.trace
-      # Keep the record across restarts and auto-updates.
-      DELETE_ON_STOP: "false"
+      # Its records go when it stops, so that none outlives the updater.
+      DELETE_ON_STOP: "true"
       DELETE_ON_FAILURE: "true"
     # CLOUDFLARE_API_TOKEN and SHOUTRRR, below.
     env_file: true

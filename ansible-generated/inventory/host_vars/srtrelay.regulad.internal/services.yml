@@ -40,8 +40,8 @@ quadlet_services:
       IP6_PROVIDER: local
       # Never its ULA, which local would choose were its GUA gone.
       IP6_DETECTION_FILTER: "!addr-in(fc00::/7)"
-      # Keep the record across restarts and auto-updates.
-      DELETE_ON_STOP: "false"
+      # Its records go when it stops, so that none outlives the updater.
+      DELETE_ON_STOP: "true"
     # CLOUDFLARE_API_TOKEN, below.
     env_file: true
     restart: always
