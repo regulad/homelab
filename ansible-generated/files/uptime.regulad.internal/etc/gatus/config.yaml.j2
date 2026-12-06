@@ -12,6 +12,10 @@ web:
   address: "[::]"
   port: 8080
 
+# Each check's results at /metrics, for metrics's Prometheus, which uptime's
+# firewall admits to this port. Open, as Gatus's /metrics always is.
+metrics: true
+
 ui:
   title: uptime | regulad
   header: Regulad Service Status
