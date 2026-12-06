@@ -7,64 +7,69 @@
 // so restricting access means narrowing or removing the grant that gives it.
 {
 	"tagOwners": {
+		// The tag the tailscale role's OAuth client carries alone, which owns
+		// every other tag beside the admins, so the client may mint keys for
+		// them and retag nodes with them. No device carries it, and no grant
+		// names it.
+		"${ansible_tag}": ["autogroup:admin"],
 		// Generic always-on machines that may host services or reach other
 		// services over the tailnet.
-		"tag:server": ["autogroup:admin"],
+		"tag:server": ${jsonencode(tag_owners)},
 		// Separate testing tag, left as-is. Its auto-approver (see
 		// "autoApprovers") covers every subnet route.
-		"tag:autorouter": ["autogroup:admin"],
+		"tag:autorouter": ${jsonencode(tag_owners)},
 		// Peer relays: nodes allowed to advertise themselves as a relay that
 		// helps other peers establish connections.
-		"tag:relay": ["autogroup:admin"],
+		"tag:relay": ${jsonencode(tag_owners)},
 		// Exit nodes, auto-approved under "autoApprovers".
-		"tag:autoexit": ["autogroup:admin"],
+		"tag:autoexit": ${jsonencode(tag_owners)},
 		// GitHub Actions runners that publish kodi-plugins; may reach only
 		// the publish target (and the DNS resolvers).
-		"tag:ci-kodi": ["autogroup:admin"],
+		"tag:ci-kodi": ${jsonencode(tag_owners)},
 		// GitHub Actions runners of PepperCord's pipeline, which tell
 		// PepperCord's hosts that a new image is out; may reach only their
 		// webhookd (and what every node gets).
-		"tag:ci-client-peppercord": ["autogroup:admin"],
+		"tag:ci-client-peppercord": ${jsonencode(tag_owners)},
 		// PepperCord's hosts, peppercord and cordpepperer, which
 		// tag:ci-client-peppercord may reach. No grant of their own.
-		"tag:ci-server-peppercord": ["autogroup:admin"],
+		"tag:ci-server-peppercord": ${jsonencode(tag_owners)},
 		// GitHub Actions runners of doppelganger's pipeline, which tell
 		// doppelgangerhq.com that a new web image is out; may reach only its
 		// webhookd (and what every node gets).
-		"tag:ci-client-doppelganger": ["autogroup:admin"],
+		"tag:ci-client-doppelganger": ${jsonencode(tag_owners)},
 		// doppelganger's host, doppelgangerhq.com, which
 		// tag:ci-client-doppelganger may reach. No grant of its own.
-		"tag:ci-server-doppelganger": ["autogroup:admin"],
+		"tag:ci-server-doppelganger": ${jsonencode(tag_owners)},
 		// IoT devices: restricted, single-purpose devices. They may reach only
 		// the services they exist for, plus what every node gets (DNS, exit
 		// nodes, the web entry point).
-		"tag:iot": ["autogroup:admin"],
+		"tag:iot": ${jsonencode(tag_owners)},
 		// Tagged nodes that may publish services to the internet with Funnel
 		// (see "nodeAttrs"; admins' devices may without it). It grants no
 		// network access: give a node it alongside the tag that does (e.g.
 		// tag:server).
-		"tag:funnel": ["autogroup:admin"],
+		"tag:funnel": ${jsonencode(tag_owners)},
 		// Tagged nodes that may use Mullvad exit nodes (see "nodeAttrs";
 		// members' devices may without it). Tagged nodes aren't members, so
 		// they get Mullvad only through this tag. It grants no network
 		// access: the internet grant every node gets is all Mullvad needs, so
 		// give a node it alongside the tag for anything else (e.g.
 		// tag:server).
-		"tag:mullvad": ["autogroup:admin"],
+		"tag:mullvad": ${jsonencode(tag_owners)},
 		// Tagged members of regulad's Syncthing mesh. Its hub, aboriginal,
 		// accepts a device carrying it whoever owns it (ansible-generated's
 		// syncthing_hub), as it does the owner's untagged devices. It grants
 		// only Syncthing to and from the hub: give a node it alongside the tag
 		// for anything else (e.g. tag:server).
-		"tag:syncthing": ["autogroup:admin"],
+		"tag:syncthing": ${jsonencode(tag_owners)},
 		// Edge routers, one tag per router so each site's routes are bound to
 		// exactly one node. The homelab and VCN routers run with SNAT off, so
 		// devices behind them keep their own addresses on the tailnet.
 		// Homelab edge router; serves ipset:regulad--internal.
-		"tag:edge-regulad--internal": ["autogroup:admin"],
+		"tag:edge-regulad--internal": ${jsonencode(tag_owners)},
 		// Oracle VCN edge router; serves
 		// ipset:pubsub--wahlecloud--oraclevcn--com.
-		"tag:edge-pubsub--wahlecloud--oraclevcn--com": ["autogroup:admin"],
+		"tag:edge-pubsub--wahlecloud--oraclevcn--com": ${jsonencode(tag_owners)},
 		// NC State edge router: a node on NC State's VPN that serves the
 		// VPN's routes, ipset:ncstate--net. Unlike the site routers, it DOES
 		// SNAT (NC State routes only the VPN's own address back), so no NC
@@ -75,7 +80,7 @@
 		// everything, and the devices behind the site routers; every other
 		// node gets DNS to vrd1/vrd2 through it, and NC State's public ranges
 		// only over the open internet.
-		"tag:edge-ncstate--net": ["autogroup:admin"],
+		"tag:edge-ncstate--net": ${jsonencode(tag_owners)},
 	},
 	// Each site's subnets, and each machine with several addresses, named
 	// after their domain ("--" stands for ".").
