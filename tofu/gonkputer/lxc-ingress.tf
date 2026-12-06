@@ -73,7 +73,8 @@ resource "proxmox_haresource" "ingress" {
 }
 
 # In: Caddy from anywhere: HTTP, HTTPS, and HTTP/3 for when Caddy serves it
-# again (its servers take only h1 and h2 for now).
+# again (its servers take only h1 and h2 for now); and Caddy's metrics from
+# metrics's Prometheus.
 resource "proxmox_virtual_environment_firewall_rules" "ingress" {
   node_name    = proxmox_virtual_environment_container.ingress.node_name
   container_id = proxmox_virtual_environment_container.ingress.vm_id
@@ -116,6 +117,15 @@ resource "proxmox_virtual_environment_firewall_rules" "ingress" {
       source = sources.value
       macro  = "SSH"
     }
+  }
+
+  # Caddy's metrics, for metrics's Prometheus alone.
+  rule {
+    type   = "in"
+    action = "ACCEPT"
+    source = local.metrics_ipv4
+    proto  = "tcp"
+    dport  = "9180" # Caddy's metrics
   }
 
   # mDNS, which systemd-resolved resolves and answers here (resolved role).

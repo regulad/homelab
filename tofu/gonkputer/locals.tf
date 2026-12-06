@@ -67,6 +67,11 @@ locals {
   # delegated prefix.
   ingress_ipv4 = "10.23.2.31"
 
+  # metrics's reserved address, as ansible-generated declares it: Prometheus
+  # scrapes from it over IPv4, as ingress reaches its backends, so the guests
+  # it scrapes admit it by this address.
+  metrics_ipv4 = yamldecode(file("${path.module}/../../ansible-generated/inventory/group_vars/all.yml")).lan_metrics.ipv4
+
   # Guest tags, by name. A guest lists the ones it carries in Proxmox's sorted
   # order; every guest carries `terraform`, marking it as managed by OpenTofu.
   tags = {
