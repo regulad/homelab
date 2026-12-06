@@ -9,3 +9,8 @@ proxmox_cluster_guest_storages: []
 # from, which maintenance.yml's proxmox-api-token play rewrites
 # (tasks/rotate_api_token.yml).
 proxmox_cluster_api_token_sops_file: "{{ role_path }}/../../../tofu/gonkputer/provider.sops.env"
+
+# Ceph manager modules kept enabled, besides those Ceph always runs, such as
+# prometheus, which serves the cluster's metrics from the active manager on
+# port 9283. One no longer listed is left as it is.
+proxmox_cluster_ceph_mgr_modules: []

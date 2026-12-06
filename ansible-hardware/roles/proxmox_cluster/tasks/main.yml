@@ -104,3 +104,21 @@
   loop: "{{ proxmox_cluster_guest_storages }}"
   # A check run cannot read what an install still pending would create.
   when: not (ansible_check_mode and proxmox_cluster_storage_unit is changed)
+
+# Ceph's manager modules: each one proxmox_cluster_ceph_mgr_modules lists that
+# is not enabled yet. A check reads the list too, so it shows what would be
+# enabled.
+- name: Read Ceph's manager modules
+  ansible.builtin.command:
+    argv: [ceph, mgr, module, ls, --format, json]
+  register: proxmox_cluster_ceph_mgr_modules_current
+  changed_when: false
+  check_mode: false
+
+- name: Enable the listed Ceph manager modules
+  ansible.builtin.command:
+    argv: [ceph, mgr, module, enable, "{{ item }}"]
+  loop: >-
+    {{ proxmox_cluster_ceph_mgr_modules
+       | difference((proxmox_cluster_ceph_mgr_modules_current.stdout | from_json).enabled_modules) }}
+  changed_when: true
