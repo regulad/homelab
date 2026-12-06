@@ -32,6 +32,7 @@ locals {
     qb              = { id = proxmox_haresource.qb.resource_id, tags = proxmox_virtual_environment_container.qb.tags }
     rsshub          = { id = proxmox_haresource.rsshub.resource_id, tags = proxmox_virtual_environment_container.rsshub.tags }
     softether       = { id = proxmox_haresource.softether.resource_id, tags = proxmox_virtual_environment_container.softether.tags }
+    srtrelay        = { id = proxmox_haresource.srtrelay.resource_id, tags = proxmox_virtual_environment_container.srtrelay.tags }
     tailscalerouter = { id = proxmox_haresource.tailscalerouter.resource_id, tags = proxmox_virtual_environment_container.tailscalerouter.tags }
     timemachine     = { id = proxmox_haresource.timemachine.resource_id, tags = proxmox_virtual_environment_container.timemachine.tags }
     tsexit          = { id = proxmox_haresource.tsexit.resource_id, tags = proxmox_virtual_environment_container.tsexit.tags }
