@@ -122,6 +122,7 @@ host_files_list:
   # eth0's IPv6 default routes, the upstream router's first; networkd
   # reconfigures eth0 when it reloads.
   - path: /etc/systemd/network/eth0.network.d/ra.conf
+    shared_src: etc/systemd/network/eth0.network.d/ra.conf.j2
     mode: "0644"
     template: true
     reloads: [systemd-networkd.service]
