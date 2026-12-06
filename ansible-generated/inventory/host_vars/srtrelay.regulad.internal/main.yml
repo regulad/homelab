@@ -10,8 +10,13 @@ host_files_directories:
   - path: /etc/systemd/network/eth0.network.d
     mode: "0755"
 host_files_list:
+  # With the wildcard password, from secrets.sops.yml. Readable by all on the
+  # guest, which runs nothing else, as the API's /sockets shows each live
+  # stream ID, password included, to the LAN.
   - path: /etc/srtrelay/config.toml
     mode: "0644"
+    template: true
+    secret: true
     restarts: [srtrelay.service]
   # eth0's IPv6 default routes, the upstream router's first; networkd
   # reconfigures eth0 when it reloads.

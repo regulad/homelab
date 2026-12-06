@@ -1,0 +1,30 @@
+# srtrelay's configuration (host_vars/srtrelay.regulad.internal). Settings left
+# out keep srtrelay's defaults, as config.toml.example lists them. The fork's
+# MISB ST 0604 sync ([misbSync]) stays off, its default.
+
+[app]
+# Both families, on every address: the CR1000B forwards SRT here from the
+# internet.
+addresses = ["[::]:1337"]
+
+[api]
+# Its stream list and /metrics, which the guest's firewall admits from the LAN
+# alone.
+address = "[::]:8080"
+
+[auth]
+type = "static"
+
+[auth.static]
+# srtrelay's own stream ID form alone, <mode>/<name>/<password>, which its
+# patterns are written for: srtrelay matches each pattern against the stream ID
+# as sent, and none here starts with #!::, so a stream ID in SRT's standard form
+# is refused. The parser refuses more than two slashes, so each * matches a
+# name alone.
+allow = [
+  # Any stream, played or published, with the wildcard password
+  # (secrets.sops.yml): letters and digits, none of the patterns' wildcards
+  # (. ? *).
+  "play/*/{{ srtrelay_wildcard_password }}",
+  "publish/*/{{ srtrelay_wildcard_password }}",
+]
