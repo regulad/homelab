@@ -31,6 +31,9 @@ vars:
     - stripe.sandbox
     - vercel
     - cloudflare
+    # tofu/searchconsole reads tofu/gcp's service account and tofu/cloudflare's
+    # zones and token.
+    - searchconsole
     - github-user.personal
     - github-user.bot
     - github.personal
@@ -62,6 +65,7 @@ includes:
   stripe.sandbox: {taskfile: tasks/tofu.yml, vars: {ROOT: stripe, WORKSPACE: sandbox}}
   vercel: {taskfile: tasks/tofu.yml, vars: {ROOT: vercel}}
   cloudflare: {taskfile: tasks/tofu.yml, vars: {ROOT: cloudflare}}
+  searchconsole: {taskfile: tasks/tofu.yml, vars: {ROOT: searchconsole}}
   github-user.personal: {taskfile: tasks/tofu.yml, vars: {ROOT: github-user, WORKSPACE: personal}}
   github-user.bot: {taskfile: tasks/tofu.yml, vars: {ROOT: github-user, WORKSPACE: bot}}
   github.personal: {taskfile: tasks/tofu.yml, vars: {ROOT: github, WORKSPACE: personal}}

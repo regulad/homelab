@@ -89,6 +89,13 @@ repos:
         files: ^tofu/(cloudflare|shared)/
         pass_filenames: false
 
+      - id: tofu-validate-searchconsole
+        name: tofu validate (searchconsole)
+        language: unsupported
+        entry: tofu -chdir=tofu/searchconsole validate -no-color
+        files: ^tofu/(searchconsole|shared)/
+        pass_filenames: false
+
       - id: tofu-validate-azure
         name: tofu validate (azure)
         language: unsupported

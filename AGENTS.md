@@ -114,7 +114,7 @@ homelab/
 ├── tests/                       # unittest tests of AIDE's acceptance system, under Python 3.9; pre-commit's tests hook runs them
 ├── tofu/
 │   ├── shared/                  # resource-free constants for every root
-│   ├── <root>/                  # one root per provider instance, own state (oracle, gonkputer, backblaze, aws, gcp, ga4, cloudflare, azure, sentry, stripe, supabase, onesignal, github, github-user, tailscale, vercel, authentik)
+│   ├── <root>/                  # one root per provider instance, own state (oracle, gonkputer, backblaze, aws, gcp, ga4, cloudflare, searchconsole, azure, sentry, stripe, supabase, onesignal, github, github-user, tailscale, vercel, authentik)
 │   │   └── *.tf                 # flat: OpenTofu loads no subdirectories into a module, so files group by name prefix
 │   └── modules/                 # reusable child modules, e.g. lxc-guest/, vm-guest/
 ├── ansible-common/
@@ -258,7 +258,7 @@ plan shows an unintended destroy or replace.
 - **Guest names:** lowercase, hyphenated, stable (`svc-<name>`, `host-<role>`); the tailnet MagicDNS name equals the hostname.
 - **Tags:** every guest is marked as managed by OpenTofu: `managed-by=opentofu` on OCI instances, and the tag `terraform` on Proxmox guests, whose tags cannot contain `=`. Tailnet tags and their ACL groups are defined in `regulad/tailscale-acls`.
 - **OS groups:** every host Ansible manages is in exactly one OS group, `debian`, `ubuntu`, `rhel` (Oracle Linux, Rocky and Alma), `freebsd` (pfSense) or `macos`, which roles such as `ca_trust` key their behaviour on through `group_vars/<os>.yml`. Generated hosts get it from OpenTofu: an `os` freeform tag on OCI instances, and the group in each Proxmox guest's `ansible_host`. Hardware hosts list it in `hardware.yml`.
-- **OpenTofu:** one root per provider; modules take explicit inputs; no secrets in `locals`.
+- **OpenTofu:** one root per provider; modules take explicit inputs; no secrets in `locals`. The one exception is `tofu/searchconsole`, which publishes its own Google verification records with the Cloudflare provider, as its README explains.
 - **Ansible:** roles expose knobs in `defaults/` and avoid `vars/`; handlers for restarts; every role passes `ansible-lint`. Never merge, rename or restructure roles unasked. A feature that targets other hosts gets its own play; to share settings, offer `tasks_from` entry points (as clamav's `onaccess` and `scan`), a shared meta-dependency role or group_vars, and let Parker pick.
 - **AIDE:** a role that writes on a Debian, Ubuntu or Enterprise Linux host lets AIDE's refresh take in what it writes, as [AIDE.md](AIDE.md) sets out: files through the modules the `aide_written` callback records, anything else a task writes declared in its `aide_writes`, and a service's runtime data excluded rather than declared.
 - **systemd's own units:** a role favours the systemd-idiomatic way of doing a job, as units it renders from its data (`defaults/`, group_vars, host_vars), over writing a file that a generator or another daemon turns into that job: a mount is a `.mount` unit, not an `/etc/fstab` line, and a schedule a `.timer` and its service, as `restic_jobs` are, not a crontab entry. Pre-existing, and kept as they are: the `swap` role's fstab lines for disk swapfiles, the `matrix` role's `/etc/cron.d/synapse-auto-compressor`, livekit's `/etc/crontab` with certbot's renewal, and pterodactyl's root crontab with the panel's scheduler.

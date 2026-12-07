@@ -24,6 +24,7 @@
         "path": ["bin"]
       }
     },
+    "tofu/searchconsole": {},
     "tofu/sentry": {},
     "tofu/stripe": {},
     "tofu/supabase": {},
