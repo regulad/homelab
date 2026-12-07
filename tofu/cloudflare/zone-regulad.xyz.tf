@@ -87,19 +87,6 @@ resource "cloudflare_dns_record" "regulad_xyz_mx" {
   }
 }
 
-resource "cloudflare_dns_record" "regulad_xyz_txt_google" {
-  name    = cloudflare_zone.regulad_xyz.name
-  zone_id = cloudflare_zone.regulad_xyz.id
-  type    = "TXT"
-  content = "google-site-verification=HyKBSx_dIaefnos7yHYb4dI56QedhaOKIJLXuu7H0Ok"
-  ttl     = 3600
-
-  # The following exists as an artifact of import from the imperative setup.
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 resource "cloudflare_dns_record" "regulad_xyz_txt_hibp" {
   name    = cloudflare_zone.regulad_xyz.name
   zone_id = cloudflare_zone.regulad_xyz.id

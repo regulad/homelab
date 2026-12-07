@@ -30,19 +30,6 @@ resource "cloudflare_dns_record" "nefumllc_com_mx" {
   }
 }
 
-resource "cloudflare_dns_record" "nefumllc_com_txt_google" {
-  name    = cloudflare_zone.nefumllc_com.name
-  zone_id = cloudflare_zone.nefumllc_com.id
-  type    = "TXT"
-  content = "\"google-site-verification=hQyvf-Z1djhMURNpcDaeLR_UtQvTK-9N3KhxZi0HgeE\""
-  ttl     = 3600
-
-  # The following exists as an artifact of import from the imperative setup.
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 resource "cloudflare_dns_record" "nefumllc_com_txt_spf" {
   name    = cloudflare_zone.nefumllc_com.name
   zone_id = cloudflare_zone.nefumllc_com.id
