@@ -55,6 +55,23 @@ resource "cloudflare_account_token" "dodo" {
   policies   = local.regulad_xyz_dns_write
 }
 
+# tofu/searchconsole publishes tofu-searchconsole's Google site verification
+# records, one at each zone's apex, with this token.
+resource "cloudflare_account_token" "searchconsole" {
+  name       = "searchconsole DNS"
+  account_id = local.account_id
+
+  policies = [
+    {
+      effect            = "allow"
+      permission_groups = [{ id = local.permission_group_ids["DNS Write"] }]
+      resources = jsonencode({
+        for id in values(local.zones) : "com.cloudflare.api.account.zone.${id}" => "*"
+      })
+    },
+  ]
+}
+
 # certbot on mail renews docker-mailserver's certificate by DNS-01 with this
 # token.
 resource "cloudflare_account_token" "mail_certbot" {

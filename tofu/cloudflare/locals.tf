@@ -2,6 +2,17 @@ locals {
   # The account regulad, which holds every zone, tunnel and API token here.
   account_id = "4b4e4b955e31f2e6b82a4626230fcebf"
 
+  # Every zone, by name.
+  zones = {
+    for zone in [
+      cloudflare_zone.aporia_blue,
+      cloudflare_zone.doppelgangerhq_com,
+      cloudflare_zone.nefumllc_com,
+      cloudflare_zone.regulad_net,
+      cloudflare_zone.regulad_xyz,
+    ] : zone.name => zone.id
+  }
+
   # The zones mail receives for, by name: each has an mta-sts and an
   # autoconfig host, served by the Workers of those names.
   mail_zones = {

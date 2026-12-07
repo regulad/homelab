@@ -19,7 +19,7 @@ the DKIM keys mail signs with.
 | `oracle.tf` | `tofu/oracle`'s outputs, read from its state |
 | `vercel.tf` | `tofu/vercel`'s outputs, read from its state: the addresses Vercel recommends for `regulad.net`'s apex |
 | `moved.tf` | Every past address move, so old states and backups still plan cleanly |
-| `locals.tf` | The account ID, the zones mail receives for, the MTA-STS policy with its id, and the TLS-RPT reporting address |
+| `locals.tf` | The account ID, every zone and the zones mail receives for, the MTA-STS policy with its id, and the TLS-RPT reporting address |
 | `providers.tf`, `versions.tf` | Provider settings and pinned versions |
 | `state.tf` | Enforced state encryption with its passphrase input, and `tofu/oracle`'s and `tofu/vercel`'s passphrases for reading their states |
 
@@ -105,6 +105,7 @@ state with them.
 | `ingress.regulad.xyz` and `dodo.regulad.xyz`, A and AAAA | The `cloudflare-ddns` container on each host keeps them current; their home IPv6 prefix rotates |
 | `git.regulad.xyz`'s HTTPS record | Caddy on ingress publishes it with its ECH keys, which it rotates |
 | `_acme-challenge` TXT records | ACME clients create and delete them for DNS-01 challenges |
+| `google-site-verification` TXT records at each zone's apex | `tofu/searchconsole`, which publishes `tofu-searchconsole`'s with its own token from `tokens.tf`; the `zones` output gives it each zone's ID |
 | `regulad.xyz`'s `http_config_settings` ruleset | It holds no rules |
 | The `homelab-tofu` API token | This root's own credential, in `provider.sops.env`, created by hand like `svc-tofu-state`'s key, so that no apply can change or revoke the access it runs with. It holds every permission group, on the account and on all its zones |
 Discovery output stays local in `docs/snapshot/cloudflare/`. Every mutation or state change

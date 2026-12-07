@@ -1,14 +1,22 @@
-# The account tokens' values, by token, for the hosts that use them, which
-# ansible-generated reads through the cloud.terraform.tf_output lookup.
+# The account tokens' values, by token, for what uses them: the hosts', which
+# ansible-generated reads through the cloud.terraform.tf_output lookup, and
+# tofu/searchconsole's.
 output "dns_tokens" {
   value = {
     dodo          = cloudflare_account_token.dodo.value
     ingress_caddy = cloudflare_account_token.ingress_caddy.value
     ingress_ddns  = cloudflare_account_token.ingress_ddns.value
     mail_certbot  = cloudflare_account_token.mail_certbot.value
+    searchconsole = cloudflare_account_token.searchconsole.value
     srtrelay_ddns = cloudflare_account_token.srtrelay_ddns.value
   }
   sensitive = true
+}
+
+# Every zone's ID, by name, for tofu/searchconsole, which publishes a record at
+# each zone's apex.
+output "zones" {
+  value = local.zones
 }
 
 # Each zone's DKIM key that mail signs with (dkim.tf): its selector, the zone's
