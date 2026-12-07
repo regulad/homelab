@@ -50,6 +50,13 @@ credentials; replacing the private key (`tofu apply -replace`) rotates it, after
 account, is granted in Analytics' own console, which no provider reaches; it holds no Google
 Cloud role.
 
+`tofu-searchconsole`, the account `tofu/searchconsole` works as, is made the same way: its
+key's private half is a `tls_private_key` in this root's state, the sensitive
+`tofu_searchconsole` output hands it on, and `regulad` enables the Site Verification API it
+calls. It needs no grant from anyone: it verifies Parker's domains itself, as their verified
+owner, through DNS records of its own that `tofu/searchconsole` publishes. It holds no Google
+Cloud role.
+
 `analytics-mcp`, the account Google Analytics' MCP server works as on Parker's machines, is
 `regulad/dotfiles`' to use: this root makes it and uploads its key's certificate, which is
 valid for one year, so the key expires with it, and `regulad` enables the Admin and Data APIs

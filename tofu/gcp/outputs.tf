@@ -43,6 +43,18 @@ output "tofu_analytics" {
   sensitive = true
 }
 
+# tofu-searchconsole's address, its key's ID and the key's private half, as
+# tofu_analytics gives tofu-analytics's, which tofu/searchconsole builds its
+# credentials from.
+output "tofu_searchconsole" {
+  value = {
+    email       = google_service_account.tofu_searchconsole.email
+    key_id      = element(split("/", google_service_account_key.tofu_searchconsole.name), 5)
+    private_key = tls_private_key.tofu_searchconsole.private_key_pem_pkcs8
+  }
+  sensitive = true
+}
+
 # analytics-mcp's address, the ID Google gave its uploaded key, and when the
 # key expires, for the key file regulad/dotfiles keeps.
 output "analytics_mcp" {

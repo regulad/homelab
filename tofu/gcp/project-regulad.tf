@@ -36,6 +36,9 @@ locals {
     "run.googleapis.com",
     "servicemanagement.googleapis.com",
     "serviceusage.googleapis.com",
+    # The Site Verification API, which tofu/searchconsole calls as
+    # tofu-searchconsole.
+    "siteverification.googleapis.com",
     "sql-component.googleapis.com",
     "storage-api.googleapis.com",
     "storage-component.googleapis.com",
@@ -111,6 +114,38 @@ resource "tls_self_signed_cert" "tofu_analytics" {
 resource "google_service_account_key" "tofu_analytics" {
   service_account_id = google_service_account.tofu_analytics.name
   public_key_data    = base64encode(tls_self_signed_cert.tofu_analytics.cert_pem)
+}
+
+# tofu-searchconsole: the account tofu/searchconsole works as, the verified
+# owner of Parker's domains in Search Console, which it proves with DNS records
+# of its own. It holds no Google Cloud role.
+resource "google_service_account" "tofu_searchconsole" {
+  project      = google_project.regulad.project_id
+  account_id   = "tofu-searchconsole"
+  display_name = "OpenTofu: Search Console (regulad/homelab)"
+}
+
+# Its key, made as tofu-analytics's is, and handed to tofu/searchconsole through
+# the tofu_searchconsole output. Replacing the private key (tofu apply -replace)
+# rotates it.
+resource "tls_private_key" "tofu_searchconsole" {
+  algorithm = "RSA"
+  rsa_bits  = 2048
+}
+
+resource "tls_self_signed_cert" "tofu_searchconsole" {
+  private_key_pem       = tls_private_key.tofu_searchconsole.private_key_pem
+  validity_period_hours = 87600 # 3650 days
+  allowed_uses          = ["digital_signature"]
+
+  subject {
+    common_name = google_service_account.tofu_searchconsole.account_id
+  }
+}
+
+resource "google_service_account_key" "tofu_searchconsole" {
+  service_account_id = google_service_account.tofu_searchconsole.name
+  public_key_data    = base64encode(tls_self_signed_cert.tofu_searchconsole.cert_pem)
 }
 
 # analytics-mcp: the account Google Analytics' MCP server works as on Parker's
