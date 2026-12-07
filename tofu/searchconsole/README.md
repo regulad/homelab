@@ -26,6 +26,10 @@ permissions, but it lasts only while a verified owner does. Search Console's hel
 once every verified owner is gone, delegated owners and users lose access after a grace
 period. Any owner can remove a delegated owner.
 
+Being added as an owner doesn't put a domain in Parker's own property list. He adds it once
+in Search Console (Add property, Domain), which finds his ownership and skips verification,
+as it did for the five zones on 2026-12-07.
+
 A domain that leaves the zones (`tofu/cloudflare`'s `zones` output) loses its record and its
 owner entry, while its verification is only dropped from state (`deletion_policy = "ABANDON"`).
 Google refuses to delete a domain's verification while its record is still published, and
