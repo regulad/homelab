@@ -1,4 +1,4 @@
-# Repository 1482955935, named OpenClockInject when written: its signing
+# Repository 1482955935, ChronoTV, named OpenClockInject when written: its signing
 # environments, with the refs each admits, and each one's Entra ID sign-in and
 # the Artifact Signing account and profile it signs with, as for Warlock; and
 # the release environment's Sentry token; and the token its Dependabot
@@ -11,7 +11,7 @@ locals {
   # Its current name, which GitHub's API takes. The settings bot owns the name.
   repository_1482955935 = local.personal ? jsondecode(data.github_rest_api.repository_1482955935.body).name : ""
 
-  # The environments tofu/azure's openclockinject_profiles names, with the
+  # The environments tofu/azure's chronotv_profiles names, with the
   # branches and tags each admits.
   repository_1482955935_environments = {
     release = { branches = ["master"], tags = ["v*"] }
@@ -28,9 +28,9 @@ locals {
   # By environment and name: tofu/azure's application for that environment, and
   # the profile it is granted.
   repository_1482955935_signing_secrets = merge([
-    for environment, profile in data.terraform_remote_state.azure.outputs.openclockinject_profiles : {
+    for environment, profile in data.terraform_remote_state.azure.outputs.chronotv_profiles : {
       for name, value in {
-        AZURE_CLIENT_ID       = data.terraform_remote_state.azure.outputs.oauth_client_ids["openclockinject-${environment}"]
+        AZURE_CLIENT_ID       = data.terraform_remote_state.azure.outputs.oauth_client_ids["chronotv-${environment}"]
         AZURE_TENANT_ID       = data.terraform_remote_state.azure.outputs.tenant_id
         AZURE_SUBSCRIPTION_ID = data.terraform_remote_state.azure.outputs.subscription_id
 
@@ -43,7 +43,8 @@ locals {
 
   # The signing secrets, and the Sentry organization token that the release
   # workflow, which only release admits, creates releases and uploads PDBs
-  # with.
+  # with. It and the Dependabot token below keep the names they were issued
+  # under, the repository's before it was ChronoTV.
   repository_1482955935_environment_secrets = merge(local.repository_1482955935_signing_secrets, {
     "release/SENTRY_AUTH_TOKEN" = { environment = "release", name = "SENTRY_AUTH_TOKEN", value = var.sentry_auth_tokens["terraform-openclockinject"] }
   })
