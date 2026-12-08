@@ -1,9 +1,10 @@
-# openclockinject: the project, named OpenClockInject, its client key, its
-# alert, and its code mappings. OpenClockInject is an OBS Studio plugin, a C
-# DLL that OBS loads, in regulad/OpenClockInject.
-resource "sentry_project" "openclockinject" {
-  name         = "OpenClockInject"
-  slug         = "openclockinject"
+# chronotv: the project, named ChronoTV for OBS, its client key, its alert,
+# and its code mappings. ChronoTV is an OBS Studio plugin, a C DLL that OBS
+# loads, in regulad/ChronoTV. It was openclockinject, named OpenClockInject,
+# until 2026-12-08 (moved.tf).
+resource "sentry_project" "chronotv" {
+  name         = "ChronoTV for OBS"
+  slug         = "chronotv"
   organization = local.organization
   teams        = [sentry_team.regulad.slug]
   platform     = "native"
@@ -15,23 +16,23 @@ resource "sentry_project" "openclockinject" {
   default_rules = false
 }
 
-resource "sentry_key" "openclockinject" {
+resource "sentry_key" "chronotv" {
   name         = "Default"
-  organization = sentry_project.openclockinject.organization
-  project      = sentry_project.openclockinject.slug
+  organization = sentry_project.chronotv.organization
+  project      = sentry_project.chronotv.slug
 }
 
 # The default monitor of the project's new issues, which Sentry created with
 # the project.
-data "sentry_project_issue_stream_monitor" "openclockinject" {
-  organization = sentry_project.openclockinject.organization
-  project      = sentry_project.openclockinject.slug
+data "sentry_project_issue_stream_monitor" "chronotv" {
+  organization = sentry_project.chronotv.organization
+  project      = sentry_project.chronotv.slug
 }
 
-resource "sentry_alert" "openclockinject" {
+resource "sentry_alert" "chronotv" {
   name              = "Send a notification for high priority issues"
-  organization      = sentry_project.openclockinject.organization
-  monitor_ids       = [data.sentry_project_issue_stream_monitor.openclockinject.id]
+  organization      = sentry_project.chronotv.organization
+  monitor_ids       = [data.sentry_project_issue_stream_monitor.chronotv.id]
   frequency_minutes = 0
 
   # Sentry's high-priority triggers, which the provider passes through
@@ -56,13 +57,13 @@ resource "sentry_alert" "openclockinject" {
 # The code mappings that link the plugin's stack frames to the repository, from
 # its root. A native frame's absolute path is the one its PDB records, the
 # checkout's that built it.
-resource "sentry_organization_code_mapping" "openclockinject" {
-  for_each = local.openclockinject_checkouts
+resource "sentry_organization_code_mapping" "chronotv" {
+  for_each = local.chronotv_checkouts
 
-  organization   = sentry_project.openclockinject.organization
+  organization   = sentry_project.chronotv.organization
   integration_id = data.sentry_organization_integration.github.id
-  repository_id  = sentry_organization_repository.openclockinject.id
-  project_id     = sentry_project.openclockinject.internal_id
+  repository_id  = sentry_organization_repository.chronotv.id
+  project_id     = sentry_project.chronotv.internal_id
   default_branch = "master"
   stack_root     = each.value
 }

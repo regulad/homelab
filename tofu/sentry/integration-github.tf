@@ -103,7 +103,7 @@ resource "sentry_organization_repository" "warlock" {
   }
 }
 
-resource "sentry_organization_repository" "openclockinject" {
+resource "sentry_organization_repository" "chronotv" {
   organization     = local.organization
   integration_type = data.sentry_organization_integration.github.provider_key
   integration_id   = data.sentry_organization_integration.github.id

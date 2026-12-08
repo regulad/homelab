@@ -26,15 +26,16 @@ locals {
     development = "D:\\repositories\\Warlock\\"
   }
 
-  # Where each build of OpenClockInject's plugin and its MSI's custom actions
-  # checks the repository out, as Windows writes the path, which the code
-  # mappings of openclockinject and openclockinject-installer map from, as
-  # Koala's and Warlock's do.
-  openclockinject_checkouts = {
+  # Where each build of ChronoTV's plugin and its MSI's custom actions checks
+  # the repository out, as Windows writes the path, which the code mappings of
+  # chronotv and chronotv-installer map from, as Koala's and Warlock's do.
+  chronotv_checkouts = {
     # Release builds, on GitHub's Windows runner.
-    release = "D:\\a\\OpenClockInject\\OpenClockInject\\"
+    release = "D:\\a\\ChronoTV\\ChronoTV\\"
+    # Release builds from before the rename, 0.1.3 and older, as OpenClockInject.
+    release-openclockinject = "D:\\a\\OpenClockInject\\OpenClockInject\\"
     # Development builds.
-    development = "D:\\repositories\\OpenClockInject\\"
+    development = "D:\\repositories\\ChronoTV\\"
   }
 
   # Where each build of tinyxnb's thumbnail handler and xnb2png checks the

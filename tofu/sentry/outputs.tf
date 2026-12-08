@@ -6,14 +6,14 @@
 output "dsn" {
   value = {
     for key in [
+      sentry_key.chronotv,
+      sentry_key.chronotv_installer,
       sentry_key.doppelganger,
       sentry_key.koala,
       sentry_key.koala_vcam,
       sentry_key.landing,
       sentry_key.lime,
       sentry_key.ml4webedit,
-      sentry_key.openclockinject,
-      sentry_key.openclockinject_installer,
       sentry_key.peppercord,
       sentry_key.pheidippides_administrate,
       sentry_key.pheidippides_locate,
