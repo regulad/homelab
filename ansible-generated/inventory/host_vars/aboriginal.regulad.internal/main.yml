@@ -675,8 +675,6 @@ netplan_config:
       set-name: wlan0
       renderer: NetworkManager
       dhcp4: true
-      dhcp4-overrides:
-        send-hostname: false
       # IPv6 by router advertisements and DHCPv6 as they direct: netplan gives
       # NetworkManager ipv6.method=auto only for dhcp6, and NetworkManager
       # rejects the manual method it writes otherwise, having no address.
@@ -688,8 +686,15 @@ netplan_config:
       # router's, without ignore-auto-dns. firewalld takes the zone of an
       # interface NetworkManager manages from its connection whenever it
       # reloads, ahead of the zone files, so the connection names trusted.
+      # No hostname in DHCPv4 requests, so that arawi names none of wlan0's
+      # addresses, its lease's or, through ndp-aaaa, its SLAAC ones, and
+      # aboriginal.regulad.internal is eth0's alone: aboriginal answers wlan0's
+      # address out of eth0, with eth0's jumbo MSS, so large requests to it
+      # are lost on the Wi-Fi. netplan's dhcp4-overrides send-hostname has
+      # effect on networkd only, and NetworkManager sends it by default.
       networkmanager:
         passthrough:
+          ipv4.dhcp-send-hostname-v2: "0"
           ipv6.ignore-auto-dns: "true"
           connection.zone: trusted
       nameservers:
