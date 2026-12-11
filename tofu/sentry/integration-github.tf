@@ -142,3 +142,15 @@ resource "sentry_organization_repository" "landing" {
   integration_id   = data.sentry_organization_integration.github.id
   identifier       = "regulad/landing"
 }
+
+resource "sentry_organization_repository" "beamdump" {
+  organization     = local.organization
+  integration_type = data.sentry_organization_integration.github.provider_key
+  integration_id   = data.sentry_organization_integration.github.id
+  identifier       = "regulad/beamdump"
+
+  # The following exists as an artifact of import from the imperative setup.
+  lifecycle {
+    prevent_destroy = true
+  }
+}

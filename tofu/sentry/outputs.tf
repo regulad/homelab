@@ -6,6 +6,7 @@
 output "dsn" {
   value = {
     for key in [
+      sentry_key.beamdump,
       sentry_key.chronotv,
       sentry_key.chronotv_installer,
       sentry_key.doppelganger,

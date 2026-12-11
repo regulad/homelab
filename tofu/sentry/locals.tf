@@ -38,6 +38,16 @@ locals {
     development = "D:\\repositories\\ChronoTV\\"
   }
 
+  # Where each build of beamdump checks the repository out, as Windows writes
+  # the path, which beamdump's code mappings map from, as Koala's and Warlock's
+  # do.
+  beamdump_checkouts = {
+    # Release builds, on GitHub's Windows runner.
+    release = "D:\\a\\beamdump\\beamdump\\"
+    # Development builds.
+    development = "D:\\repositories\\beamdump\\"
+  }
+
   # Where each build of tinyxnb's thumbnail handler and xnb2png checks the
   # repository out, as Windows writes the path, which tinyxnb's code mappings
   # map from, as Koala's and Warlock's do.

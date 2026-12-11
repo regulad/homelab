@@ -48,7 +48,7 @@ high-priority triggers have no native form in the provider, which passes them th
 
 A project created here, rather than adopted, sets `default_key` and `default_rules` to
 `false`, so that Sentry makes neither its own key named `Default` nor its own alert, and
-the key and alert declared for it are its only ones: chronotv, chronotv-installer, koala,
+the key and alert declared for it are its only ones: beamdump, chronotv, chronotv-installer, koala,
 koala-vcam, landing, lime, ml4webedit, tinyxnb, warlock,
 warlock-extcap, warlock-installer and warlockctl. Both take
 effect only while the provider creates the project, when it deletes every key named
@@ -111,6 +111,12 @@ their PDBs record. Each has a mapping per checkout, GitHub's Windows runner for 
 builds, OpenClockInject's included, and the development checkout for development builds,
 from `local.chronotv_checkouts` in `locals.tf`, written as koala's and warlock's are.
 
+beamdump's frames carry the absolute path that its PDBs record, of the Windows checkout
+that built it. It has a mapping per checkout, GitHub's Windows runner for release builds
+and the development checkout for development builds, from `local.beamdump_checkouts` in
+`locals.tf`, written as koala's and warlock's are. It has no submodule, so it has no other
+mapping.
+
 lime's frames carry the absolute path that its debug information records, of the Linux
 checkout that built it. It has a mapping per checkout, GitHub's Linux runners for release
 builds and the development clone for development builds, from `local.lime_checkouts` in
@@ -138,7 +144,7 @@ A key replaced here reaches them at the next `site.yml` run on those hosts.
 Vercel project's `NEXT_PUBLIC_SENTRY_DSN` and ml4webedit's as its `VITE_SENTRY_DSN`, which
 their builds read; their source keeps the same DSN as its default.
 
-koala, koala-vcam, lime, rosellaview, tinyxnb, ChronoTV's two programs and Warlock's four build their DSNs into their source, so nothing here
+beamdump, koala, koala-vcam, lime, rosellaview, tinyxnb, ChronoTV's two programs and Warlock's four build their DSNs into their source, so nothing here
 delivers them; a key replaced here reaches them only through a change to that source.
 
 ## Organization tokens
