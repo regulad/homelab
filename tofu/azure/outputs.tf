@@ -9,6 +9,7 @@ output "oauth_client_ids" {
     { for environment, application in azuread_application.warlock : "warlock-${environment}" => application.client_id },
     { for environment, application in azuread_application.koala : "koala-${environment}" => application.client_id },
     { for environment, application in azuread_application.chronotv : "chronotv-${environment}" => application.client_id },
+    { for environment, application in azuread_application.beamdump : "beamdump-${environment}" => application.client_id },
   )
 
   # The providers sign in as homelab-tofu before any state can be read, so its
@@ -53,4 +54,10 @@ output "koala_profiles" {
 # chronotv-<environment>.
 output "chronotv_profiles" {
   value = local.chronotv_profiles
+}
+
+# beamdump's, likewise; each signs in as oauth_client_ids'
+# beamdump-<environment>.
+output "beamdump_profiles" {
+  value = local.beamdump_profiles
 }
