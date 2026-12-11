@@ -3,7 +3,7 @@
 The `.tf` files are the source of truth for the GitHub Actions, Dependabot and
 environment secrets of regulad's and regubot's repositories, each account's in a
 workspace of its own; and for the environments that another
-root's credentials trust, with the refs each admits: Warlock's, Koala's and ChronoTV's, whose runs
+root's credentials trust, with the refs each admits: Warlock's, Koala's, ChronoTV's and beamdump's, whose runs
 sign as `tofu/azure`'s applications. A repository whose environments are defined here declares
 none in its own `.github/settings.yml`. Probot Settings, which applies that file, deletes
 every environment the file does not list, and replaces an environment's deployment
