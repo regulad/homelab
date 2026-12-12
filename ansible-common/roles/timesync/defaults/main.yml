@@ -1,0 +1,6 @@
+---
+# The NTP servers the host's time client follows, in order of preference, in
+# place of its distribution's: arawi's, on the LAN (group_vars). Empty leaves
+# the client as its distribution set it up, as on the OCI instances, which
+# follow OCI's own time source, and on hosts reached over the tailnet.
+timesync_servers: []

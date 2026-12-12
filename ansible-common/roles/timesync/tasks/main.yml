@@ -1,0 +1,85 @@
+---
+# The host's time client follows timesync_servers alone: chrony where it runs,
+# as on Proxmox and on Ubuntu from 25.10, and systemd-timesyncd otherwise, as
+# on Ubuntu 24.04. Neither takes the distribution's default servers besides.
+- name: Time client
+  when: timesync_servers | length > 0
+  block:
+    - name: Services
+      ansible.builtin.service_facts:
+
+    - name: The running client
+      ansible.builtin.set_fact:
+        timesync_client: >-
+          {{ 'chrony' if (ansible_facts.services['chrony.service'] | default({})).state | default('') == 'running'
+             else 'timesyncd' if 'systemd-timesyncd.service' in ansible_facts.services
+             else '' }}
+
+    - name: A client to configure
+      ansible.builtin.assert:
+        that: timesync_client | length > 0
+        fail_msg: Neither chrony nor systemd-timesyncd runs here.
+        quiet: true
+
+    # sources.d is chrony.conf's sourcedir on Debian and Ubuntu alike.
+    - name: The sources chrony reads
+      ansible.builtin.template:
+        src: timesync.sources.j2
+        dest: /etc/chrony/sources.d/timesync.sources
+        owner: root
+        group: root
+        mode: "0644"
+      when: timesync_client == 'chrony'
+      notify: Reload chrony's sources
+
+    # Debian's chrony.conf names its pool itself. chrony.conf is a dpkg
+    # conffile, so an update that changes it waits as a conffile prompt, which
+    # unattended-upgrades skips and logs: resolve it by hand, keeping these
+    # lines commented, then run site.yml --tags timesync on the host.
+    - name: The distribution's sources in chrony.conf, commented out
+      ansible.builtin.replace:
+        path: /etc/chrony/chrony.conf
+        regexp: '^((?:pool|server|peer)\s.*)$'
+        replace: '# Replaced by sources.d/timesync.sources (timesync role): \1'
+      when: timesync_client == 'chrony'
+      notify: Restart chrony
+
+    # Ubuntu's, from 25.10, are files of their own in sources.d, such as
+    # ubuntu-ntp-pools.sources. They are conffiles too, but a deleted conffile
+    # stays deleted: dpkg restores one only under --force-confmiss.
+    - name: Other files in sources.d
+      ansible.builtin.find:
+        paths: /etc/chrony/sources.d
+        patterns: "*.sources"
+        excludes: timesync.sources
+      register: timesync_other_sources
+      when: timesync_client == 'chrony'
+
+    - name: The distribution's sources in sources.d, removed
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ timesync_other_sources.files | default([]) }}"
+      loop_control:
+        label: "{{ item.path }}"
+      when: timesync_client == 'chrony'
+      notify: Reload chrony's sources
+
+    - name: The drop-in directory timesyncd reads
+      ansible.builtin.file:
+        path: /etc/systemd/timesyncd.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      when: timesync_client == 'timesyncd'
+
+    - name: The servers timesyncd tries
+      ansible.builtin.template:
+        src: timesync.conf.j2
+        dest: /etc/systemd/timesyncd.conf.d/timesync.conf
+        owner: root
+        group: root
+        mode: "0644"
+      when: timesync_client == 'timesyncd'
+      notify: Restart timesyncd

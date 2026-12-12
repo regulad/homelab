@@ -1,0 +1,5 @@
+# Managed by Ansible (timesync). chrony's only sources, timesync_servers, the
+# first preferred.
+{% for server in timesync_servers %}
+server {{ server }} iburst{{ ' prefer' if loop.first else '' }}
+{% endfor %}

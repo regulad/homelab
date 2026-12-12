@@ -1,0 +1,4 @@
+# Managed by Ansible (timesync). timesync_servers, in order of preference:
+# timesyncd tries them before any server networkd learns from DHCP.
+[Time]
+NTP={{ timesync_servers | join(' ') }}

@@ -1,0 +1,16 @@
+---
+# chrony.conf's sources go only at a restart.
+- name: Restart chrony
+  ansible.builtin.systemd_service:
+    name: chrony.service
+    state: restarted
+
+# sources.d is read again without a restart.
+- name: Reload chrony's sources
+  ansible.builtin.command: chronyc reload sources
+  changed_when: true
+
+- name: Restart timesyncd
+  ansible.builtin.systemd_service:
+    name: systemd-timesyncd.service
+    state: restarted

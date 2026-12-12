@@ -118,6 +118,16 @@
   roles:
     - swap
 
+# The time client's servers, on hosts with their own kernel: a container keeps
+# its node's clock.
+- name: Time synchronization
+  hosts: debian:ubuntu:!proxmox_containers
+  gather_facts: false
+  become: true
+  tags: [timesync]
+  roles:
+    - timesync
+
 # Directories bound over themselves with noexec, on every Linux host, containers
 # included.
 - name: Directories mounted noexec

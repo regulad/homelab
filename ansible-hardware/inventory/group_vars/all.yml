@@ -38,3 +38,9 @@ mail_relay_freeipa_delegate: "{{ groups['proxmox_nodes'] | first }}"
 # scan needs both.
 clamav_clamd_stream_max_mib: 2047
 clamav_clamd_scan_time_ms: 600000
+# arawi's LAN addresses, the Proxmox nodes' time server (proxmox_nodes.yml):
+# lan_arawi in ansible-generated's group_vars/all.yml, which this stage cannot
+# read.
+lan_arawi:
+  ipv4: 10.23.0.254
+  ipv6: fd83:b84c:aa57:1:be24:11ff:fe08:e4e8
