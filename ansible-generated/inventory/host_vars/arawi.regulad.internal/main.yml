@@ -18,7 +18,8 @@ pfsense_setup:
   hostname: arawi
   domain: regulad.internal
   timezone: America/New_York
-  timeservers: 2.pfsense.pool.ntp.org
+  # Each a pool (ntpd.xml.j2), so ntpd takes several of its addresses.
+  timeservers: time.cloudflare.com time.apple.com
   language: en_US
   dns_addresses: 10.23.0.1 fe80::1ef4:3fff:fe14:4bee%vtnet0
   dns_gateways: none none
@@ -947,6 +948,14 @@ pfsense_config_sections:
       - snmpd
     template: snmp.xml.j2
     reload: snmpd
+  # pfsensible.core has no module for ntpd. pfSense writes a time server as a
+  # single server unless its name ends in pool.ntp.org or ispool lists it;
+  # every other setting keeps pfSense's default.
+  - name: ntpd
+    select:
+      - ntpd
+    template: ntpd.xml.j2
+    reload: ntpd
   - name: sudo
     parent: installedpackages
     select:

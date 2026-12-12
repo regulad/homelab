@@ -97,6 +97,9 @@ pfsense_config_section_reloads:
   snmpd: |
     require_once("services.inc");
     services_snmpd_configure();
+  ntpd: |
+    require_once("system.inc");
+    system_ntp_configure();
   sudo: |
     require_once("/usr/local/pkg/sudo.inc");
     sudo_write_config();
