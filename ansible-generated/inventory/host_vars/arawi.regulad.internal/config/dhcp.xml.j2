@@ -27,6 +27,8 @@
 		<mac_allow></mac_allow>
 		<mac_deny></mac_deny>
 		<ddnsclientupdates></ddnsclientupdates>
+{# arawi's own ntpd (option 42), which the static mappings inherit. #}
+		<ntpserver>{{ lan_arawi.ipv4 }}</ntpserver>
 		<tftp></tftp>
 		<ldap>ldaps://{{ freeipa_server.fqdn }}/{{ freeipa_server.domain | split('.') | map('regex_replace', '^', 'dc=') | join(',') }}</ldap>
 		<nextserver></nextserver>
@@ -498,6 +500,8 @@
 		<mac_allow></mac_allow>
 		<mac_deny></mac_deny>
 		<ddnsclientupdates></ddnsclientupdates>
+{# arawi's own ntpd, at its GUEST address (option 42). #}
+		<ntpserver>{{ (pfsense_interfaces | selectattr('descr', 'eq', 'GUEST') | first).ipv4_address }}</ntpserver>
 		<tftp></tftp>
 		<ldap></ldap>
 		<nextserver></nextserver>
