@@ -32,3 +32,7 @@ mail_relay_password: >-
   {{ lookup('cloud.terraform.tf_output', 'mail_relay_passwords',
             project_path=inventory_dir ~ '/../../tofu/gonkputer',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer'))[inventory_hostname] }}
+
+# Each guest with its own kernel keeps time from arawi alone (timesync role),
+# by its ULA first; a container keeps its node's clock.
+timesync_servers: ["{{ lan_arawi.ipv6 }}", "{{ lan_arawi.ipv4 }}"]

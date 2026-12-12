@@ -7,3 +7,5 @@ ansible_user: root
 avahi_enabled: true
 avahi_reflector: false
 avahi_lan_interface: vmbr0
+# Time from arawi alone (timesync role), by its ULA first.
+timesync_servers: ["{{ lan_arawi.ipv6 }}", "{{ lan_arawi.ipv4 }}"]
