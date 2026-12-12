@@ -42,3 +42,8 @@ Tailnet ACL policy and DNS live in
 [`regulad/tailscale-acls`](https://github.com/regulad/tailscale-acls).
 
 Workstation configuration is at [`regulad/dotfiles`](https://github.com/regulad/dotfiles).
+
+## LLM usage
+
+<!--AI_USAGE_DISCLOSED-->
+Anthropic's Claude Code using the model Claude Opus 5.5 and OpenAI's Codex using the models Claude Fable 5, Claude Opus 5, Claude Opus 5.5, Claude Sonnet 5, and Claude Sonnet 5.5 were used to accelerate the iteration of this project.
