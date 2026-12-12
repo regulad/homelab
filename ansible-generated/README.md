@@ -17,7 +17,7 @@ configured from [`ansible-hardware/`](../ansible-hardware/README.md).
 
 | Role | Purpose | Hosts |
 |---|---|---|
-| `base` (shared) | Packages, admin user, time sync, and sshd hardening only where it is already policy | `generated` |
+| `base` (shared) | Packages, admin user, timezone, and sshd hardening only where it is already policy | `generated` |
 | `tailscale` (shared) | Tailscale client; joins only when `tailscale_join` is set | `generated` |
 | `podman` | Installs Podman; `playbooks/maintenance.yml --tags podman-volatile` moves aside its volatile stores when an unclean stop left them unreadable, and starts the Quadlets that failed | `podman_hosts` |
 | `firewalld` (shared) | firewalld and the zones a host declares, with `tailscale0` trusted | own-kernel Linux hosts |
