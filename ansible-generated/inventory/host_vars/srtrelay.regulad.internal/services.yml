@@ -4,11 +4,10 @@ quadlet_services:
     description: srtrelay
     after: [network-online.target]
     wants: [network-online.target]
-    # regulad/srtrelay's feat/sync, as its ci branch builds it. The fork
-    # publishes an image per source commit alone, with no version or channel
-    # tag, so this pins one, which podman-auto-update leaves as it is.
-    image: ghcr.io/regulad/srtrelay:23903894d18ad50cd62c50bc7fd571bc814ac537
+    # Upstream publishes only latest, built from its main.
+    image: ghcr.io/voc/srtrelay/srtrelay:latest
     container_name: srtrelay
+    auto_update: registry
     # SRT on UDP 1337 and its API on 8080, on the host's own addresses.
     network: host
     volumes:

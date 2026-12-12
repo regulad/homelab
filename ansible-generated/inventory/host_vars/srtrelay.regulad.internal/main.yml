@@ -1,5 +1,5 @@
 ---
-# srtrelay: regulad/srtrelay's relay (services.yml), whose SRT port the CR1000B
+# srtrelay: voc/srtrelay's relay (services.yml), whose SRT port the CR1000B
 # forwards from the internet to the address arawi reserves for it
 # (lan_srtrelay). As ingress does, it routes through the CR1000B, so that
 # replies to what that router forwards go back through it, by eth0's routes
