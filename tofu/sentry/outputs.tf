@@ -1,5 +1,6 @@
 # Each project's DSN, by project slug: the public DSN of its Default key, which
-# ansible-generated delivers to the services that report to it. A DSN only lets
+# ansible-generated delivers to the services that report to it, and tofu/vercel
+# and tofu/github to the builds of the apps that do. A DSN only lets
 # a client send events, and apps ship it in their code, so it is no secret; the
 # provider marks it sensitive only because the same map holds the deprecated
 # secret DSN.
@@ -21,6 +22,8 @@ output "dsn" {
       sentry_key.pheidippides_notify,
       sentry_key.picture_triangulator,
       sentry_key.rosellaview,
+      sentry_key.srtrelay_sync_frontend,
+      sentry_key.srtrelay_sync_frontend_installer,
       sentry_key.tinyxnb,
       sentry_key.warlock,
       sentry_key.warlock_extcap,

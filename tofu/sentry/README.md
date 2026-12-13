@@ -49,8 +49,9 @@ high-priority triggers have no native form in the provider, which passes them th
 A project created here, rather than adopted, sets `default_key` and `default_rules` to
 `false`, so that Sentry makes neither its own key named `Default` nor its own alert, and
 the key and alert declared for it are its only ones: beamdump, chronotv, chronotv-installer, koala,
-koala-vcam, landing, lime, ml4webedit, tinyxnb, warlock,
-warlock-extcap, warlock-installer and warlockctl. Both take
+koala-vcam, landing, lime, ml4webedit, srtrelay-sync-frontend,
+srtrelay-sync-frontend-installer, tinyxnb, warlock, warlock-extcap, warlock-installer and
+warlockctl. Both take
 effect only while the provider creates the project, when it deletes every key named
 `Default`, before the declared key exists. Never set them on an adopted project, whose key
 is the one Sentry made. Before upgrading the provider, check that it still deletes those keys
@@ -59,8 +60,9 @@ only on creation: an earlier build did on update too
 
 ## Code mappings
 
-Every project has a code mapping, which links the project's stack frames to its source in
-a GitHub repository of the integration `regulad`. Sentry generated doppelganger's,
+Every project but srtrelay-sync-frontend and srtrelay-sync-frontend-installer has a code
+mapping, which links the project's stack frames to its source in a GitHub repository of the
+integration `regulad`. Sentry generated doppelganger's,
 peppercord's and picture-triangulator's. picture-triangulator's repository is archived on GitHub, and
 Sentry lists it as disabled.
 
@@ -143,6 +145,12 @@ A key replaced here reaches them at the next `site.yml` run on those hosts.
 `tofu/vercel` reads it too, through `terraform_remote_state`, and sets landing's as its
 Vercel project's `NEXT_PUBLIC_SENTRY_DSN` and ml4webedit's as its `VITE_SENTRY_DSN`, which
 their builds read; their source keeps the same DSN as its default.
+
+`tofu/github` reads it as well, through `terraform_remote_state`, and sets
+srtrelay-sync-frontend's and srtrelay-sync-frontend-installer's as regulad/srtrelay-sync-frontend's
+Actions variables `SRTRELAY_SYNC_FRONTEND_DSN` and `SRTRELAY_SYNC_FRONTEND_INSTALLER_DSN`, which
+its installer's builder builds into the frontend and the custom actions. A key replaced here
+reaches them at that root's next apply and the next build after it.
 
 beamdump, koala, koala-vcam, lime, rosellaview, tinyxnb, ChronoTV's two programs and Warlock's four build their DSNs into their source, so nothing here
 delivers them; a key replaced here reaches them only through a change to that source.
