@@ -56,9 +56,9 @@ resource "sentry_alert" "srtrelay_sync_frontend" {
 }
 
 # The code mapping that links the frontend's stack frames to its repository,
-# from its root. The installer's builder, whose builds alone are given the DSN,
-# builds it with -trimpath, which names each of the module's files by the
-# module's path rather than the checkout's, so one mapping covers every build.
+# from its root. The installer's builder builds it with -trimpath, which names
+# each of the module's files by the module's path rather than the checkout's,
+# so one mapping covers every build.
 resource "sentry_organization_code_mapping" "srtrelay_sync_frontend" {
   organization   = sentry_project.srtrelay_sync_frontend.organization
   integration_id = data.sentry_organization_integration.github.id

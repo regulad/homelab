@@ -120,14 +120,13 @@ mapping.
 
 srtrelay-sync-frontend's frames carry its Go module's path rather than the checkout's: the
 installer's builder builds the frontend with `-trimpath`, which names each of the module's
-files `github.com/regulad/srtrelay-sync-frontend/<path>`, and only that builder's builds
-are given the DSN. Its one mapping maps that prefix to the repository's root.
-srtrelay-sync-frontend-installer's frames, its MSI's custom actions', a Rust DLL, carry
-the absolute path that their PDBs record. Only builds given its DSN report, and only
-GitHub's runs are given it, through the repository's Actions variables, so it has a
-mapping for GitHub's Windows runner alone, from `local.srtrelay_sync_frontend_checkouts`
-in `locals.tf`, written as koala's and warlock's are. The repository, which Sentry's
-GitHub integration already held, was imported.
+files `github.com/regulad/srtrelay-sync-frontend/<path>`. Its one mapping maps that prefix
+to the repository's root. srtrelay-sync-frontend-installer's frames, its MSI's custom
+actions', a Rust DLL, carry the absolute path that their PDBs record. Only a tag's build,
+on GitHub's Windows runner, has its DSN built in, so it has a mapping for that runner
+alone, from `local.srtrelay_sync_frontend_checkouts` in `locals.tf`, written as koala's
+and warlock's are. The repository, which Sentry's GitHub integration already held, was
+imported.
 
 lime's frames carry the absolute path that its debug information records, of the Linux
 checkout that built it. It has a mapping per checkout, GitHub's Linux runners for release
@@ -156,13 +155,7 @@ A key replaced here reaches them at the next `site.yml` run on those hosts.
 Vercel project's `NEXT_PUBLIC_SENTRY_DSN` and ml4webedit's as its `VITE_SENTRY_DSN`, which
 their builds read; their source keeps the same DSN as its default.
 
-`tofu/github` reads it as well, through `terraform_remote_state`, and sets
-srtrelay-sync-frontend's and srtrelay-sync-frontend-installer's as regulad/srtrelay-sync-frontend's
-Actions variables `SRTRELAY_SYNC_FRONTEND_DSN` and `SRTRELAY_SYNC_FRONTEND_INSTALLER_DSN`, which
-its installer's builder builds into the frontend and the custom actions. A key replaced here
-reaches them at that root's next apply and the next build after it.
-
-beamdump, koala, koala-vcam, lime, rosellaview, tinyxnb, ChronoTV's two programs and Warlock's four build their DSNs into their source, so nothing here
+beamdump, koala, koala-vcam, lime, rosellaview, tinyxnb, ChronoTV's two programs, srtrelay-sync-frontend's two and Warlock's four build their DSNs into their source, so nothing here
 delivers them; a key replaced here reaches them only through a change to that source.
 
 ## Organization tokens

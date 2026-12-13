@@ -51,9 +51,8 @@ locals {
   # Where each build of srtrelay-sync-frontend's MSI custom actions that
   # reports to Sentry checks the repository out, as Windows writes the path,
   # which srtrelay-sync-frontend-installer's code mappings map from, as Koala's
-  # and Warlock's do. Only a build given its DSN reports, and only GitHub's runs
-  # are given it, through the repository's Actions variables, so no development
-  # checkout is mapped.
+  # and Warlock's do. Only a tag's build, on GitHub's Windows runner, has the
+  # DSN built in, so no development checkout is mapped.
   srtrelay_sync_frontend_checkouts = {
     # Builds on GitHub's Windows runner.
     release = "D:\\a\\srtrelay-sync-frontend\\srtrelay-sync-frontend\\"
