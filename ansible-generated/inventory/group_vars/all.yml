@@ -52,10 +52,12 @@ lan_srtrelay:
   ipv4: 10.23.2.36
 
 # The AirPort Extreme, the Wi-Fi access point on switch070e26's gi6: the
-# address its static mapping on arawi fixes, at which
-# regulad/terraform-provider-airport reaches its AirPort Configuration Protocol.
+# address its static mapping on arawi fixes, and its SLAAC address in the LAN's
+# ULA prefix, at which regulad/terraform-provider-airport reaches its AirPort
+# Configuration Protocol.
 lan_airport_extreme:
   ipv4: 10.23.2.37
+  ipv6: fd83:b84c:aa57:1:9272:40ff:fe06:6f9a
 
 # FreeIPA's server for regulad.internal, at the address its static mapping on
 # arawi fixes for it.
