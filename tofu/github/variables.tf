@@ -49,6 +49,22 @@ variable "azure_previous_state_encryption_passphrase" {
   nullable  = false
 }
 
+# tofu/sentry's own state passphrase, which prepare.sh reads from
+# tofu/sentry/secrets.sops.yaml, to decrypt the outputs sentry.tf reads.
+variable "sentry_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
+# The previous passphrase of tofu/sentry's state, before 2026-12-03, which the
+# fallback in state.tf decrypts it with until an apply writes it again.
+variable "sentry_previous_state_encryption_passphrase" {
+  type      = string
+  sensitive = true
+  nullable  = false
+}
+
 # regulad's personal access tokens, issued by GitHub, each under its name there,
 # terraform-<word>--<word>: classic tokens under pat, fine-grained ones under
 # fine_grained. prepare.sh reads them from tofu/github-user/personal.sops.yaml,

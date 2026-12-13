@@ -1,24 +1,25 @@
 # github (GitHub)
 
 The `.tf` files are the source of truth for the GitHub Actions, Dependabot and
-environment secrets of regulad's and regubot's repositories, each account's in a
-workspace of its own; and for the environments that another
-root's credentials trust, with the refs each admits: Warlock's, Koala's, ChronoTV's and beamdump's, whose runs
-sign as `tofu/azure`'s applications. A repository whose environments are defined here declares
+environment secrets and the Actions variables of regulad's and regubot's repositories, each
+account's in a workspace of its own; and for the environments that another
+root's credentials trust, with the refs each admits: Warlock's, Koala's, ChronoTV's, beamdump's
+and srtrelay-sync-frontend's, whose runs sign as `tofu/azure`'s applications. A repository whose environments are defined here declares
 none in its own `.github/settings.yml`. Probot Settings, which applies that file, deletes
 every environment the file does not list, and replaces an environment's deployment
 policies whenever they differ from the file's.
 
-**Only repositories that need secrets are defined here. A repository with no secrets is
-not defined in policy.** A repository that comes to need a secret gets a `repo-<id>.tf`
-here; one whose last secret goes leaves it.
+**Only repositories that need secrets or variables are defined here. A repository with
+neither is not defined in policy.** A repository that comes to need one gets a
+`repo-<id>.tf` here; one whose last goes leaves it.
 
 | Location | Configuration |
 |---|---|
-| `repo-<id>.tf` | One file per repository with secrets, by its GitHub repository ID: its Actions secrets, Dependabot secrets and environment secrets, and any environments defined here with their deployment policies |
+| `repo-<id>.tf` | One file per repository with secrets or variables, by its GitHub repository ID: its Actions secrets, Dependabot secrets, environment secrets and Actions variables, and any environments defined here with their deployment policies |
 | `locals.tf` | Whether the selected workspace manages regulad's repositories, and Nexus's users and ingress's kodi publisher, read from `ansible-generated`'s data |
 | `tailscale.tf` | `tofu/tailscale`'s outputs |
 | `azure.tf` | `tofu/azure`'s outputs |
+| `sentry.tf` | `tofu/sentry`'s outputs |
 | `variables.tf` | The secret values, from `secrets.sops.yaml`, the personal access tokens, the Sentry organization tokens, and the Nexus passwords |
 | `providers.tf`, `versions.tf` | Provider auth, by workspace, and pinned versions |
 | `state.tf` | Enforced state encryption and its passphrase input |
@@ -71,11 +72,16 @@ Every value is derived; none is typed into GitHub.
   in to, and the Artifact Signing account and profile it signs with, `AZURE_*` and
   `ARTIFACT_SIGNING_*`, come from `tofu/azure`'s outputs, read in `azure.tf`; `prepare.sh`
   adds that root's state passphrase.
+- **tofu/sentry:** the Sentry DSNs a repository's builds take as Actions variables, such as
+  srtrelay-sync-frontend's `SRTRELAY_SYNC_FRONTEND_DSN` and
+  `SRTRELAY_SYNC_FRONTEND_INSTALLER_DSN`, come from `tofu/sentry`'s `dsn` output, read in
+  `sentry.tf`; `prepare.sh` adds that root's state passphrase.
 - **Plaintext:** values that are no secret, such as a key alias, are written in the `.tf`
   files.
 
 GitHub never returns a secret's value. A secret changed in GitHub shows as drift, through
-its update time, and the next apply writes this repository's value back.
+its update time, and the next apply writes this repository's value back. A variable's value
+GitHub does return, so a variable changed there shows in the next plan as it is.
 
 ## Personal access tokens
 
@@ -94,7 +100,7 @@ otherwise.
 In each workspace OpenTofu authenticates as its account's own GitHub App, owned by that
 account and created by hand: `personal` as `regulad-homelab`, and `bot` as
 `regubot-homelab`. Each App's repository
-permissions are Secrets, Dependabot secrets, Environments and Administration at
+permissions are Secrets, Dependabot secrets, Variables, Environments and Administration at
 Read and write, and Actions and Metadata at Read. Administration creates environments and
 their deployment policies, and also covers every other repository setting, deleting a
 repository included; Actions reads environments. Each is installed on all of its
@@ -132,7 +138,7 @@ remote, in the `homelab-tofu-state` bucket that `tofu/oracle` manages, under
 | What | Why, or who owns it |
 |---|---|
 | Repositories without secrets | Not defined in policy, as above |
-| The repositories themselves, and their settings | Only their secrets are managed here |
+| The repositories themselves, and their settings | Only their secrets, variables and the environments above are managed here |
 | Each account's GitHub App and its installation | Created and installed by hand; an App cannot manage itself |
 | Personal access tokens | Issued by hand; GitHub has no API for them |
 
