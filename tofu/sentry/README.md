@@ -60,9 +60,8 @@ only on creation: an earlier build did on update too
 
 ## Code mappings
 
-Every project but srtrelay-sync-frontend and srtrelay-sync-frontend-installer has a code
-mapping, which links the project's stack frames to its source in a GitHub repository of the
-integration `regulad`. Sentry generated doppelganger's,
+Every project has a code mapping, which links the project's stack frames to its source in
+a GitHub repository of the integration `regulad`. Sentry generated doppelganger's,
 peppercord's and picture-triangulator's. picture-triangulator's repository is archived on GitHub, and
 Sentry lists it as disabled.
 
@@ -118,6 +117,17 @@ that built it. It has a mapping per checkout, GitHub's Windows runner for releas
 and the development checkout for development builds, from `local.beamdump_checkouts` in
 `locals.tf`, written as koala's and warlock's are. It has no submodule, so it has no other
 mapping.
+
+srtrelay-sync-frontend's frames carry its Go module's path rather than the checkout's: the
+installer's builder builds the frontend with `-trimpath`, which names each of the module's
+files `github.com/regulad/srtrelay-sync-frontend/<path>`, and only that builder's builds
+are given the DSN. Its one mapping maps that prefix to the repository's root.
+srtrelay-sync-frontend-installer's frames, its MSI's custom actions', a Rust DLL, carry
+the absolute path that their PDBs record. Only builds given its DSN report, and only
+GitHub's runs are given it, through the repository's Actions variables, so it has a
+mapping for GitHub's Windows runner alone, from `local.srtrelay_sync_frontend_checkouts`
+in `locals.tf`, written as koala's and warlock's are. The repository, which Sentry's
+GitHub integration already held, was imported.
 
 lime's frames carry the absolute path that its debug information records, of the Linux
 checkout that built it. It has a mapping per checkout, GitHub's Linux runners for release

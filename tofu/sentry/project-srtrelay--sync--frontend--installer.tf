@@ -1,5 +1,6 @@
 # srtrelay-sync-frontend-installer: the project, named
-# srtrelay-sync-frontend-installer, its client key and its alert. It is the
+# srtrelay-sync-frontend-installer, its client key, its alert, and its code
+# mappings. It is the
 # Rust DLL of srtrelay-sync-frontend's MSI custom actions, which Windows
 # Installer loads, not the frontend, and which reports through sentry-native,
 # so it reports to a project of its own, as chronotv-installer does.
@@ -53,4 +54,23 @@ resource "sentry_alert" "srtrelay_sync_frontend_installer" {
       ]
     },
   ]
+}
+
+# The code mappings that link the custom actions' stack frames to their
+# repository, from its root. Their frames carry the absolute paths of the
+# checkout that built them, which rustc and its linker write into the PDB.
+#
+# WONTFIX: sentry-native, which the custom actions compile in, and their
+# crates.io dependencies get no mapping. They are upstream repositories, and
+# Sentry links only to repositories its GitHub integration reaches, which is
+# installed on regulad's account alone. Their frames stay unlinked.
+resource "sentry_organization_code_mapping" "srtrelay_sync_frontend_installer" {
+  for_each = local.srtrelay_sync_frontend_checkouts
+
+  organization   = sentry_project.srtrelay_sync_frontend_installer.organization
+  integration_id = data.sentry_organization_integration.github.id
+  repository_id  = sentry_organization_repository.srtrelay_sync_frontend.id
+  project_id     = sentry_project.srtrelay_sync_frontend_installer.internal_id
+  default_branch = "master"
+  stack_root     = each.value
 }
