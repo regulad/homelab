@@ -108,27 +108,6 @@ terraform {
       keys = key_provider.pbkdf2.azure_previous
     }
 
-    # tofu/sentry's state, for sentry.tf, likewise under tofu/sentry's name.
-    key_provider "pbkdf2" "sentry" {
-      passphrase               = var.sentry_state_encryption_passphrase
-      encrypted_metadata_alias = "sentry-2026-12-03"
-    }
-
-    method "aes_gcm" "sentry" {
-      keys = key_provider.pbkdf2.sentry
-    }
-
-    # tofu/sentry's passphrase before 2026-12-03, for its state until its own apply
-    # writes it again.
-    key_provider "pbkdf2" "sentry_previous" {
-      passphrase               = var.sentry_previous_state_encryption_passphrase
-      encrypted_metadata_alias = "key_provider.pbkdf2.sentry"
-    }
-
-    method "aes_gcm" "sentry_previous" {
-      keys = key_provider.pbkdf2.sentry_previous
-    }
-
     remote_state_data_sources {
       remote_state_data_source "tailscale" {
         method = method.aes_gcm.tailscale
@@ -143,14 +122,6 @@ terraform {
 
         fallback {
           method = method.aes_gcm.azure_previous
-        }
-      }
-
-      remote_state_data_source "sentry" {
-        method = method.aes_gcm.sentry
-
-        fallback {
-          method = method.aes_gcm.sentry_previous
         }
       }
     }
