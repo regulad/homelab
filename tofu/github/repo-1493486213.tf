@@ -1,8 +1,8 @@
 # Repository 1493486213, named srtrelay-sync-frontend when written: its signing
 # environments, with the refs each admits, and each one's Entra ID sign-in and
-# the Artifact Signing account and profile it signs with, as for Warlock; and
-# the DSNs that its installer's builder builds into the frontend and the MSI's
-# custom actions, as Actions variables.
+# the Artifact Signing account and profile it signs with, as for Warlock; the
+# release environment's Sentry token; and the DSNs that its installer's builder
+# builds into the frontend and the MSI's custom actions, as Actions variables.
 # tofu/azure's federated credential for each
 # environment trusts runs in it alone, so the refs an environment admits are
 # the refs that can sign as it. None of the signing values is secret; they are
@@ -30,7 +30,7 @@ locals {
 
   # By environment and name: tofu/azure's application for that environment, and
   # the profile it is granted.
-  repository_1493486213_environment_secrets = merge([
+  repository_1493486213_signing_secrets = merge([
     for environment, profile in data.terraform_remote_state.azure.outputs.srtrelay_sync_frontend_profiles : {
       for name, value in {
         AZURE_CLIENT_ID       = data.terraform_remote_state.azure.outputs.oauth_client_ids["srtrelay-sync-frontend-${environment}"]
@@ -43,6 +43,12 @@ locals {
       } : "${environment}/${name}" => { environment = environment, name = name, value = value }
     }
   ]...)
+
+  # The signing secrets, and the Sentry organization token that tagged builds,
+  # which only release admits, create releases and upload PDBs with.
+  repository_1493486213_environment_secrets = merge(local.repository_1493486213_signing_secrets, {
+    "release/SENTRY_AUTH_TOKEN" = { environment = "release", name = "SENTRY_AUTH_TOKEN", value = var.sentry_auth_tokens["terraform-srtrelay-sync-frontend"] }
+  })
 
   # By name: the DSNs of tofu/sentry's projects for the frontend and for the
   # MSI's custom actions. A DSN is no secret, as the builds ship it.
