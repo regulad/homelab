@@ -9,7 +9,7 @@ resource "vercel_project" "landing" {
   framework                                         = "nextjs"
   function_failover                                 = false
   git_fork_protection                               = true
-  git_lfs                                           = false
+  git_lfs                                           = true # Its build exports gimp/'s GIMP files, stored in Git LFS.
   node_version                                      = "26.x"
   on_demand_concurrent_builds                       = false
   preview_deployments_disabled                      = false
