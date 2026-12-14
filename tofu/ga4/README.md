@@ -22,8 +22,9 @@ apply, which changed nothing live; a plan is now a no-op. Every adopted resource
 
 Every property has one web data stream, and with it the key event `purchase`, which Analytics
 creates with every web stream and refuses to delete; doppelganger's also counts `sign_up`, and
-its stream alone has a Measurement Protocol secret. No property has custom dimensions, custom
-metrics, Google Ads links or Firebase links.
+landing's `read_blog_post`. Doppelganger's stream alone has a Measurement Protocol secret.
+Landing alone has a custom dimension, the event-scoped `slug` that `read_blog_post` carries. No
+property has custom metrics, Google Ads links or Firebase links.
 
 The user data collection acknowledgement that a property's `acknowledge_user_data_collection`
 gives is an action no API reads back and that can't be withdrawn. Parker gave it for every
