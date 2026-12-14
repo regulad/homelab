@@ -20,6 +20,7 @@ vars:
     - ansible-hardware
     - ansible-hardware--switches
     - gonkputer
+    - airport
     - gcp
     - ga4
     - azure
@@ -53,6 +54,7 @@ includes:
   ansible-hardware--switches: {taskfile: tasks/ansible.yml, vars: {STAGE: ansible-hardware, HOST: ciscosmb, STEP: ansible-hardware--switches, WRAP: with-switch-keys}}
   oracle: {taskfile: tasks/tofu.yml, vars: {ROOT: oracle}}
   gonkputer: {taskfile: tasks/tofu.yml, vars: {ROOT: gonkputer}}
+  airport: {taskfile: tasks/tofu.yml, vars: {ROOT: airport}}
   gcp: {taskfile: tasks/tofu.yml, vars: {ROOT: gcp}}
   ga4: {taskfile: tasks/tofu.yml, vars: {ROOT: ga4}}
   azure: {taskfile: tasks/tofu.yml, vars: {ROOT: azure}}
