@@ -28,16 +28,16 @@ resource "cr1000_port_forwards" "this" {
 }
 
 # IPv6 pinholes from the internet, the IPv4 forwards' counterparts, each to a
-# host's GUA in locals.tf.
+# host by the LAN's subnet ID and the host's interface ID (locals.tf).
 resource "cr1000_pinholes" "this" {
   rules = [
-    { internal_address = local.lan_gua.dodo, protocol = "tcp", ports = ["2022"], enabled = true },         # Wings SFTP
-    { internal_address = local.lan_gua.dodo, protocol = "tcp", ports = ["8080"], enabled = true },         # Wings API
-    { internal_address = local.lan_gua.dodo, protocol = "both", ports = ["45510-45599"], enabled = true }, # Pelican
-    { internal_address = local.lan_gua.ingress, protocol = "tcp", ports = ["80"], enabled = true },
-    { internal_address = local.lan_gua.ingress, protocol = "both", ports = ["443"], enabled = true },
-    { internal_address = local.lan_gua.tailscalerouter, protocol = "udp", ports = ["37112"], enabled = true }, # Tailscale
-    { internal_address = local.lan_gua.srtrelay, protocol = "udp", ports = ["1337"], enabled = true },         # SRT
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.dodo, protocol = "tcp", ports = ["2022"], enabled = true },         # Wings SFTP
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.dodo, protocol = "tcp", ports = ["8080"], enabled = true },         # Wings API
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.dodo, protocol = "both", ports = ["45510-45599"], enabled = true }, # Pelican
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.ingress, protocol = "tcp", ports = ["80"], enabled = true },
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.ingress, protocol = "both", ports = ["443"], enabled = true },
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.tailscalerouter, protocol = "udp", ports = ["37112"], enabled = true }, # Tailscale
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.srtrelay, protocol = "udp", ports = ["1337"], enabled = true },         # SRT
   ]
 }
 

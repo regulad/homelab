@@ -26,9 +26,11 @@ The static routes come from their sources: the tailnet's ranges from `tofu/share
 wahlecloud VCN's services subnet from `tofu/oracle`'s outputs, both through tailscalerouter,
 and the LAN's ULA /64 through arawi. The IPv6 pinholes name LAN hosts by their GUAs, which
 come from the prefix Verizon delegates and rotates, so they are state (AGENTS.md: Addresses
-given by DHCP are state): `locals.tf` builds each from the router's current LAN prefix, which
-`cr1000_ipv6` reports, and the host's EUI-64 interface ID, so that a plan after a rotation
-updates the pinholes to the new prefix, unless the router already has. The factory services (FTP, HTTP,
+given by DHCP are state). Each pinhole gives the LAN's subnet ID and the host's EUI-64 interface
+ID instead, which the provider composes with the router's current delegated prefix at each
+apply: neither the configuration nor the state holds the address, and a plan after a rotation
+moves the pinholes. The router never does it itself: its firmware keeps each pinhole's address
+as stored, and once a host's old GUA is gone, it opens only that stale one. The factory services (FTP, HTTP,
 and the rest) are left as the router has them, `factory_services` being unset, and so are the
 per-device settings, which `cr1000_device` would hold one device at a time.
 
