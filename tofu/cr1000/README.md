@@ -9,11 +9,11 @@ tables:
 |---|---|
 | `wifi.tf` | The `WahleNet` network on all three bands with SON on, the radios, the guest and IoT networks (off), WPS (off), and traffic prioritization |
 | `firewall.tf` | The firewall's levels, SIP ALG, UPnP, the DMZ (off), the firewall log, and the access control, network object, schedule and parental control tables, each kept empty |
-| `rules.tf` | The services forwards name, the IPv4 port forwards, and port triggering and static NAT (none) |
-| `network.tf` | The router's DNS records and rebind protection, dynamic DNS (none), its DHCP server (off) and reservations (none) |
+| `rules.tf` | The services forwards name, the IPv4 port forwards and their IPv6 pinholes, and port triggering and static NAT (none) |
+| `network.tf` | The router's DNS records and rebind protection, dynamic DNS (none), its DHCP server (off), reservations (none), and the static routes and IGMP snooping |
 | `connections.tf` | The LAN, the WAN, the Ethernet ports, the coax LAN, and IPv6 |
 | `system.tf` | System Settings, the date and time, remote administration (off) and the LED |
-| `locals.tf` | The homelab's addresses, from `ansible-generated`'s `group_vars/all.yml` |
+| `locals.tf`, `oracle.tf`, `variables.tf` | The homelab's addresses, from `ansible-generated`'s `group_vars/all.yml`, tailscalerouter's and `tofu/shared`'s; `tofu/oracle`'s outputs, with its state passphrase as an input |
 | `providers.tf`, `versions.tf`, `tofu.rc` | The router's address, the pinned version and where it is installed from |
 | `state.tf` | Enforced state encryption and its passphrase input |
 
@@ -22,10 +22,13 @@ that is how the parental controls and schedules stay off. Verizon's app owns the
 parental controls (its `HNP_Enable`), and `cr1000_parental_controls` refuses any change while
 it does.
 
-The IPv6 pinholes (`cr1000_pinholes`) and the static routes (`cr1000_routing`) are not
-declared. The pinholes name LAN hosts by their GUAs and an IPv6 route names a GUA /64, all from
-the prefix Verizon delegates, which rotates, so they are state (AGENTS.md: Addresses given by
-DHCP are state), and the router keeps them as they are. The factory services (FTP, HTTP,
+The static routes come from their sources: the tailnet's ranges from `tofu/shared`, the
+wahlecloud VCN's services subnet from `tofu/oracle`'s outputs, both through tailscalerouter,
+and the LAN's ULA /64 through arawi. The IPv6 pinholes name LAN hosts by their GUAs, which
+come from the prefix Verizon delegates and rotates, so they are state (AGENTS.md: Addresses
+given by DHCP are state): `locals.tf` builds each from the router's current LAN prefix, which
+`cr1000_ipv6` reports, and the host's EUI-64 interface ID, so that a plan after a rotation
+updates the pinholes to the new prefix, unless the router already has. The factory services (FTP, HTTP,
 and the rest) are left as the router has them, `factory_services` being unset, and so are the
 per-device settings, which `cr1000_device` would hold one device at a time.
 
@@ -74,7 +77,8 @@ rolls over in `state.tf`, under an `encrypted_metadata_alias` of its own, with t
 it as the fallback that reads older state. State is remote, in the `homelab-tofu-state`
 bucket that `tofu/oracle` manages, under the key `cr1000/terraform.tfstate`, with S3-native
 locking. The backend's credentials come from `tofu/shared/backend.sops.env`, which
-`prepare.sh` exports.
+`prepare.sh` exports. `oracle.tf` reads `tofu/oracle`'s state with its passphrase, which
+`prepare.sh` adds to the decrypted inputs from `tofu/oracle/secrets.sops.json`.
 
 ## Changes and adoption
 

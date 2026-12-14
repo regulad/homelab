@@ -14,16 +14,30 @@ resource "cr1000_services" "this" {
 
 # IPv4 port forwarding from the internet. The addresses are arawi's DHCP static
 # mappings (its dhcp.xml.j2), except srtrelay's, which ansible-generated's
-# group_vars declare.
+# group_vars declare, and tailscalerouter's, in locals.tf.
 resource "cr1000_port_forwards" "this" {
   rules = [
-    { name = "Tailscale", protocol = "udp", ports = ["37112"], internal_address = "10.23.2.171", enabled = true },     # tailscalerouter
+    { name = "Tailscale", protocol = "udp", ports = ["37112"], internal_address = local.tailscalerouter.ipv4, enabled = true },
     { name = "HTTP", protocol = "tcp", ports = ["80"], internal_address = "10.23.2.31", enabled = true },              # ingress
     { name = "HTTPS", protocol = "both", ports = ["443"], internal_address = "10.23.2.31", enabled = true },           # ingress
     { name = "Pelican", protocol = "both", ports = ["45500-45599"], internal_address = "10.23.2.33", enabled = true }, # dodo
     { protocol = "tcp", ports = ["2022"], internal_address = "10.23.2.33", enabled = true },                           # dodo: Wings' SFTP
     { protocol = "tcp", ports = ["8080"], internal_address = "10.23.2.33", enabled = true },                           # dodo: Wings' API
     { protocol = "udp", ports = ["1337"], internal_address = local.homelab.lan_srtrelay.ipv4, enabled = true },        # srtrelay: SRT
+  ]
+}
+
+# IPv6 pinholes from the internet, the IPv4 forwards' counterparts, each to a
+# host's GUA in locals.tf.
+resource "cr1000_pinholes" "this" {
+  rules = [
+    { internal_address = local.lan_gua.dodo, protocol = "tcp", ports = ["2022"], enabled = true },         # Wings SFTP
+    { internal_address = local.lan_gua.dodo, protocol = "tcp", ports = ["8080"], enabled = true },         # Wings API
+    { internal_address = local.lan_gua.dodo, protocol = "both", ports = ["45510-45599"], enabled = true }, # Pelican
+    { internal_address = local.lan_gua.ingress, protocol = "tcp", ports = ["80"], enabled = true },
+    { internal_address = local.lan_gua.ingress, protocol = "both", ports = ["443"], enabled = true },
+    { internal_address = local.lan_gua.tailscalerouter, protocol = "udp", ports = ["37112"], enabled = true }, # Tailscale
+    { internal_address = local.lan_gua.srtrelay, protocol = "udp", ports = ["1337"], enabled = true },         # SRT
   ]
 }
 

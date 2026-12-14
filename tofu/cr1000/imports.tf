@@ -82,6 +82,11 @@ import {
 }
 
 import {
+  to = cr1000_pinholes.this
+  id = "cr1000"
+}
+
+import {
   to = cr1000_port_triggers.this
   id = "cr1000"
 }
@@ -108,6 +113,11 @@ import {
 
 import {
   to = cr1000_dhcp_reservations.this
+  id = "cr1000"
+}
+
+import {
+  to = cr1000_routing.this
   id = "cr1000"
 }
 

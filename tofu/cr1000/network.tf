@@ -28,3 +28,19 @@ resource "cr1000_dhcp" "this" {
 resource "cr1000_dhcp_reservations" "this" {
   reservations = []
 }
+
+# Static routes: the tailnet's ranges (tofu/shared) and the wahlecloud VCN's
+# services subnet (tofu/oracle) through tailscalerouter, and the LAN's ULA /64
+# through arawi, which serves it. IGMP snooping on every interface.
+resource "cr1000_routing" "this" {
+  ipv4_routes = [
+    { destination = data.terraform_remote_state.oracle.outputs.tailnet.services.ipv4, gateway = local.tailscalerouter.ipv4, metric = 1 },
+    { destination = module.shared.tailscale_cidrs.ipv4, gateway = local.tailscalerouter.ipv4, metric = 1 },
+  ]
+  ipv6_routes = [
+    { destination = data.terraform_remote_state.oracle.outputs.tailnet.services.ipv6, gateway = local.tailscalerouter.ipv6_link_local, metric = 1 },
+    { destination = module.shared.tailscale_cidrs.ipv6, gateway = local.tailscalerouter.ipv6_link_local, metric = 1 },
+    { destination = cidrsubnet("${local.homelab.lan_arawi.ipv6}/64", 0, 0), gateway = local.homelab.lan_arawi.ipv6_link_local, metric = 1 },
+  ]
+  igmp_interfaces = ["ethernet", "moca", "wifi_2_4ghz", "wifi_5ghz", "wifi_6ghz"]
+}

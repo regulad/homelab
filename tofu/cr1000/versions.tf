@@ -12,7 +12,7 @@ terraform {
     # Served only by the mirror that tofu.rc lists; see README.md.
     cr1000 = {
       source  = "regulad/cr1000"
-      version = "= 0.1.0"
+      version = "= 0.2.0"
     }
   }
 }

@@ -1,8 +1,8 @@
 # shellcheck shell=sh
 # Prepare the calling shell to run OpenTofu in tofu/cr1000: select the
 # committed tofu.rc, export the CR1000B's administrator password and the state
-# backend's credentials, and decrypt the OpenTofu input, this root's state passphrase,
-# into the gitignored secrets.auto.tfvars.json file.
+# backend's credentials, and decrypt the OpenTofu inputs, this root's state
+# passphrase with tofu/oracle's, into the gitignored secrets.auto.tfvars.json file.
 #
 # Source it from anywhere in the clone; do not execute it:
 #
@@ -27,7 +27,7 @@ _homelab_sops() {
 _homelab_cr1000_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext password backend name value
+    local root dir destination plaintext password backend name value oracle oracle_previous
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/cr1000"
     destination="$dir/secrets.auto.tfvars.json"
@@ -58,6 +58,21 @@ _homelab_cr1000_prepare() {
         echo 'prepare.sh: unexpected cr1000 input file: expected only the state passphrase.' >&2
         return 1
     fi
+    # tofu/oracle's state passphrase, which oracle.tf needs to read its outputs,
+    # joins the inputs from tofu/oracle's own encrypted file, its only copy, with
+    # its previous passphrase, for its state until its own apply writes it again
+    # (state.tf's fallback). Both pass through pipes, never a command line.
+    oracle=$(_homelab_sops decrypt --extract '["state_encryption_passphrase"]' "$root/tofu/oracle/secrets.sops.json") || return 1
+    oracle_previous=$(_homelab_sops decrypt --extract '["previous_state_encryption_passphrase"]' "$root/tofu/oracle/secrets.sops.json") || return 1
+    if [ -z "$oracle" ]; then
+        echo 'prepare.sh: tofu/oracle/secrets.sops.json has no state_encryption_passphrase.' >&2
+        return 1
+    fi
+    plaintext=$({
+        printf '%s\n' "$plaintext"
+        printf '%s' "$oracle" | jq -R -s '{oracle_state_encryption_passphrase: .}'
+        printf '%s' "$oracle_previous" | jq -R -s '{oracle_previous_state_encryption_passphrase: .}'
+    } | jq -s add) || return 1
     if [ -e "$destination" ]; then
         # Compare data, not formatting. Preserve any differing local edits.
         if [ "$(jq -S -c . "$destination")" != "$(printf '%s\n' "$plaintext" | jq -S -c .)" ]; then

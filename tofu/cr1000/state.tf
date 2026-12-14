@@ -50,5 +50,37 @@ terraform {
       method   = method.aes_gcm.cr1000
       enforced = true
     }
+
+    # tofu/oracle's state, for oracle.tf. The key provider keeps tofu/oracle's name,
+    # which its state's encryption metadata records.
+    key_provider "pbkdf2" "oracle" {
+      passphrase               = var.oracle_state_encryption_passphrase
+      encrypted_metadata_alias = "oracle-2026-12-03"
+    }
+
+    method "aes_gcm" "oracle" {
+      keys = key_provider.pbkdf2.oracle
+    }
+
+    # tofu/oracle's passphrase before 2026-12-03, for its state until its own apply
+    # writes it again.
+    key_provider "pbkdf2" "oracle_previous" {
+      passphrase               = var.oracle_previous_state_encryption_passphrase
+      encrypted_metadata_alias = "key_provider.pbkdf2.oracle"
+    }
+
+    method "aes_gcm" "oracle_previous" {
+      keys = key_provider.pbkdf2.oracle_previous
+    }
+
+    remote_state_data_sources {
+      remote_state_data_source "oracle" {
+        method = method.aes_gcm.oracle
+
+        fallback {
+          method = method.aes_gcm.oracle_previous
+        }
+      }
+    }
   }
 }
