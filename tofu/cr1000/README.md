@@ -87,6 +87,6 @@ it as it would from the page: a Wi-Fi change restarts the radios it touches, and
 the LAN or the WAN reconfigures them. Destroying a resource only removes it from state: the
 router keeps its settings.
 
-The configuration is imported into the remote state, matching the router's settings as its
-web interface shows them, by the import blocks in `imports.tf`, which are removed after the
-adoption apply. Every mutation or state change needs Parker's explicit approval.
+The configuration was imported into the remote state, matching the router's settings as its
+web interface shows them, and the import blocks removed after the adoption apply. A plan is now
+a no-op. Every mutation or state change needs Parker's explicit approval.
