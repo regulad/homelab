@@ -29,6 +29,13 @@
 #                   else writes, such as a host_files template
 #   restart         [Service] Restart
 #   wanted_by       [Install] WantedBy
+#   pull            Pull, such as newer: a service on a timer, whose container
+#                   isn't running for podman-auto-update to find, pulls a newer
+#                   image of its tag before each run
+#   timer           an OnCalendar expression, such as *:0/5: the service runs
+#                   once at each (Type=oneshot, without Restart or [Install]),
+#                   started by <name>.timer, which the role enables in place of
+#                   starting the service
 quadlet_services: []
 quadlet_env_files: {}
 # This host's Podman networks, each one .network unit in /etc/containers/systemd/,

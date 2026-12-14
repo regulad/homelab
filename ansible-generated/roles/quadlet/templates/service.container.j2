@@ -24,6 +24,9 @@ HostName={{ item.hostname }}
 {% if item.auto_update is defined %}
 AutoUpdate={{ item.auto_update }}
 {% endif %}
+{% if item.pull is defined %}
+Pull={{ item.pull }}
+{% endif %}
 {% if item.read_only | default(true) %}
 ReadOnly=true
 {% endif %}
@@ -90,7 +93,12 @@ EnvironmentFile={{ path }}
 {% endif %}
 
 [Service]
+{% if item.timer is defined %}
+{# Run once at each of the timer's times, which start it. #}
+Type=oneshot
+{% else %}
 Restart={{ item.restart | default('always') }}
 
 [Install]
 WantedBy={{ item.wanted_by | default(['multi-user.target', 'default.target']) | join(' ') }}
+{% endif %}

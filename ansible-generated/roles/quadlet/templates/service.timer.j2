@@ -1,0 +1,9 @@
+[Unit]
+Description={{ item.description }}, on its schedule
+
+[Timer]
+OnCalendar={{ item.timer }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

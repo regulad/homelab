@@ -38,6 +38,19 @@
   register: quadlet_units
   notify: Restart changed Quadlet services
 
+# A service on a timer runs once at each of its times, started by its timer.
+- name: Quadlet timers
+  ansible.builtin.template:
+    src: service.timer.j2
+    dest: "/etc/systemd/system/{{ item.name }}.timer"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ quadlet_present | selectattr('timer', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: quadlet_timers
+
 - name: Quadlet env files
   ansible.builtin.copy:
     dest: "{{ quadlet_dir }}/{{ item.name }}.env"
@@ -62,6 +75,16 @@
     label: "{{ item.name }}"
   failed_when: false
 
+- name: Stop removed Quadlet timers
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}.timer"
+    state: stopped
+    enabled: false
+  loop: "{{ quadlet_absent }}"
+  loop_control:
+    label: "{{ item.name }}"
+  failed_when: false
+
 - name: Remove absent Quadlet units
   ansible.builtin.file:
     path: "{{ quadlet_dir }}/{{ item.0.name }}.{{ item.1 }}"
@@ -69,6 +92,15 @@
   loop: "{{ quadlet_absent | product(['container', 'env']) | list }}"
   loop_control:
     label: "{{ item.0.name }}.{{ item.1 }}"
+  notify: Reload systemd
+
+- name: Remove absent Quadlet timers
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item.name }}.timer"
+    state: absent
+  loop: "{{ quadlet_absent }}"
+  loop_control:
+    label: "{{ item.name }}"
   notify: Reload systemd
 
 # A removed service whose process exited with an error as it stopped, as Uptime
@@ -98,7 +130,7 @@
     name: "{{ item.name }}.service"
     state: started
     daemon_reload: "{{ quadlet_units is changed or quadlet_network_units is changed }}"
-  loop: "{{ quadlet_present }}"
+  loop: "{{ quadlet_present | rejectattr('timer', 'defined') | list }}"
   loop_control:
     label: "{{ item.name }}"
   register: quadlet_started
@@ -106,6 +138,21 @@
   failed_when:
     - quadlet_started.failed | default(false)
     - not (ansible_check_mode and 'Could not find the requested service' in quadlet_started.msg | default(''))
+
+- name: Quadlet services' timers running
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}.timer"
+    enabled: true
+    state: started
+    daemon_reload: "{{ quadlet_units is changed or quadlet_timers is changed }}"
+  loop: "{{ quadlet_present | selectattr('timer', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: quadlet_timers_started
+  # In check mode a new timer is not written, so systemd cannot find it.
+  failed_when:
+    - quadlet_timers_started.failed | default(false)
+    - not (ansible_check_mode and 'Could not find the requested service' in quadlet_timers_started.msg | default(''))
 
 - name: Podman auto-update timer
   ansible.builtin.systemd_service:
