@@ -11,7 +11,6 @@ AirPort Utility groups it:
 | `internet.tf` | How its WAN port connects: by DHCP, with IPv6 configured automatically |
 | `wireless.tf` | The `WahleNet` network on both radios, and the guest network, off |
 | `network.tf` | Bridge mode, access control and the Network Options; the IPv6 firewall's entries and timed access control |
-| `imports.tf` | The adoption's import blocks, removed after the adoption apply |
 | `providers.tf`, `versions.tf`, `tofu.rc` | The AirPort's address, the pinned version and where it is installed from |
 | `state.tf` | Enforced state encryption and its passphrase input |
 
@@ -66,6 +65,6 @@ A change to a top-level setting applies at once; one to a radio's, the guest net
 included, re-initializes both radios, which drops Wi-Fi for 2 to 3 s. Destroying a resource
 only removes it from state: the AirPort keeps its settings.
 
-The configuration is adopted with the import blocks in `imports.tf`, which match the AirPort's
-settings as AirPort Utility shows them. Every mutation or state change needs Parker's explicit
-approval.
+The configuration was imported into the remote state, matching the AirPort's settings as
+AirPort Utility shows them, and the import blocks removed after the adoption apply. A plan is
+now a no-op. Every mutation or state change needs Parker's explicit approval.
