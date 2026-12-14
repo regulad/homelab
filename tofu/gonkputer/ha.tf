@@ -12,6 +12,7 @@ locals {
     authentik       = { id = proxmox_haresource.authentik.resource_id, tags = proxmox_virtual_environment_container.authentik.tags }
     clamd           = { id = proxmox_haresource.clamd.resource_id, tags = proxmox_virtual_environment_container.clamd.tags }
     cordpepperer    = { id = proxmox_haresource.cordpepperer.resource_id, tags = proxmox_virtual_environment_container.cordpepperer.tags }
+    cr1000_pinholes = { id = proxmox_haresource.cr1000_pinholes.resource_id, tags = proxmox_virtual_environment_container.cr1000_pinholes.tags }
     freeipa         = { id = proxmox_haresource.freeipa.resource_id, tags = proxmox_virtual_environment_container.freeipa.tags }
     git             = { id = proxmox_haresource.git.resource_id, tags = proxmox_virtual_environment_container.git.tags }
     i2p             = { id = proxmox_haresource.i2p.resource_id, tags = proxmox_virtual_environment_container.i2p.tags }

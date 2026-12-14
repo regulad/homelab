@@ -1,0 +1,28 @@
+---
+# cr1000-pinholes: regulad/terraform-provider-cr1000's cr1000-pinholes, every
+# five minutes, moving the CR1000B's IPv6 pinholes into its current delegated
+# prefix between applies of tofu/cr1000, which the router never does itself.
+quadlet_services:
+  - name: cr1000-pinholes
+    description: Moves the CR1000B's IPv6 pinholes into its delegated prefix
+    after: [network-online.target]
+    wants: [network-online.target]
+    # The 0.4 releases: within 0.x a minor release may break. Pulled before
+    # each run, as its container isn't running for podman-auto-update to find.
+    image: ghcr.io/regulad/cr1000-pinholes:0.4
+    pull: newer
+    container_name: cr1000-pinholes
+    network: host
+    drop_capabilities: [all]
+    no_new_privileges: true
+    environment:
+      CR1000_URL: "https://{{ lan_upstream_router.ipv4 }}"
+    env_file: true
+    timer: "*:0/5"
+
+# The CR1000B's administrator password: tofu/cr1000's own, in its
+# provider.sops.env.
+quadlet_env_files:
+  cr1000-pinholes: >-
+    CR1000_PASSWORD={{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/cr1000/provider.sops.env',
+                              input_type='dotenv', extract='["CR1000_PASSWORD"]') }}
