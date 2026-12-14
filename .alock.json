@@ -6,6 +6,7 @@
     "tofu/azure": {},
     "tofu/backblaze": {},
     "tofu/cloudflare": {},
+    "tofu/cr1000": {},
     "tofu/ga4": {},
     "tofu/gcp": {},
     "tofu/github": {},

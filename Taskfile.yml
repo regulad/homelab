@@ -21,6 +21,7 @@ vars:
     - ansible-hardware--switches
     - gonkputer
     - airport
+    - cr1000
     - gcp
     - ga4
     - azure
@@ -55,6 +56,7 @@ includes:
   oracle: {taskfile: tasks/tofu.yml, vars: {ROOT: oracle}}
   gonkputer: {taskfile: tasks/tofu.yml, vars: {ROOT: gonkputer}}
   airport: {taskfile: tasks/tofu.yml, vars: {ROOT: airport}}
+  cr1000: {taskfile: tasks/tofu.yml, vars: {ROOT: cr1000}}
   gcp: {taskfile: tasks/tofu.yml, vars: {ROOT: gcp}}
   ga4: {taskfile: tasks/tofu.yml, vars: {ROOT: ga4}}
   azure: {taskfile: tasks/tofu.yml, vars: {ROOT: azure}}
