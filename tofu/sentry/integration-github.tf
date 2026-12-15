@@ -166,3 +166,15 @@ resource "sentry_organization_repository" "srtrelay_sync_frontend" {
     prevent_destroy = true
   }
 }
+
+resource "sentry_organization_repository" "_30rock" {
+  organization     = local.organization
+  integration_type = data.sentry_organization_integration.github.provider_key
+  integration_id   = data.sentry_organization_integration.github.id
+  identifier       = "regulad/30rock"
+
+  # The following exists as an artifact of import from the imperative setup.
+  lifecycle {
+    prevent_destroy = true
+  }
+}

@@ -58,6 +58,16 @@ locals {
     release = "D:\\a\\srtrelay-sync-frontend\\srtrelay-sync-frontend\\"
   }
 
+  # Where each build of 30rock's installer that reports to Sentry checks the
+  # repository out, as Windows writes the path, which 30rock-installer's code
+  # mappings map from, as srtrelay-sync-frontend-installer's do. Only a tag's
+  # build, on GitHub's Windows runner, has the DSN built in, so no development
+  # checkout is mapped.
+  _30rock_checkouts = {
+    # Builds on GitHub's Windows runner.
+    release = "D:\\a\\30rock\\30rock\\"
+  }
+
   # Where each build of tinyxnb's thumbnail handler and xnb2png checks the
   # repository out, as Windows writes the path, which tinyxnb's code mappings
   # map from, as Koala's and Warlock's do.

@@ -48,7 +48,8 @@ high-priority triggers have no native form in the provider, which passes them th
 
 A project created here, rather than adopted, sets `default_key` and `default_rules` to
 `false`, so that Sentry makes neither its own key named `Default` nor its own alert, and
-the key and alert declared for it are its only ones: beamdump, chronotv, chronotv-installer, koala,
+the key and alert declared for it are its only ones: 30rock, 30rock-installer, beamdump, chronotv,
+chronotv-installer, koala,
 koala-vcam, landing, lime, ml4webedit, srtrelay-sync-frontend,
 srtrelay-sync-frontend-installer, tinyxnb, warlock, warlock-extcap, warlock-installer and
 warlockctl. Both take
@@ -128,6 +129,14 @@ alone, from `local.srtrelay_sync_frontend_checkouts` in `locals.tf`, written as 
 and warlock's are. The repository, which Sentry's GitHub integration already held, was
 imported.
 
+30rock's frames carry its Go module's path rather than the checkout's: its builds use
+`-trimpath`, which names each of the module's files `github.com/regulad/30rock/<path>`.
+Its one mapping maps that prefix to the repository's root. 30rock-installer's frames, its
+installer's, carry the absolute path that their PDBs record. Only a tag's build, on
+GitHub's Windows runner, has its DSN built in, so it has a mapping for that runner alone,
+from `local._30rock_checkouts` in `locals.tf`, written as koala's and warlock's are. The
+repository, which Sentry's GitHub integration already held, was imported.
+
 lime's frames carry the absolute path that its debug information records, of the Linux
 checkout that built it. It has a mapping per checkout, GitHub's Linux runners for release
 builds and the development clone for development builds, from `local.lime_checkouts` in
@@ -155,7 +164,7 @@ A key replaced here reaches them at the next `site.yml` run on those hosts.
 Vercel project's `NEXT_PUBLIC_SENTRY_DSN` and ml4webedit's as its `VITE_SENTRY_DSN`, which
 their builds read; their source keeps the same DSN as its default.
 
-beamdump, koala, koala-vcam, lime, rosellaview, tinyxnb, ChronoTV's two programs, srtrelay-sync-frontend's two and Warlock's four build their DSNs into their source, so nothing here
+30rock's two programs, beamdump, koala, koala-vcam, lime, rosellaview, tinyxnb, ChronoTV's two, srtrelay-sync-frontend's two and Warlock's four build their DSNs into their source, so nothing here
 delivers them; a key replaced here reaches them only through a change to that source.
 
 ## Organization tokens
