@@ -11,6 +11,7 @@ output "oauth_client_ids" {
     { for environment, application in azuread_application.chronotv : "chronotv-${environment}" => application.client_id },
     { for environment, application in azuread_application.beamdump : "beamdump-${environment}" => application.client_id },
     { for environment, application in azuread_application.srtrelay_sync_frontend : "srtrelay-sync-frontend-${environment}" => application.client_id },
+    { for environment, application in azuread_application._30rock : "30rock-${environment}" => application.client_id },
   )
 
   # The providers sign in as homelab-tofu before any state can be read, so its
@@ -67,4 +68,9 @@ output "beamdump_profiles" {
 # srtrelay-sync-frontend-<environment>.
 output "srtrelay_sync_frontend_profiles" {
   value = local.srtrelay_sync_frontend_profiles
+}
+
+# 30rock's, likewise; each signs in as oauth_client_ids' 30rock-<environment>.
+output "_30rock_profiles" {
+  value = local._30rock_profiles
 }
