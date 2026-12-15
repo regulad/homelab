@@ -8,7 +8,8 @@ quadlet_services:
     image: ghcr.io/voc/srtrelay/srtrelay:latest
     container_name: srtrelay
     auto_update: registry
-    # SRT on UDP 1337 and its API on 8080, on the host's own addresses.
+    # SRT and its API on srtrelay_ports (group_vars/all.yml), on the host's own
+    # addresses.
     network: host
     volumes:
       - /etc/srtrelay:/etc/srtrelay:ro

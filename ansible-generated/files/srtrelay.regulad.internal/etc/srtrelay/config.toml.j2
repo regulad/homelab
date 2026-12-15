@@ -4,12 +4,12 @@
 [app]
 # Both families, on every address: the CR1000B forwards SRT here from the
 # internet.
-addresses = ["[::]:1337"]
+addresses = ["[::]:{{ srtrelay_ports.srt }}"]
 
 [api]
-# Its stream list and /metrics, which the guest's firewall admits from the LAN
-# alone.
-address = "[::]:8080"
+# Its stream list and /metrics, which the CR1000B forwards from the internet
+# too.
+address = "[::]:{{ srtrelay_ports.api }}"
 
 [auth]
 type = "static"

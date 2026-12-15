@@ -44,5 +44,5 @@ scrape_configs:
     dns_sd_configs:
       - names: [srtrelay.regulad.internal]
         type: A
-        port: 8080
+        port: {{ srtrelay_ports.api }}
     relabel_configs: *instance_by_name

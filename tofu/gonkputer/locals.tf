@@ -72,6 +72,9 @@ locals {
   # it scrapes admit it by this address.
   metrics_ipv4 = yamldecode(file("${path.module}/../../ansible-generated/inventory/group_vars/all.yml")).lan_metrics.ipv4
 
+  # srtrelay's ports, SRT and its API, as ansible-generated declares them.
+  srtrelay_ports = yamldecode(file("${path.module}/../../ansible-generated/inventory/group_vars/all.yml")).srtrelay_ports
+
   # Guest tags, by name. A guest lists the ones it carries in Proxmox's sorted
   # order; every guest carries `terraform`, marking it as managed by OpenTofu.
   tags = {

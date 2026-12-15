@@ -51,6 +51,14 @@ lan_metrics:
 lan_srtrelay:
   ipv4: 10.23.2.36
 
+# srtrelay's ports, which the CR1000B forwards from the internet for both
+# families, and its firewall admits from anywhere: SRT (UDP), and srtrelay's
+# API (TCP), which Prometheus scrapes and Gatus checks. tofu/gonkputer and
+# tofu/cr1000 read them too.
+srtrelay_ports:
+  srt: 49574
+  api: 39384
+
 # The AirPort Extreme, the Wi-Fi access point on switch070e26's gi6: the
 # address its static mapping on arawi fixes, and its SLAAC address in the LAN's
 # ULA prefix, at which regulad/terraform-provider-airport reaches its AirPort

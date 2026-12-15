@@ -62,8 +62,8 @@ resource "proxmox_haresource" "srtrelay" {
   state       = "started"
 }
 
-# In: SRT from anywhere, which the CR1000B forwards from the internet, and
-# srtrelay's API from the LAN alone.
+# In: SRT and srtrelay's API from anywhere, which the CR1000B forwards from the
+# internet (srtrelay_ports, in locals.tf).
 resource "proxmox_virtual_environment_firewall_rules" "srtrelay" {
   node_name    = proxmox_virtual_environment_container.srtrelay.node_name
   container_id = proxmox_virtual_environment_container.srtrelay.vm_id
@@ -78,22 +78,16 @@ resource "proxmox_virtual_environment_firewall_rules" "srtrelay" {
     type   = "in"
     action = "ACCEPT"
     proto  = "udp"
-    dport  = "1337" # SRT
+    dport  = tostring(local.srtrelay_ports.srt) # SRT
   }
 
-  # Its stream list and /metrics: Prometheus scrapes it from metrics, and Gatus
-  # checks it from uptime, whose address is not reserved.
-  dynamic "rule" {
-    for_each = local.dual_stack_lan_sources
-    iterator = sources
-
-    content {
-      type   = "in"
-      action = "ACCEPT"
-      source = sources.value
-      proto  = "tcp"
-      dport  = "8080" # srtrelay's API
-    }
+  # Its stream list and /metrics, which Prometheus scrapes from metrics and
+  # Gatus checks from uptime.
+  rule {
+    type   = "in"
+    action = "ACCEPT"
+    proto  = "tcp"
+    dport  = tostring(local.srtrelay_ports.api) # srtrelay's API
   }
 
   # mDNS, which systemd-resolved resolves and answers here (resolved role).

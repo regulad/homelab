@@ -22,4 +22,6 @@ host_files_directories:
 host_files_list:
   - path: /etc/prometheus/prometheus.yml
     mode: "0644"
+    # For srtrelay_ports (group_vars/all.yml).
+    template: true
     restarts: [prometheus.service]

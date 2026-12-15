@@ -18,12 +18,13 @@ resource "cr1000_services" "this" {
 resource "cr1000_port_forwards" "this" {
   rules = [
     { name = "Tailscale", protocol = "udp", ports = ["37112"], internal_address = local.tailscalerouter.ipv4, enabled = true },
-    { name = "HTTP", protocol = "tcp", ports = ["80"], internal_address = "10.23.2.31", enabled = true },              # ingress
-    { name = "HTTPS", protocol = "both", ports = ["443"], internal_address = "10.23.2.31", enabled = true },           # ingress
-    { name = "Pelican", protocol = "both", ports = ["45500-45599"], internal_address = "10.23.2.33", enabled = true }, # dodo
-    { protocol = "tcp", ports = ["2022"], internal_address = "10.23.2.33", enabled = true },                           # dodo: Wings' SFTP
-    { protocol = "tcp", ports = ["8080"], internal_address = "10.23.2.33", enabled = true },                           # dodo: Wings' API
-    { protocol = "udp", ports = ["1337"], internal_address = local.homelab.lan_srtrelay.ipv4, enabled = true },        # srtrelay: SRT
+    { name = "HTTP", protocol = "tcp", ports = ["80"], internal_address = "10.23.2.31", enabled = true },                                           # ingress
+    { name = "HTTPS", protocol = "both", ports = ["443"], internal_address = "10.23.2.31", enabled = true },                                        # ingress
+    { name = "Pelican", protocol = "both", ports = ["45500-45599"], internal_address = "10.23.2.33", enabled = true },                              # dodo
+    { protocol = "tcp", ports = ["2022"], internal_address = "10.23.2.33", enabled = true },                                                        # dodo: Wings' SFTP
+    { protocol = "tcp", ports = ["8080"], internal_address = "10.23.2.33", enabled = true },                                                        # dodo: Wings' API
+    { protocol = "udp", ports = [tostring(local.homelab.srtrelay_ports.srt)], internal_address = local.homelab.lan_srtrelay.ipv4, enabled = true }, # srtrelay: SRT
+    { protocol = "tcp", ports = [tostring(local.homelab.srtrelay_ports.api)], internal_address = local.homelab.lan_srtrelay.ipv4, enabled = true }, # srtrelay's API
   ]
 }
 
@@ -36,8 +37,9 @@ resource "cr1000_pinholes" "this" {
     { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.dodo, protocol = "both", ports = ["45510-45599"], enabled = true }, # Pelican
     { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.ingress, protocol = "tcp", ports = ["80"], enabled = true },
     { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.ingress, protocol = "both", ports = ["443"], enabled = true },
-    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.tailscalerouter, protocol = "udp", ports = ["37112"], enabled = true }, # Tailscale
-    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.srtrelay, protocol = "udp", ports = ["1337"], enabled = true },         # SRT
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.tailscalerouter, protocol = "udp", ports = ["37112"], enabled = true },                             # Tailscale
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.srtrelay, protocol = "udp", ports = [tostring(local.homelab.srtrelay_ports.srt)], enabled = true }, # SRT
+    { internal_subnet_id = cr1000_ipv6.this.subnet_id, internal_interface_id = local.lan_interface_ids.srtrelay, protocol = "tcp", ports = [tostring(local.homelab.srtrelay_ports.api)], enabled = true }, # srtrelay's API
   ]
 }
 
