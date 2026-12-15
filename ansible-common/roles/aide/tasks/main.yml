@@ -170,6 +170,24 @@
       failed_when: aide_apparmor_cache.rc not in [0, 1]
       when: aide_apparmor_parser.stat.exists
 
+    # The apparmor package owns the empty /var/cache/apparmor, so dpkg made it
+    # again at each upgrade, until this task's next run removed it. dpkg leaves
+    # out a directory a path-exclude names; snapd's tmpfs still mounts there,
+    # as systemd creates a missing mount point.
+    - name: AppArmor's policy cache left out of what dpkg unpacks
+      ansible.builtin.copy:
+        content: |
+          # Managed by Ansible (aide). AppArmor keeps no policy cache on disk.
+          path-exclude=/var/cache/apparmor
+          path-exclude=/var/cache/apparmor/*
+        dest: /etc/dpkg/dpkg.cfg.d/aide-apparmor-cache
+        owner: root
+        group: root
+        mode: "0644"
+      when:
+        - aide_apparmor_parser.stat.exists
+        - ansible_facts.os_family == 'Debian'
+
     - name: AppArmor's old policy cache removed
       ansible.builtin.file:
         path: /var/cache/apparmor
