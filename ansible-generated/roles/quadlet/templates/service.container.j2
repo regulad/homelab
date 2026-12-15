@@ -27,6 +27,9 @@ AutoUpdate={{ item.auto_update }}
 {% if item.pull is defined %}
 Pull={{ item.pull }}
 {% endif %}
+{% if item.variant is defined %}
+PodmanArgs=--variant={{ item.variant }}
+{% endif %}
 {% if item.read_only | default(true) %}
 ReadOnly=true
 {% endif %}
