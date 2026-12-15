@@ -336,7 +336,7 @@ plan shows an unintended destroy or replace.
 - **Versions:** pins live only in each root's `versions.tf`. OpenTofu's own version is its `language { compatible_with { opentofu } }` block, since OpenTofu ignores `required_version` in `.tf` files. Child modules declare provider sources only and start with `# tflint-ignore-file: terraform_required_version, terraform_required_providers`.
 - **Tags:** every OCI instance sets `freeform_tags = { "managed-by" = "opentofu", "os" = "<os group>" }` as its last scalar argument.
 - **Deferred problems:** a setting known to be wrong but kept for now gets `# FIXME(#N): <what is wrong>. Revisit <when>.`, naming the issue that tracks it, on the lines directly above it.
-- **Labels:** resource labels are stable identities; renaming one needs a `moved` block. NSG rules are labelled `<host>_<protocol>_<port or range>`; bailout's two family-specific rules keep their adopted `bailout_rule_NN` labels.
+- **Labels:** resource labels are stable identities; renaming one needs a `moved` block. NSG rules are labelled `<host>_<protocol>_<port or range>`; bailout's two family-specific rules keep their adopted `bailout_rule_NN` labels. A label, local or output named for something whose name starts with a digit, which no OpenTofu identifier may, takes a leading `_` before the name, as Parker decided: 30rock's Sentry project is `sentry_project._30rock`, its checkouts `local._30rock_checkouts`. Slugs, display names, map keys and file names keep the name as it is (`project-30rock.tf`, `30rock-release`).
 
 ### Proxmox HCL (as practiced in `tofu/gonkputer`)
 The rules above apply, with these additions.
