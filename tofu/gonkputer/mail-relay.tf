@@ -22,8 +22,10 @@ resource "random_password" "mail_relay" {
   special = false
 }
 
-# By the guest's inventory name.
+# By the guest's inventory name. A container's key is its label, which writes
+# each "-" of the guest's name as "_"; a hostname holds no "_", so writing each
+# back as "-" gives the name.
 output "mail_relay_passwords" {
-  value     = { for name, password in random_password.mail_relay : "${name}.${local.guest_domain}" => password.result }
+  value     = { for name, password in random_password.mail_relay : "${replace(name, "_", "-")}.${local.guest_domain}" => password.result }
   sensitive = true
 }
