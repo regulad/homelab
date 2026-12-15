@@ -11,6 +11,9 @@ quadlet_services:
     # each run, as its container isn't running for podman-auto-update to find.
     image: ghcr.io/regulad/cr1000-pinholes:0.4
     pull: newer
+    # The image publishes amd64 only at x86-64-v3; the container's amd64v3 tag
+    # keeps it on a node that has it.
+    variant: v3
     container_name: cr1000-pinholes
     network: host
     drop_capabilities: [all]
