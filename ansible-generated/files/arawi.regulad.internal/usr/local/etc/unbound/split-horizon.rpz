@@ -20,6 +20,7 @@ $TTL 60
 
 ingress.regulad.xyz IN CNAME ingress.regulad.internal.
 dodo.regulad.xyz IN CNAME dodo.regulad.internal.
+srtrelay.regulad.xyz IN CNAME srtrelay.regulad.internal.
 mail.regulad.xyz IN CNAME mail.pubsub.wahlecloud.oraclevcn.com.
 livekit.regulad.xyz IN CNAME livekit.pubsub.wahlecloud.oraclevcn.com.
 
