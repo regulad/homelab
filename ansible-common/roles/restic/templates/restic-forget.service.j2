@@ -4,6 +4,15 @@
 Description=restic retention for every host's snapshots, then a prune
 Wants=network-online.target
 After=network-online.target
+{% if job.mounts | default([]) %}
+# A run the timer catches up at boot waits until the boot is done. Until then
+# the mounts and the units that need them are still starting: stopping the
+# mounts cancels their queued start jobs, and the restart below, which counts
+# only the units that were active, never starts them again. multi-user.target
+# is ordered after the services it wants, such as the stacks that need the
+# mounts, so they are up once it is reached.
+After=multi-user.target
+{% endif %}
 
 [Service]
 Type=oneshot

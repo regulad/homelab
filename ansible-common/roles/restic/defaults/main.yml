@@ -55,7 +55,8 @@ restic_env_units: []
 #     --keep-<period> options by period, then a prune. A snapshot with a tag no
 #     policy names is never forgotten. mounts, the units of the host's restic
 #     mounts, which keep the index they read at their start: stopped for the
-#     run with every unit that needs them, and started again after it.
+#     run with every unit that needs them, and started again after it. A run
+#     at boot waits for multi-user.target, so that those units are up first.
 restic_jobs: {}
 # How long a restic command waits for another's repository lock: longer than
 # a prune takes.
