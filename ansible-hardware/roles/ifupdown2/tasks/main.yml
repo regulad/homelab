@@ -11,15 +11,31 @@
 # to the real dhclient, which a local dpkg diversion moved aside as
 # dhclient.orig.
 #
-# /sbin is a link to /usr/sbin, and the diversion names /sbin/dhclient, as it
-# was made. isc-dhcp-client ships the file as /usr/sbin/dhclient, a name dpkg
-# does not match to the diversion: an upgrade of that package unpacks over the
-# wrapper, and leaves dhclient.orig as the build before it.
-- name: Real dhclient moved aside
+# dpkg matches a diversion by the name a package ships, and isc-dhcp-client
+# ships /usr/sbin/dhclient, so that is the name diverted: an upgrade of the
+# package then unpacks to dhclient.orig, and leaves the wrapper alone. A
+# diversion of /sbin/dhclient, the name by which /sbin's link to /usr/sbin
+# shows the same file, covers nothing, and is removed where one was made by
+# hand. On such a host the real dhclient is aside already, so neither step
+# moves a file there.
+- name: Diversion of dhclient's other name removed
   community.general.dpkg_divert:
     path: /sbin/dhclient
-    divert: /sbin/dhclient.orig
-    rename: true
+    state: absent
+    rename: false
+  vars:
+    aide_writes: [/var/lib/dpkg/diversions, /var/lib/dpkg/diversions-old]
+
+- name: Read whether the real dhclient is aside already
+  ansible.builtin.stat:
+    path: /usr/sbin/dhclient.orig
+  register: ifupdown2_dhclient_orig
+
+- name: Real dhclient moved aside
+  community.general.dpkg_divert:
+    path: /usr/sbin/dhclient
+    divert: /usr/sbin/dhclient.orig
+    rename: "{{ not ifupdown2_dhclient_orig.stat.exists }}"
   vars:
     aide_writes: [/usr/sbin/dhclient.orig, /var/lib/dpkg/diversions, /var/lib/dpkg/diversions-old]
 
