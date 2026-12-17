@@ -2,6 +2,11 @@
 # The Proxmox nodes are administered as root, as Proxmox expects.
 ansible_user: root
 
+# Tools kept on the nodes for reading the LAN by hand (base role): avahi-utils'
+# avahi-browse and avahi-resolve for mDNS, and ndisc6's rdisc6, which shows what
+# each router advertises.
+base_packages: [avahi-utils, ndisc6]
+
 # mDNS on the Proxmox nodes, which run no systemd-resolved: Avahi answering
 # for the node's own name on its LAN bridge, reflecting nothing (avahi role).
 avahi_enabled: true

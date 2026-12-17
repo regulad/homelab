@@ -1,7 +1,7 @@
 ---
 # Knobs for base, each defaulted here when its tasks land.
 
-# Packages every host of an OS group installs from its own repositories, set in
+# Packages every host of a group installs from its own repositories, set in
 # that group's group_vars.
 base_packages: []
 
