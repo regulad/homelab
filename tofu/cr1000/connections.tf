@@ -34,8 +34,9 @@ resource "cr1000_coax" "this" {
 }
 
 # IPv6 by DHCPv6 prefix delegation, the LAN stateless (SLAAC) on subnet 00,
-# whose router advertisements are the LAN's only ones (arawi sends none), and
-# ICMPv6 echo from the WAN to LAN hosts' GUAs refused.
+# whose router advertisements give the LAN its GUAs, beside arawi's LAN2, which
+# advertises the ULA there at a higher priority, and ICMPv6 echo from the WAN
+# to LAN hosts' GUAs refused.
 resource "cr1000_ipv6" "this" {
   enabled                               = true
   wan_mode                              = "dhcpv6_pd"

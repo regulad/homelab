@@ -1,9 +1,9 @@
 # cr1000 (Verizon CR1000B)
 
 The `.tf` files are the source of truth for the configuration of the Verizon CR1000B, the
-ISP's router, which holds the WAN, the LAN's router advertisements and the port forwards from
-the internet. Each resource is one settings page of its web interface, or one of its rule
-tables:
+ISP's router, which holds the WAN, the router advertisements that give the LAN its GUAs and
+the port forwards from the internet. Each resource is one settings page of its web interface,
+or one of its rule tables:
 
 | Location | Configuration |
 |---|---|
