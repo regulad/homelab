@@ -37,14 +37,22 @@
 		<radomainsearchlist></radomainsearchlist>
 		<radvd-dns>enabled</radvd-dns>
 	</opt2>
+{# LAN2, on VLAN 1 beside the upstream router and ahead of it by priority: the
+   LAN's preferred IPv6 router, with the ULA prefix and arawi's resolver. It
+   advertises every 20 to 60 seconds, as every lifetime pfSense or radvd derives
+   from the maximum interval is three times it, 180 seconds: the router's, its
+   ::/0 route's, the resolver's and the search list's. A client then drops an
+   arawi that stopped without withdrawing itself within three minutes, and
+   takes the upstream router. No shorter: Android ignores a lifetime under 180
+   seconds (its accept_ra_min_lft). #}
 	<opt3>
 		<ramode>unmanaged</ramode>
 		<rapriority>high</rapriority>
 		<rainterface></rainterface>
 		<ravalidlifetime></ravalidlifetime>
 		<rapreferredlifetime></rapreferredlifetime>
-		<raminrtradvinterval></raminrtradvinterval>
-		<ramaxrtradvinterval></ramaxrtradvinterval>
+		<raminrtradvinterval>20</raminrtradvinterval>
+		<ramaxrtradvinterval>60</ramaxrtradvinterval>
 		<raadvdefaultlifetime></raadvdefaultlifetime>
 		<radomainsearchlist></radomainsearchlist>
 		<radvd-dns>enabled</radvd-dns>
