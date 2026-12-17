@@ -11,6 +11,7 @@ repository and keys. Generated hosts are configured from
 |---|---|
 | `inventory/hardware.yml` | Hardware hosts by tailnet MagicDNS name, under the `hardware` group; network switches by SSH host, under the `switches` group |
 | `files/<switch>/running-config`, `running-config.j2` | A network switch's whole running configuration; the SG300s' as templates taking their password hashes from SOPS |
+| `files/<node>/` | Byte copies a role places on a Proxmox node, at their paths there: its `/etc/network/interfaces` |
 | `bin/with-switch-keys` | Runs a command with each SG300's `svc-ansible` key in a throwaway ssh-agent and OpenSSL's security level lowered (`openssl-legacy.cnf`) |
 | `plugins/` | The SG300s' cliconf (community.ciscosmb's, typing each command with one end of line, and working out and sending configuration changes), terminal and filter plugins |
 | `inventory/group_vars/`, `inventory/host_vars/<host>/` | Variables |
@@ -23,6 +24,7 @@ repository and keys. Generated hosts are configured from
 | `base` (shared) | Packages, admin user, timezone, and sshd hardening only where it is already policy | `hardware` |
 | `tailscale` (shared) | Tailscale client; joins only when `tailscale_join` is set | `hardware` |
 | `proxmox_cluster` | Proxmox and Ceph cluster settings that `bpg/proxmox` cannot manage | `proxmox_nodes` |
+| `ifupdown2` | A Proxmox node's network: `dhclient` behind a wrapper that drops DHCPv6 calls, over a dpkg diversion of the real one; and the node's whole `/etc/network/interfaces`, byte for byte from `files/<node>/`, read by ifupdown2's parser before it replaces the live one and loaded with `ifreload` when it changed | `proxmox_nodes` |
 | `resolvconf` | A host's resolvers from the network: resolvconf writes `resolv.conf` from the DHCP lease's, through dhclient, and the ones router advertisements carry, through rdnssd, those with a ULA first | `proxmox_nodes` |
 | `ceph_rgw` | The Ceph RADOS Gateway: each instance's `ceph.conf` section and unit, its options in Ceph's configuration database, its users with their S3 keys from the shared `rgw_keys`, and its buckets with their canned ACLs and policies, through its own `rgw_user` and `rgw_bucket` modules (`radosgw-admin`, and S3 requests it signs itself) | `proxmox_nodes` |
 | `usb_port_disable` | A udev rule that, when a listed USB controller appears bound to `xhci_hcd`, starts a service binding it afresh and disabling the listed ports, whose phantom devices would kill it, before Proxmox starts its guests | `usb_port_disable` |

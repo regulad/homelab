@@ -11,6 +11,16 @@
   roles:
     - proxmox_cluster
 
+# The Proxmox nodes' network: dhclient kept from DHCPv6, and each node's
+# interfaces file from files/<node>/.
+- name: Node network
+  hosts: proxmox_nodes
+  gather_facts: false
+  become: true
+  tags: [ifupdown2]
+  roles:
+    - ifupdown2
+
 # The Proxmox nodes' resolvers, from their DHCP lease and the LAN's router
 # advertisements.
 - name: Name resolution

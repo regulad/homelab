@@ -1,0 +1,4 @@
+---
+# The host's whole /etc/network/interfaces, a byte copy. It replaces the live
+# file, so a line missing here is removed from the host's network.
+ifupdown2_interfaces: "{{ inventory_dir }}/../files/{{ inventory_hostname }}/etc/network/interfaces"

@@ -1,0 +1,6 @@
+---
+# What Proxmox's own "Apply Configuration" runs (PVE::API2::Network).
+- name: Reload network interfaces
+  ansible.builtin.command:
+    argv: [ifreload, --all]
+  changed_when: true
