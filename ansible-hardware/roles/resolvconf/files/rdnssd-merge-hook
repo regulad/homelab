@@ -1,0 +1,16 @@
+#!/bin/sh
+# Managed by Ansible (resolvconf): rdnssd runs this whenever the resolvers it
+# learned from router advertisements change, and resolvconf takes them from it.
+# rdnssd lists them by expiry, latest first, which puts the upstream router's
+# ahead of the LAN's own, whose lifetime is shorter. The LAN's own has a ULA,
+# so those go first, then the rest in rdnssd's order.
+set -eu
+
+learned=/run/rdnssd/resolv.conf
+ula='^nameserver f[cd][0-9a-f][0-9a-f]:'
+
+{
+    grep -v '^nameserver ' "$learned" || true
+    grep -i "$ula" "$learned" || true
+    grep '^nameserver ' "$learned" | grep -iv "$ula" || true
+} | /usr/sbin/resolvconf -a 000.rdnssd

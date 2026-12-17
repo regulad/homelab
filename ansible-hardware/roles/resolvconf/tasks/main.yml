@@ -1,0 +1,88 @@
+---
+# The host's resolvers, taken from the network as any client takes them: the
+# DHCP lease's, which dhclient hands resolvconf through the hook resolvconf
+# ships, and the ones router advertisements carry, which rdnssd hands it.
+# resolvconf writes resolv.conf from both, and drops each as its lease or its
+# lifetime runs out. So the host resolves through arawi while arawi
+# advertises, and through the upstream router, whose advertisements carry a
+# resolver of its own, once arawi's have lapsed. No resolver's address is
+# written here.
+#
+# resolvconf's own order puts what rdnssd learned first, then the lease's, and
+# glibc reads the first three. Proxmox writes those three into each container
+# it starts that has no nameserver of its own and no
+# /etc/.pve-ignore.resolv.conf.
+
+# Its install keeps the resolvers resolv.conf held, as a record of its own
+# that lasts until the next boot, so the host resolves throughout.
+- name: Install resolvconf
+  ansible.builtin.package:
+    name: resolvconf
+    state: present
+
+# resolvconf's install makes this link; here it is declared, and put back
+# where something wrote a file in its place.
+- name: Resolvconf's resolv.conf as the resolver's
+  ansible.builtin.file:
+    path: /etc/resolv.conf
+    src: ../run/resolvconf/resolv.conf
+    state: link
+    force: true
+
+- name: Directory of the merge hook
+  ansible.builtin.file:
+    path: /usr/local/libexec
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Advertised resolvers in the LAN's order
+  ansible.builtin.copy:
+    src: rdnssd-merge-hook
+    dest: /usr/local/libexec/rdnssd-merge-hook
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart rdnssd
+
+- name: Directory of rdnssd's drop-ins
+  ansible.builtin.file:
+    path: /etc/systemd/system/rdnssd.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The package's unit takes its hook from /etc/default/rdnssd, which names the
+# package's own. A file's variables win over a unit's, so the file is left out.
+- name: Rdnssd runs that hook
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rdnssd.service.d/50-merge-hook.conf
+    content: |
+      # Managed by Ansible (resolvconf): the role's merge hook in place of the
+      # package's, which /etc/default/rdnssd names.
+      [Service]
+      EnvironmentFile=
+      Environment=MERGE_HOOK=/usr/local/libexec/rdnssd-merge-hook
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rdnssd
+
+# Installed after its hook and drop-in, so it never runs the package's hook,
+# which would hand resolvconf the upstream router's resolver first.
+- name: Install rdnssd
+  ansible.builtin.package:
+    name: rdnssd
+    state: present
+  register: resolvconf_rdnssd
+
+- name: Resolvconf and rdnssd running
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [resolvconf.service, rdnssd.service]
+  # A check run before the packages are installed has no units to look at.
+  ignore_errors: "{{ ansible_check_mode }}"
