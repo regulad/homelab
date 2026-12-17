@@ -7,7 +7,7 @@ resource "proxmox_backup_job" "weekly" {
   storage  = "cephfs"
   all      = true
   compress = "zstd"
-  exclude  = [proxmox_virtual_environment_vm.aboriginal.vm_id, proxmox_virtual_environment_vm.dodo.vm_id]
+  exclude  = [proxmox_virtual_environment_vm.aboriginal.vm_id, proxmox_virtual_environment_vm.dodo.vm_id, proxmox_virtual_environment_container.pbs.vm_id]
   fleecing = {
     enabled = true
     storage = "local-lvm"
