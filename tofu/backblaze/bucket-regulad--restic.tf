@@ -45,15 +45,12 @@ resource "b2_application_key" "restic" {
   bucket_ids = [b2_bucket.regulad_restic.bucket_id]
 }
 
-# The account's S3 endpoint, which names its region.
-data "b2_account_info" "this" {}
-
 # What the restic role reads, through the cloud.terraform.tf_output lookup.
 output "restic" {
   description = "The restic repository, and each host's key to it by short hostname."
   sensitive   = true
   value = {
-    repository = "s3:${trimprefix(data.b2_account_info.this.s3_api_url, "https://")}/${b2_bucket.regulad_restic.bucket_name}"
+    repository = "s3:${local.b2_s3_host}/${b2_bucket.regulad_restic.bucket_name}"
     keys = {
       for host, key in b2_application_key.restic : host => {
         access_key_id     = key.application_key_id

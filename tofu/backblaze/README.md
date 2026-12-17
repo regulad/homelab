@@ -6,7 +6,8 @@ adoption changed nothing. Fixes follow as separate, reviewed changes.
 
 | Location | Configuration |
 |---|---|
-| `bucket-<name>.tf` | One file per bucket: the bucket, then the keys restricted to it; `regulad-restic`'s also has the `restic` output |
+| `bucket-<name>.tf` | One file per bucket: the bucket, then the keys restricted to it; `regulad-restic`'s also has the `restic` output, and `regulad-pbs`'s the `pbs` output |
+| `account.tf`, `locals.tf` | The account's S3 endpoint, which every bucket's S3 clients reach |
 | `providers.tf`, `versions.tf` | Provider auth and pinned versions |
 | `state.tf` | Enforced state encryption and its passphrase input |
 
@@ -36,6 +37,19 @@ tofu -chdir=tofu/backblaze apply -replace='b2_application_key.restic["dodo"]'
 
 B2 deletes the old key as the plan replaces it, so the host's jobs fail until `site.yml`
 writes the new one to `/etc/restic-env`.
+
+## Proxmox Backup Server
+
+`bucket-regulad--pbs.tf` declares `regulad-pbs`, the bucket that holds Proxmox Backup
+Server's datastore, and PBS's key to it, restricted to that bucket and to the capabilities of
+the S3 operations PBS uses. The sensitive `pbs` output gives the account's S3 endpoint, its
+region, the bucket and the key, which the Ansible that configures PBS's S3 endpoint reads
+through the `cloud.terraform.tf_output` lookup. PBS addresses the bucket path-style, as
+restic does.
+
+Its lifecycle rule matters more here than anywhere: PBS's garbage collection deletes chunks
+through the S3 API, which only hides them, and a bucket that kept every version would keep
+their space.
 
 ## Running it
 
