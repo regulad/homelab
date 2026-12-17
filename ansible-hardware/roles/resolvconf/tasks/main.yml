@@ -14,7 +14,7 @@
 # /etc/.pve-ignore.resolv.conf.
 
 # Its install keeps the resolvers resolv.conf held, as a record of its own
-# that lasts until the next boot, so the host resolves throughout.
+# that lasts until the next boot.
 - name: Install resolvconf
   ansible.builtin.package:
     name: resolvconf
@@ -28,6 +28,25 @@
     src: ../run/resolvconf/resolv.conf
     state: link
     force: true
+
+# resolvconf 1.94's install starts its service, which writes a resolv.conf
+# naming no resolver, before it makes that record, and then writes nothing more:
+# on 2026-12-17 prodingus resolved nothing from its install on. So where
+# resolv.conf names no resolver, resolvconf writes its records out. Before the
+# install, a check run finds no file to read, and does nothing.
+- name: Read how many resolvers resolv.conf names
+  ansible.builtin.command:
+    argv: [grep, --count, ^nameserver, /run/resolvconf/resolv.conf]
+  register: resolvconf_named
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Resolvconf's records written out
+  ansible.builtin.command:
+    argv: [resolvconf, -u]
+  when: resolvconf_named.rc == 1
+  changed_when: true
 
 - name: Directory of the merge hook
   ansible.builtin.file:
