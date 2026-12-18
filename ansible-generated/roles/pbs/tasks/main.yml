@@ -5,7 +5,7 @@
 # localhost:8007, so nothing past the install runs before PBS does. command
 # has no check mode, so a check run ends by reporting what a run would change.
 # The datastore is only ever created here: one whose bucket another datastore
-# has used is restored by hand, as this role's README says.
+# has used is attached by hand, as this role's README says.
 
 - name: Proxmox's archive keyring
   ansible.builtin.get_url:

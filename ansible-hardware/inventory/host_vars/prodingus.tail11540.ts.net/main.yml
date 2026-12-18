@@ -208,7 +208,7 @@ clamav_exclude_paths:
 # each container's LXC configuration, written at its start, the firewall's
 # rule sets, and pve-manager's job states and lists of updates and appliances.
 # And LVM's own backups of its metadata, which every change to a volume
-# archives, as the weekly backup's fleecing volumes do, and prunes; lvm.conf
+# archives, as the daily backup's fleecing volumes do, and prunes; lvm.conf
 # stays watched. And what the host records of its hardware as it runs:
 # rasdaemon's database of the hardware errors it logs, which it also logs to
 # the journal, systemd-pstore's copies of the kernel's records of a crash, and

@@ -12,9 +12,9 @@ Fixes follow as separate, reviewed changes. `gonkputer` has one node, `prodingus
 | `firewall.tf` | Cluster-wide firewall options, and the security groups guests share: `mdns`, `udp` and `internet-only` |
 | `ha.tf` | HA rules; each HA resource lives with its guest |
 | `ceph.tf` | The Ceph pools `rbd_ssd` and `rbd_cmr`, the CephFS `cephfs`, and the MDS daemons `prodingus`, `prodingus1` and `prodingus2` |
-| `storage.tf` | The storages: `local` and `local-lvm` on the node, and `rbd`, `rbd_cmr` and `cephfs` on Ceph |
+| `storage.tf` | The storages: `local` and `local-lvm` on the node, `rbd`, `rbd_cmr` and `cephfs` on Ceph, and `pbs`, Proxmox Backup Server on the pbs container |
 | `mappings.tf` | PCI, USB and directory resource mappings |
-| `backup.tf` | The weekly backup job |
+| `backup.tf` | The daily backup job, to Proxmox Backup Server |
 | `access.tf` | The LDAP realm `home.arpa` and its single ACL |
 | `snippets.tf`, `snippets/<storage>/` | Hookscripts and cloud-init vendor files, byte for byte |
 | `locals.tf` | Values shared across files: the guest tag names in `local.tags`, and `tofu/shared`'s constants, such as the tailnet's ranges, through `module.shared` |

@@ -51,8 +51,8 @@ updates until May 2029.
 server rewrites it every few minutes and on shutdown. It holds the server's
 certificate and key, the administrator and hub password hashes, the DDNS key
 that owns the DDNS and VPN Azure names, and the RADIUS secret. The role never
-writes it: it was moved by hand, with both servers stopped. The weekly vzdump
-backs it up.
+writes it: it was moved by hand, with both servers stopped. The daily backup
+job backs it up, to Proxmox Backup Server.
 
 It sets `RadiusRequireMessageAuthenticator true` on the hub. The server then
 signs its RADIUS requests with a Message-Authenticator and requires one in
