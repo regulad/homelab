@@ -1,51 +1,7 @@
 ---
 # A Proxmox node's network, which ifupdown2 brings up from
-# /etc/network/interfaces: dhclient kept from DHCPv6, then that file.
-
-# The node takes no DHCPv6: as Parker found, the CR1000B's DHCPv6 server is not
-# standards-compliant. ifupdown2 squashes an interface's inet and inet6 stanzas
-# into one, which keeps the first's method, so where an interface's IPv4 comes
-# from DHCP it starts dhclient -6 there as well, whatever the inet6 stanza says
-# (iface.py's squash and addons/dhcp.py, in ifupdown2 3.3.0-1+pmx14). So
-# dhclient is a wrapper that drops any call with -6 and passes every other one
-# to the real dhclient, which a local dpkg diversion moved aside as
-# dhclient.orig.
-#
-# dpkg matches a diversion by the name a package ships, and isc-dhcp-client
-# ships /usr/sbin/dhclient, so that is the name diverted: an upgrade of the
-# package then unpacks to dhclient.orig, and leaves the wrapper alone. A
-# diversion of /sbin/dhclient, the name by which /sbin's link to /usr/sbin
-# shows the same file, covers nothing, and is removed where one was made by
-# hand. On such a host the real dhclient is aside already, so neither step
-# moves a file there.
-- name: Diversion of dhclient's other name removed
-  community.general.dpkg_divert:
-    path: /sbin/dhclient
-    state: absent
-    rename: false
-  vars:
-    aide_writes: [/var/lib/dpkg/diversions, /var/lib/dpkg/diversions-old]
-
-- name: Read whether the real dhclient is aside already
-  ansible.builtin.stat:
-    path: /usr/sbin/dhclient.orig
-  register: ifupdown2_dhclient_orig
-
-- name: Real dhclient moved aside
-  community.general.dpkg_divert:
-    path: /usr/sbin/dhclient
-    divert: /usr/sbin/dhclient.orig
-    rename: "{{ not ifupdown2_dhclient_orig.stat.exists }}"
-  vars:
-    aide_writes: [/usr/sbin/dhclient.orig, /var/lib/dpkg/diversions, /var/lib/dpkg/diversions-old]
-
-- name: Dhclient without DHCPv6
-  ansible.builtin.copy:
-    src: dhclient
-    dest: /usr/sbin/dhclient
-    owner: root
-    group: root
-    mode: "0755"
+# /etc/network/interfaces: that file, after the dhclient role, a dependency,
+# keeps dhclient from DHCPv6.
 
 # The node's whole network configuration, with the notes Proxmox and the
 # operator left in it. ifupdown2's parser reads the new file before it replaces

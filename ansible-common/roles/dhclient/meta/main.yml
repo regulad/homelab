@@ -1,0 +1,7 @@
+---
+galaxy_info:
+  author: Parker Wahle
+  description: dhclient behind a wrapper that drops DHCPv6 calls, over a dpkg diversion of the real one, where ifupdown2 brings up the network
+  license: AGPL-3.0
+  min_ansible_version: "2.21"
+dependencies: []

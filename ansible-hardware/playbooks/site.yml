@@ -11,13 +11,13 @@
   roles:
     - proxmox_cluster
 
-# The Proxmox nodes' network: dhclient kept from DHCPv6, and each node's
-# interfaces file from files/<node>/.
+# The Proxmox nodes' network: dhclient kept from DHCPv6 (dhclient, ifupdown2's
+# dependency), and each node's interfaces file from files/<node>/.
 - name: Node network
   hosts: proxmox_nodes
   gather_facts: false
   become: true
-  tags: [ifupdown2]
+  tags: [dhclient, ifupdown2]
   roles:
     - ifupdown2
 

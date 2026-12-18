@@ -4,4 +4,5 @@ galaxy_info:
   description: A Proxmox node's network through ifupdown2, its interfaces file byte for byte, with dhclient kept from DHCPv6
   license: AGPL-3.0
   min_ansible_version: "2.21"
-dependencies: []
+# ifupdown2 starts dhclient -6 on a node's DHCP interface (dhclient role).
+dependencies: [dhclient]

@@ -15,6 +15,16 @@
   roles:
     - lxc_guest
 
+# The Debian containers, whose network ifupdown2 brings up from the interfaces
+# file Proxmox writes: dhclient kept from DHCPv6, as on the nodes.
+- name: DHCP client
+  hosts: debian:&proxmox_containers
+  gather_facts: false
+  become: true
+  tags: [dhclient]
+  roles:
+    - dhclient
+
 # systemd-resolved, and its mDNS, on every homelab host that runs it; the OCI
 # instances' networks carry no multicast.
 - name: Name resolution and mDNS
