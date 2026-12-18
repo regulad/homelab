@@ -70,6 +70,32 @@
         # APT refuses a file it cannot parse, before it replaces the live one.
         validate: apt-config -c %s dump
 
+    - name: Daily upgrade's drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/apt-daily-upgrade.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Daily upgrade finishes an interrupted dpkg first
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/apt-daily-upgrade.service.d/auto_updates-dpkg.conf
+        content: |
+          # Managed by Ansible (auto_updates). This is a workaround for
+          # https://bugs.debian.org/838369: apt.systemd.daily exits 0 when
+          # `apt-get check` fails, which it does while dpkg's journal holds an
+          # interrupted run, so unattended-upgrade, whose AutoFixInterruptedDpkg
+          # would finish that run, never starts. This runs the same dpkg, on the
+          # same test of the journal, before apt.systemd.daily. A failure fails
+          # the unit, where the daily run would otherwise pass in silence.
+          [Service]
+          ExecStartPre=/bin/sh -c 'if ls -A /var/lib/dpkg/updates | grep -q "^[0-9]"; then exec /usr/bin/dpkg --force-confold --configure -a; fi'
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload systemd for the daily upgrade
+
     - name: Daily APT timers
       ansible.builtin.systemd_service:
         name: "{{ item }}"

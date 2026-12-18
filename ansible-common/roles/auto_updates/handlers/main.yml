@@ -1,0 +1,5 @@
+---
+# The drop-in applies from the daily upgrade's next start.
+- name: Reload systemd for the daily upgrade
+  ansible.builtin.systemd_service:
+    daemon_reload: true
