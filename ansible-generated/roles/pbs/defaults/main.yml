@@ -24,8 +24,9 @@ pbs_gc_schedule: daily
 # settings: endpoint (a host name), region, bucket, access_key_id and
 # secret_access_key. path_style addresses the bucket in the path rather than
 # the host name, and provider_quirks lists what the provider lacks
-# (skip-if-none-match-header, delete-objects-via-delete-object).
-pbs_s3_endpoint: s3
+# (skip-if-none-match-header, delete-objects-via-delete-object). PBS takes an
+# ID of 3 to 32 characters.
+pbs_s3_endpoint: s3-endpoint
 pbs_s3: {}
 pbs_s3_path_style: false
 pbs_s3_provider_quirks: []

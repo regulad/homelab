@@ -8,7 +8,7 @@ pbs_datastore_path: /mnt/datastore/gonkputer
 
 # B2, addressed path-style as restic addresses it, without the If-None-Match
 # header, which B2's S3 API does not support.
-pbs_s3_endpoint: b2
+pbs_s3_endpoint: backblaze
 pbs_s3_path_style: true
 pbs_s3_provider_quirks: [skip-if-none-match-header]
 
