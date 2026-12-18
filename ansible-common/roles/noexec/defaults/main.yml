@@ -11,7 +11,10 @@ noexec_paths:
 # The package manager's copies of its own state, which AIDE does not watch
 # (aide role): dpkg's and apt's daily ones in /var/backups, on Debian and Ubuntu.
 noexec_paths_packages: "{{ [] if 'rhel' in group_names else ['/var/backups'] }}"
-# Each host's additions, such as an application's logs.
+# Each host's additions, such as an application's logs. systemd makes a path
+# that does not exist yet as its mount point, root's and 0755, so a program
+# that makes its own directory, for an owner of its own, finds it made: the
+# role that installs the program sets that owner first, as the pbs role does.
 noexec_paths_host: []
 
 # Services that alone use a path above, each with the paths it uses. Each

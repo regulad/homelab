@@ -38,6 +38,18 @@
     update_cache: true
   when: pbs_keyring_file is changed or pbs_sources is changed
 
+# PBS's state, which proxmox-backup-api gives its backup user, Debian's own, as
+# it makes it: an existing directory it leaves as it is, and the proxy, running
+# as that user, then cannot make its own below it. The noexec bind's mount
+# unit makes the directory before PBS is installed (host_vars).
+- name: PBS's state directory, its backup user's
+  ansible.builtin.file:
+    path: /var/lib/proxmox-backup
+    state: directory
+    owner: backup
+    group: backup
+    mode: "0755"
+
 # Without its Recommends, among them ifupdown2 and zfsutils-linux, which have
 # no place in a container; never proxmox-backup, which brings Proxmox's kernel.
 # A check run before the repository is in place cannot find the package.
@@ -73,6 +85,16 @@
 - name: Proxmox Backup Server's configuration
   when: pbs_package.stdout == 'installed'
   block:
+    # The package starts them as it installs; started here too, so that a daemon
+    # that stopped, or failed, as the proxy did without its state directory,
+    # runs again.
+    - name: PBS's daemons running, and at each boot
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop: [proxmox-backup.service, proxmox-backup-proxy.service]
+
     - name: Wait for PBS's API
       ansible.builtin.wait_for:
         host: localhost
