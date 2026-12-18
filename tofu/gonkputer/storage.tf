@@ -64,3 +64,19 @@ resource "proxmox_storage_cephfs" "cephfs" {
     prevent_destroy = true
   }
 }
+
+# Proxmox Backup Server on the pbs container, which keeps gonkputer's backups in
+# B2 (ansible-generated's pbs role, whose pbs_servers group names the datastore
+# and the login). Proxmox VE signs in as pve@pbs, pins the fingerprint of PBS's
+# self-signed certificate, and encrypts each backup with var.pbs_encryption_key
+# before it leaves the node.
+resource "proxmox_storage_pbs" "pbs" {
+  id             = "pbs"
+  server         = "${proxmox_virtual_environment_container.pbs.initialization[0].hostname}.${local.guest_domain}"
+  datastore      = "gonkputer"
+  username       = "pve@pbs"
+  password       = random_password.pbs_pve.result
+  fingerprint    = "ab:c4:68:24:c7:99:cc:91:dc:3c:95:4f:ce:01:0b:a5:34:38:6d:8b:59:a2:eb:fb:47:64:dd:46:42:3a:17:08" # PBS's certificate, until 3026, from `proxmox-backup-manager cert info` on pbs
+  encryption_key = var.pbs_encryption_key
+  content        = ["backup"]
+}

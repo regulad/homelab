@@ -13,3 +13,10 @@ moved {
   from = proxmox_haresource.softether_container
   to   = proxmox_haresource.softether
 }
+
+# The backup job took the label daily as it moved from CephFS to Proxmox Backup
+# Server, every day rather than every Sunday.
+moved {
+  from = proxmox_backup_job.weekly
+  to   = proxmox_backup_job.daily
+}

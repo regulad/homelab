@@ -54,10 +54,11 @@ resource "proxmox_virtual_environment_container" "pbs" {
   # chunks and the metadata it works from, for which Proxmox recommends 64 to
   # 128 GiB. Declared at creation, since adding a mount point later replaces
   # the container. Proxmox's backups skip a volume mount point unless backup is
-  # set.
+  # set. It holds only chunks and their metadata: nothing on it is run, nor is a
+  # device or setuid.
   mount_point {
     backup        = false
-    mount_options = ["discard", "lazytime"]
+    mount_options = ["discard", "lazytime", "nodev", "noexec", "nosuid"]
     path          = "/mnt/datastore/gonkputer"
     size          = "64G"
     volume        = "rbd"
