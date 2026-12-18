@@ -27,14 +27,13 @@ host_files_directories:
   # chatgpt-ranges's output, which memory.regulad.xyz's site imports.
   - path: /var/lib/caddy-ranges
     mode: "0755"
-  # kodi.regulad.xyz's web root, which kodi-publish fills. The mode applies to
-  # everything under it: X keeps directories searchable without making the
-  # files each publish writes executable.
+  # kodi.regulad.xyz's web root, handed to kodi-publish. What it holds is
+  # kodi-plugins' publisher's, which writes it as that user, so only the
+  # directory itself is declared here.
   - path: /srv/kodi
     owner: kodi-publish
     group: kodi-publish
-    mode: u=rwX,go=rX
-    recurse: true
+    mode: "0755"
 host_files_list:
   # xcaddy's apt repository.
   - path: /usr/share/keyrings/caddy-xcaddy-archive-keyring.gpg
