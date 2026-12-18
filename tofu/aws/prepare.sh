@@ -73,14 +73,24 @@ _homelab_aws_prepare() {
         echo 'prepare.sh: unexpected aws input file: expected a state_encryption_passphrase input.' >&2
         return 1
     fi
-    if [ -e "$destination" ]; then
+    if [ -e "$destination" ] && [ -z "${HOMELAB_REPLACE_INPUTS-}" ]; then
         # Compare data, not formatting. Preserve any differing local edits.
         if [ "$(jq -S -c . "$destination")" != "$(printf '%s\n' "$plaintext" | jq -S -c .)" ]; then
             echo 'prepare.sh: secrets.auto.tfvars.json has local edits. Preserve them before decrypting updated inputs.' >&2
             return 1
         fi
     else
-        (umask 077 && printf '%s\n' "$plaintext" >"$destination") || return 1
+        # Written beside it, readable by its owner alone (mktemp), and renamed
+        # into place, so that a reader never finds it missing or half written,
+        # as when tasks/tofu.sh replaces it (HOMELAB_REPLACE_INPUTS).
+        (
+            temporary=$(mktemp "$destination.XXXXXX") || exit 1
+            if printf '%s\n' "$plaintext" >"$temporary" && mv -f "$temporary" "$destination"; then
+                exit 0
+            fi
+            rm -f "$temporary"
+            exit 1
+        ) || return 1
     fi
     keyfile=$(umask 077 && mktemp "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/homelab-aws-key.XXXXXX") || return 1
     helper_status=0

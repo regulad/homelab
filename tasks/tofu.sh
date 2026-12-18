@@ -23,10 +23,15 @@ done
 # The checked-in SOPS file is the root's only source of its inputs: its
 # decrypted copy is written afresh, so that a copy left from an older commit,
 # as a rebase leaves one, never trips prepare.sh's guard against local edits.
-rm -f "$top/tofu/$root/secrets.auto.tfvars.json"
+# prepare.sh replaces it by a rename, so that a command reading it meanwhile,
+# such as a check's tf_output lookup through ansible-generated/bin, never finds
+# it missing.
+# shellcheck disable=SC2034 # read by the prepare.sh sourced below
+HOMELAB_REPLACE_INPUTS=1
 # prepare.sh is written for an interactive shell: no -e or -u, and its report
 # goes to stderr so that `tofu output -json` stays the only stdout.
 set +eu
 . "$top/tofu/$root/prepare.sh" >&2 || exit 1
 set -eu
+unset HOMELAB_REPLACE_INPUTS
 exec tofu -chdir="$top/tofu/$root" "$@"

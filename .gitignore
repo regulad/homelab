@@ -19,6 +19,8 @@ terraform.rc
 # Variable files may hold secrets; commit only *.sops.json variants.
 *.tfvars
 *.tfvars.json
+# A prepare.sh's decrypted inputs while it writes them, before their rename.
+*.tfvars.json.*
 # Raw `tofu plan -generate-config-out` output can contain plaintext secrets; refactor it before committing.
 generated*.tf
 # Output of the OCI resource-discovery exporter (reference only; its state file must never be committed).

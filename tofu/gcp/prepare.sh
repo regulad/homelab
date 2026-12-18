@@ -62,14 +62,24 @@ _homelab_gcp_prepare() {
         echo 'prepare.sh: unexpected gcp input file: expected a state_encryption_passphrase input.' >&2
         return 1
     fi
-    if [ -e "$destination" ]; then
+    if [ -e "$destination" ] && [ -z "${HOMELAB_REPLACE_INPUTS-}" ]; then
         # Compare data, not formatting. Preserve any differing local edits.
         if [ "$(jq -S -c . "$destination")" != "$(printf '%s\n' "$plaintext" | jq -S -c .)" ]; then
             echo 'prepare.sh: secrets.auto.tfvars.json has local edits. Preserve them before decrypting updated inputs.' >&2
             return 1
         fi
     else
-        (umask 077 && printf '%s\n' "$plaintext" >"$destination") || return 1
+        # Written beside it, readable by its owner alone (mktemp), and renamed
+        # into place, so that a reader never finds it missing or half written,
+        # as when tasks/tofu.sh replaces it (HOMELAB_REPLACE_INPUTS).
+        (
+            temporary=$(mktemp "$destination.XXXXXX") || exit 1
+            if printf '%s\n' "$plaintext" >"$temporary" && mv -f "$temporary" "$destination"; then
+                exit 0
+            fi
+            rm -f "$temporary"
+            exit 1
+        ) || return 1
     fi
     for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_ENDPOINT_URL_S3; do
         value=$(printf '%s\n' "$backend" | sed -n "s/^$name=//p" | head -n 1)
