@@ -290,6 +290,16 @@
   roles:
     - basic_memory
 
+# Proxmox Backup Server from Proxmox's repository, its datastore in B2 behind
+# a local cache, the login gonkputer backs up with, and its garbage collection
+# and verify jobs.
+- name: Proxmox Backup Servers
+  hosts: pbs_servers
+  become: true
+  tags: [pbs]
+  roles:
+    - pbs
+
 # The facts of the hosts this run changed, gathered again (facts.yml).
 - name: Facts gathered afresh after this run
   ansible.builtin.import_playbook: ../../ansible-common/playbooks/facts.yml

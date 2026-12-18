@@ -1,0 +1,29 @@
+---
+# Proxmox Backup Server (pbs role), whose datastore keeps its chunks in B2.
+
+# gonkputer's backups, cached on the container's own disk, the mount point
+# tofu/gonkputer's lxc-pbs.tf gives it.
+pbs_datastore: gonkputer
+pbs_datastore_path: /mnt/datastore/gonkputer
+
+# B2, addressed path-style as restic addresses it, without the If-None-Match
+# header, which B2's S3 API does not support.
+pbs_s3_endpoint: b2
+pbs_s3_path_style: true
+pbs_s3_provider_quirks: [skip-if-none-match-header]
+
+# The datastore's bucket and the key that reaches it through B2's S3 API, with
+# the account's endpoint and region: tofu/backblaze's pbs output, read on the
+# operator's machine, which needs tofu/backblaze/prepare.sh's inputs.
+pbs_s3: >-
+  {{ lookup('cloud.terraform.tf_output', 'pbs',
+            project_path=inventory_dir ~ '/../../tofu/backblaze',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
+
+# The password of pbs_pve_user, which gonkputer's PBS storage signs in with:
+# tofu/gonkputer's pbs_pve_password output, read by the stage's tofu-gonkputer
+# on the operator's machine, which needs tofu/gonkputer/prepare.sh run first.
+pbs_pve_password: >-
+  {{ lookup('cloud.terraform.tf_output', 'pbs_pve_password',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}

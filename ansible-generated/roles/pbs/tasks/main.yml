@@ -1,0 +1,283 @@
+---
+# Proxmox Backup Server on Debian, from Proxmox's pbs-no-subscription
+# repository, set up through proxmox-backup-manager: each setting is read back
+# first and set only where it differs. The CLI calls PBS's API on
+# localhost:8007, so nothing past the install runs before PBS does. command
+# has no check mode, so a check run ends by reporting what a run would change.
+# The datastore is only ever created here: one whose bucket another datastore
+# has used is restored by hand, as this role's README says.
+
+- name: Proxmox's archive keyring
+  ansible.builtin.get_url:
+    url: "{{ pbs_keyring_url }}"
+    dest: "{{ pbs_keyring }}"
+    checksum: sha256:{{ pbs_keyring_sha256 }}
+    owner: root
+    group: root
+    mode: "0644"
+  register: pbs_keyring_file
+
+- name: Proxmox's pbs-no-subscription repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/proxmox.sources
+    content: |
+      # Managed by Ansible (pbs).
+      Types: deb
+      URIs: http://download.proxmox.com/debian/pbs
+      Suites: {{ pbs_suite }}
+      Components: pbs-no-subscription
+      Signed-By: {{ pbs_keyring }}
+    owner: root
+    group: root
+    mode: "0644"
+  register: pbs_sources
+
+# Before the install, which a handler would come after.
+- name: Read Proxmox's repository  # noqa: no-handler
+  ansible.builtin.apt:
+    update_cache: true
+  when: pbs_keyring_file is changed or pbs_sources is changed
+
+# Without its Recommends, among them ifupdown2 and zfsutils-linux, which have
+# no place in a container; never proxmox-backup, which brings Proxmox's kernel.
+# A check run before the repository is in place cannot find the package.
+- name: Install Proxmox Backup Server
+  ansible.builtin.apt:
+    name: proxmox-backup-server
+    install_recommends: false
+    state: present
+  when: not (ansible_check_mode and (pbs_keyring_file is changed or pbs_sources is changed))
+
+# The package ships its enterprise repository enabled, as a conffile, which
+# answers 401 without a subscription and so fails every apt update. dpkg
+# leaves a conffile its operator deleted deleted through upgrades, unless
+# told --force-confmiss.
+- name: Proxmox's enterprise repository removed
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/pbs-enterprise.sources
+    state: absent
+
+- name: Whether Proxmox Backup Server is installed
+  ansible.builtin.command: dpkg-query --show --showformat=${db:Status-Status} proxmox-backup-server
+  register: pbs_package
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+- name: What a run would set up
+  ansible.builtin.debug:
+    msg: A run installs Proxmox Backup Server, then sets up its S3 endpoint, datastore, logins and jobs.
+  when: pbs_package.stdout != 'installed'
+  changed_when: true
+
+- name: Proxmox Backup Server's configuration
+  when: pbs_package.stdout == 'installed'
+  block:
+    - name: Wait for PBS's API
+      ansible.builtin.wait_for:
+        host: localhost
+        port: 8007
+        timeout: 120
+
+    - name: Read PBS's configuration
+      ansible.builtin.command: proxmox-backup-manager {{ item }} --output-format json
+      loop: [user list, acl list, s3 endpoint list, datastore list, verify-job list]
+      register: pbs_config_read
+      check_mode: false
+      changed_when: false
+
+    - name: PBS's configuration as it is
+      ansible.builtin.set_fact:
+        pbs_live: "{{ pbs_config_read.results | items2dict(key_name='item', value_name='stdout') }}"
+
+    - name: What PBS has of what is declared
+      ansible.builtin.set_fact:
+        pbs_root_live: "{{ pbs_live['user list'] | from_json | selectattr('userid', 'eq', 'root@pam') | first }}"
+        pbs_pve_exists: "{{ pbs_live['user list'] | from_json | selectattr('userid', 'eq', pbs_pve_user) | list | length > 0 }}"
+        pbs_acl_present: >-
+          {{ pbs_live['acl list'] | from_json
+             | selectattr('ugid', 'eq', pbs_pve_user)
+             | selectattr('path', 'eq', '/datastore/' ~ pbs_datastore)
+             | selectattr('roleid', 'eq', pbs_pve_role)
+             | selectattr('propagate') | list | length > 0 }}
+        pbs_s3_live: "{{ pbs_live['s3 endpoint list'] | from_json | selectattr('id', 'eq', pbs_s3_endpoint) | first | default({}) }}"
+        pbs_datastore_live: "{{ pbs_live['datastore list'] | from_json | selectattr('name', 'eq', pbs_datastore) | first | default({}) }}"
+        pbs_verify_live: "{{ pbs_live['verify-job list'] | from_json | selectattr('id', 'eq', pbs_verify_job) | first | default({}) }}"
+
+    - name: What differs from what is declared
+      ansible.builtin.set_fact:
+        pbs_root_email_differs: "{{ pbs_root_live.email | default('') != pbs_root_email }}"
+        pbs_s3_differs: >-
+          {{ pbs_s3_live != {}
+             and (pbs_s3_live.endpoint != pbs_s3.endpoint
+                  or pbs_s3_live.region | default('') != pbs_s3.region
+                  or pbs_s3_live['access-key'] != pbs_s3.access_key_id
+                  or pbs_s3_live['path-style'] | default(false) | bool != pbs_s3_path_style | bool
+                  or pbs_s3_live['provider-quirks'] | default([]) | sort != pbs_s3_provider_quirks | sort) }}
+        pbs_gc_differs: "{{ pbs_datastore_live != {} and pbs_datastore_live['gc-schedule'] | default('') != pbs_gc_schedule }}"
+        pbs_verify_differs: >-
+          {{ pbs_verify_live != {}
+             and (pbs_verify_live.store != pbs_datastore
+                  or pbs_verify_live.schedule | default('') != pbs_verify_schedule
+                  or not pbs_verify_live['ignore-verified'] | default(true) | bool
+                  or pbs_verify_live['outdated-after'] | default(0) | int != pbs_verify_outdated_after | int) }}
+
+    # The backend and the cache's path are fixed when the datastore is made.
+    - name: The datastore's backend and cache are the declared ones
+      ansible.builtin.assert:
+        that:
+          - pbs_datastore_live.path == pbs_datastore_path
+          - pbs_backend_live.type | default('') == 's3'
+          - pbs_backend_live.client | default('') == pbs_s3_endpoint
+          - pbs_backend_live.bucket | default('') == pbs_s3.bucket
+        fail_msg: >-
+          {{ pbs_datastore }} is at {{ pbs_datastore_live.path }} with the backend
+          {{ pbs_datastore_live.backend | default('(none)') }}, which no update can change.
+        quiet: true
+      vars:
+        pbs_backend_live: "{{ dict(pbs_datastore_live.backend | default('') | split(',') | select | map('split', '=') | list) }}"
+      when: pbs_datastore_live != {}
+
+    # PBS mails job results to root@pam's address.
+    - name: The root@pam login's address
+      ansible.builtin.command:
+        argv: [proxmox-backup-manager, user, update, root@pam, --email, "{{ pbs_root_email }}"]
+      changed_when: true
+      when: pbs_root_email_differs
+      vars:
+        aide_writes: [/etc/proxmox-backup/user.cfg, /etc/proxmox-backup/.user.lck]
+
+    # PBS keeps the secret key in s3.cfg, which a list never shows; a B2 key's
+    # secret changes only with its ID, so a new ID is a new key. An update sets
+    # the quirks as listed, or deletes them where none are.
+    - name: The S3 endpoint
+      ansible.builtin.command:
+        argv: >-
+          {{ ['proxmox-backup-manager', 's3', 'endpoint', 'create' if pbs_s3_live == {} else 'update', pbs_s3_endpoint,
+              '--endpoint', pbs_s3.endpoint, '--region', pbs_s3.region,
+              '--access-key', pbs_s3.access_key_id, '--secret-key', pbs_s3.secret_access_key,
+              '--path-style', pbs_s3_path_style | bool | string | lower]
+             + pbs_s3_provider_quirks | map('regex_replace', '^', '--provider-quirks=') | list
+             + (['--delete', 'provider-quirks'] if pbs_s3_live != {} and pbs_s3_provider_quirks | length == 0 else []) }}
+      changed_when: true
+      no_log: true
+      when: pbs_s3_live == {} or pbs_s3_differs
+      vars:
+        aide_writes: [/etc/proxmox-backup/s3.cfg, /etc/proxmox-backup/.s3.lck]
+
+    # With text output the CLI follows the creation's task until it ends, and
+    # fails with it. Creation checks that the bucket answers and claims it with
+    # an in-use marker, which it refuses to take from another host's datastore.
+    - name: Create the datastore
+      ansible.builtin.command:
+        argv:
+          - proxmox-backup-manager
+          - datastore
+          - create
+          - "{{ pbs_datastore }}"
+          - "{{ pbs_datastore_path }}"
+          - --backend
+          - type=s3,client={{ pbs_s3_endpoint }},bucket={{ pbs_s3.bucket }}
+          - --gc-schedule
+          - "{{ pbs_gc_schedule }}"
+      changed_when: true
+      when: pbs_datastore_live == {}
+      vars:
+        aide_writes: [/etc/proxmox-backup/datastore.cfg, /etc/proxmox-backup/.datastore.lck]
+
+    - name: The datastore's garbage collection schedule
+      ansible.builtin.command:
+        argv: [proxmox-backup-manager, datastore, update, "{{ pbs_datastore }}", --gc-schedule, "{{ pbs_gc_schedule }}"]
+      changed_when: true
+      when: pbs_gc_differs
+      vars:
+        aide_writes: [/etc/proxmox-backup/datastore.cfg, /etc/proxmox-backup/.datastore.lck]
+
+    - name: Create the Proxmox VE login
+      ansible.builtin.command:
+        argv: [proxmox-backup-manager, user, create, "{{ pbs_pve_user }}", --password, "{{ pbs_pve_password }}"]
+      changed_when: true
+      no_log: true
+      when: not pbs_pve_exists
+      vars:
+        aide_writes: [/etc/proxmox-backup/user.cfg, /etc/proxmox-backup/.user.lck, /etc/proxmox-backup/shadow.json, /etc/proxmox-backup/shadow.json.lock]
+
+    # A login with the declared password. A wrong one is answered after about
+    # three seconds and logged as an authentication failure. The request never
+    # leaves the host's loopback, so the certificate is not checked.
+    - name: Whether the Proxmox VE login has its password
+      ansible.builtin.uri:
+        url: https://localhost:8007/api2/json/access/ticket
+        method: POST
+        body_format: form-urlencoded
+        body:
+          username: "{{ pbs_pve_user }}"
+          password: "{{ pbs_pve_password }}"
+        validate_certs: false
+        status_code: [200, 401]
+      register: pbs_pve_login
+      check_mode: false
+      no_log: true
+      when: pbs_pve_exists
+
+    # user update ignores --password: root sets one through the API's
+    # /access/password, which asks root@pam for no current password.
+    - name: The Proxmox VE login's password
+      ansible.builtin.command:
+        argv:
+          - proxmox-backup-debug
+          - api
+          - set
+          - /access/password
+          - --userid
+          - "{{ pbs_pve_user }}"
+          - --password
+          - "{{ pbs_pve_password }}"
+      changed_when: true
+      no_log: true
+      when: pbs_pve_exists and pbs_pve_login.status == 401
+      vars:
+        aide_writes: [/etc/proxmox-backup/shadow.json, /etc/proxmox-backup/shadow.json.lock]
+
+    - name: The Proxmox VE login's role on the datastore
+      ansible.builtin.command:
+        argv: [proxmox-backup-manager, acl, update, "/datastore/{{ pbs_datastore }}", "{{ pbs_pve_role }}", --auth-id, "{{ pbs_pve_user }}"]
+      changed_when: true
+      when: not pbs_acl_present
+      vars:
+        aide_writes: [/etc/proxmox-backup/acl.cfg, /etc/proxmox-backup/.acl.lck]
+
+    - name: The verify job
+      ansible.builtin.command:
+        argv:
+          - proxmox-backup-manager
+          - verify-job
+          - "{{ 'create' if pbs_verify_live == {} else 'update' }}"
+          - "{{ pbs_verify_job }}"
+          - --store
+          - "{{ pbs_datastore }}"
+          - --schedule
+          - "{{ pbs_verify_schedule }}"
+          - --ignore-verified
+          - "true"
+          - --outdated-after
+          - "{{ pbs_verify_outdated_after }}"
+      changed_when: true
+      when: pbs_verify_live == {} or pbs_verify_differs
+      vars:
+        aide_writes: [/etc/proxmox-backup/verification.cfg, /etc/proxmox-backup/.verification.lck]
+
+    - name: What a run would change
+      ansible.builtin.debug:
+        msg:
+          root_email: "{{ pbs_root_email_differs }}"
+          s3_endpoint: "{{ 'create' if pbs_s3_live == {} else ('update' if pbs_s3_differs else 'unchanged') }}"
+          datastore: "{{ 'create' if pbs_datastore_live == {} else ('gc schedule' if pbs_gc_differs else 'unchanged') }}"
+          pve_login: "{{ 'create' if not pbs_pve_exists else ('password' if pbs_pve_login.status == 401 else 'unchanged') }}"
+          acl: "{{ not pbs_acl_present }}"
+          verify_job: "{{ 'create' if pbs_verify_live == {} else ('update' if pbs_verify_differs else 'unchanged') }}"
+      when: ansible_check_mode
+      changed_when: >-
+        pbs_root_email_differs or pbs_s3_live == {} or pbs_s3_differs or pbs_datastore_live == {}
+        or pbs_gc_differs or not pbs_pve_exists or pbs_pve_login.status == 401 or not pbs_acl_present
+        or pbs_verify_live == {} or pbs_verify_differs

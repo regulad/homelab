@@ -1,0 +1,22 @@
+---
+# Proxmox Backup Server, which keeps gonkputer's backups in B2 behind a cache on
+# a disk of its own (pbs role; group_vars pbs_servers.yml). Proxmox VE backs up
+# to it as pve@pbs, over TLS on 8007, pinning its certificate's fingerprint
+# (tofu/gonkputer).
+
+# PBS's job states and statistics, which its daemons rewrite as they work, are
+# bound noexec, and each daemon requires the bind.
+noexec_paths_host: [/var/lib/proxmox-backup]
+noexec_services_host:
+  proxmox-backup.service: [/var/lib/proxmox-backup]
+  proxmox-backup-proxy.service: [/var/lib/proxmox-backup]
+
+# Not checked by AIDE: the datastore's cache, whose chunks PBS fetches and
+# evicts as it works; PBS's state above; and domains.cfg, which
+# proxmox-backup-api saves at each start, unchanged. The rest of
+# /etc/proxmox-backup, its users, ACLs, S3 endpoint and jobs, stays watched.
+aide_exclude_paths_host: "{{ [pbs_datastore_path, '/etc/proxmox-backup/domains.cfg'] + noexec_paths_host }}"
+
+# The cache holds chunks the backups encrypt before they leave Proxmox VE, so a
+# scan could find nothing there.
+clamav_exclude_paths: ["{{ pbs_datastore_path }}"]

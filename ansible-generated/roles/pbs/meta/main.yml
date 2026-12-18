@@ -1,0 +1,7 @@
+---
+galaxy_info:
+  author: Parker Wahle
+  description: Proxmox Backup Server from Proxmox's repository, its S3 datastore, the login a Proxmox VE cluster backs up with, and its jobs
+  license: AGPL-3.0
+  min_ansible_version: "2.21"
+dependencies: []
