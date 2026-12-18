@@ -751,10 +751,11 @@ restic_jobs:
     # stopped for the run with the mounts, stacks and smbd built on it.
     mounts: [mnt-restic.service]
     policies:
-      # Each host's own backups, untagged: as the guests' weekly vzdump job to
-      # CephFS keeps its (tofu/gonkputer/backup.tf's prune_backups).
+      # Each host's own backups, untagged: the weekly and monthly ones that the
+      # guests' daily backups to Proxmox Backup Server keep
+      # (tofu/gonkputer/backup.tf's prune_backups), as the hosts back up weekly.
       - tag: ""
-        keep: {weekly: 2}
+        keep: {weekly: 4, monthly: 3}
       # prodingus's CephFS and urbackup image, and the RGW: the latest only.
       - tag: cephfs
         keep: {last: 1}
