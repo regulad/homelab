@@ -12,10 +12,14 @@
 - name: Unattended-upgrades
   when: auto_updates_family == 'debian'
   block:
+    # A new container's template carries stale package lists, whose versions
+    # the archive may have dropped since, so they are refreshed first.
     - name: Install unattended-upgrades
-      ansible.builtin.package:
+      ansible.builtin.apt:
         name: unattended-upgrades
         state: present
+        update_cache: true
+        cache_valid_time: 86400
 
     - name: Periodic APT runs
       ansible.builtin.copy:
