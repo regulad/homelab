@@ -1,13 +1,13 @@
 # One Ansible step: a stage, or one host of it. The root Taskfile includes this
 # with STAGE, and either EXCEPT, a host the stage leaves to a step of its own, or
-# HOST and STEP, for that host's step; HOST and EXCEPT may name a group. WRAP
-# runs each ansible-playbook inside a command of the stage's bin. AGENTS.md
-# § Tasks is the manual.
+# HOST and HOST_STEP, the name of that host's step; HOST and EXCEPT may name a
+# group. WRAP runs each ansible-playbook inside a command of the stage's bin.
+# AGENTS.md § Tasks is the manual.
 version: "3"
 
 vars:
   RUN: '{{if .WRAP}}WRAP={{.WRAP}} {{end}}{{if .CACHE}}CACHE={{.CACHE}} {{end}}tasks/ansible.sh {{.STAGE}} playbooks/site.yml'
-  SIGNAL: '{{default .STAGE .STEP}}'
+  SIGNAL: '{{default .STAGE .HOST_STEP}}'
   # The hosts this step covers, as an Ansible pattern. Its parts are separated
   # by commas, as is LIMIT's list of hosts that a check or apply prefixes to
   # it: once a pattern holds a comma, Ansible splits on commas alone, so a
@@ -96,18 +96,18 @@ tasks:
     # go-task skips the check only while this exists too: a check that found
     # a change, a failure or an unreachable host on any host removes it.
     generates:
-      - '{{.CLEAN_DIR}}/{{default .STAGE .STEP}}'
+      - '{{.CLEAN_DIR}}/{{.SIGNAL}}'
     set: [pipefail]
     cmds:
       - |
-        mkdir -p "$(dirname {{.CLEAN_DIR}}/{{default .STAGE .STEP}})"
+        mkdir -p "$(dirname {{.CLEAN_DIR}}/{{.SIGNAL}})"
         log=$(mktemp)
         status=0
         {{.RUN}} --check --limit '{{.HOSTS}}' 2>&1 | tee "$log" || status=$?
         if [ "$status" = 0 ] && awk '/ : ok=[0-9]/ { for (i = 3; i <= NF; i++) { split($i, f, "="); if ((f[1] == "changed" || f[1] == "unreachable" || f[1] == "failed") && f[2] > 0) dirty = 1 } } END { exit dirty }' "$log"; then
-          touch {{.CLEAN_DIR}}/{{default .STAGE .STEP}}
+          touch {{.CLEAN_DIR}}/{{.SIGNAL}}
         else
-          rm -f {{.CLEAN_DIR}}/{{default .STAGE .STEP}}
+          rm -f {{.CLEAN_DIR}}/{{.SIGNAL}}
         fi
         rm -f "$log"
         exit "$status"
