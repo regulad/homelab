@@ -32,7 +32,7 @@ tasks:
       - tasks/upstream.sh exports ansible {{.SCAN}}
 
   references:
-    desc: List what the step reads from other steps and roots, and where; tasks/dependents.sh reads it.
+    desc: List what the step reads from other steps and roots, and where, and the paths its files are under; tasks/dependents.py reads it.
     silent: true
     cmds:
       - tasks/upstream.sh --list exports ansible {{.SCAN}}

@@ -235,7 +235,7 @@ repos:
         language: unsupported
         entry: uv run --no-project --python 3.9 -- python -B -m unittest discover -s tests
         pass_filenames: false
-        files: ^(ansible-(common|generated|hardware)/|tests/)
+        files: ^(ansible-(common|generated|hardware)/|tasks/dependents\.py$|tests/)
 
   # A TODO or FIXME names its GitHub issue, as TODO(#123). Markdown and this
   # file use the words without being sentinels.

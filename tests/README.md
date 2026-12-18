@@ -7,7 +7,7 @@ These are the tests of AIDE's acceptance system:
 - the aide role's refresh tasks, which move the baseline for those writes;
 - how the playbooks and each stage's `ansible.cfg` wire them together.
 
-And one test of a service a role installs: the Syncthing hub's joining service.
+And one test of a service a role installs, the Syncthing hub's joining service, and one of the pipeline: `tasks/dependents.py`, which finds the steps an apply propagates to.
 
 They use the standard library's `unittest` and need nothing installed beyond the Python they run under: Python 3.9, the oldest a host runs aide-report with (Oracle Linux 9's). uv downloads it the first time a run needs it. Pre-commit's `tests` hook runs them; by hand, from the repository root:
 
@@ -30,6 +30,7 @@ uv run --no-project --python 3.9 -- python -B -m unittest discover -s tests
 | `test_ansible.py` | The callback and the refresh tasks in ansible-core itself, and what ansible-core hands callbacks |
 | `test_playbooks.py` | The playbooks' and `ansible.cfg`'s wiring, read from their text |
 | `test_syncthing_join.py` | syncthing_hub's `syncthing-join`: which pending devices it accepts and which offered folders it shares, against a stand-in for Syncthing's REST API and `tailscale whois` |
+| `test_dependents.py` | `tasks/dependents.py`: the reads, lookups and inventory it finds in a step's files, how it compares the snapshots from before and after an apply, and the tasks it prints, in a scratch tree with a stand-in for go-task |
 | `support.py` | Shared helpers: loading the code, a stand-in `Packages`, AIDE report builders, and stand-in commands |
 | `playbooks/`, `callback_plugins/` | The playbook `test_ansible.py` runs, and the callback that records each result for it |
 

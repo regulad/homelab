@@ -24,6 +24,7 @@ env:
   STEPS: '{{join " " .STEPS}}'
   TASK: '{{.TASK_EXE}}'
   SCAN_EXCLUDE: '{{.EXCEPT}}'
+  SCAN_HOST: '{{.HOST}}'
 
 tasks:
   init:
@@ -79,7 +80,7 @@ tasks:
       - tasks/upstream.sh {{.SIGNAL}} ansible {{.SCAN}}
 
   references:
-    desc: List what the step reads from other steps and roots, and where; tasks/dependents.sh reads it.
+    desc: List what the step reads from other steps and roots, and where, and the paths its files are under; tasks/dependents.py reads it.
     silent: true
     cmds:
       - tasks/upstream.sh --list {{.SIGNAL}} ansible {{.SCAN}}
@@ -124,8 +125,12 @@ tasks:
     deps: [submodules]
     set: [pipefail]
     cmds:
-      # A limit that leaves none of the step's hosts, as when tasks/dependents.sh
+      # A limit that leaves none of the step's hosts, as when tasks/dependents.py
       # names a group none of a host's step's hosts is in, has nothing to check.
+      # A check that found a change, a failure or an unreachable host removes
+      # the step's clean marker, as its plan would, so that the step waits
+      # (`bin/do_task pending`); a clean one covered only part of the step, so
+      # it writes none.
       - |
         log=$(mktemp)
         status=0
@@ -133,6 +138,8 @@ tasks:
         if [ "$status" != 0 ] && grep -q 'leaves us with no hosts to target' "$log"; then
           echo 'None of the step'"'"'s hosts matches the limit: nothing to check.'
           status=0
+        elif [ "$status" != 0 ] || ! awk '/ : ok=[0-9]/ { for (i = 3; i <= NF; i++) { split($i, f, "="); if ((f[1] == "changed" || f[1] == "unreachable" || f[1] == "failed") && f[2] > 0) dirty = 1 } } END { exit dirty }' "$log"; then
+          rm -f {{.CLEAN_DIR}}/{{.SIGNAL}}
         fi
         rm -f "$log"
         exit "$status"
@@ -143,7 +150,12 @@ tasks:
     preconditions:
       - sh: tasks/require-alock.sh ansible-playbook
         msg: alock's shim must run the apply (tasks/require-alock.sh says why).
+    set: [pipefail]
     cmds:
       - "{{.RUN}} --limit '{{if .LIMIT}}{{.LIMIT}},&{{end}}{{.HOSTS}}'{{if .TAGS}} --tags {{.TAGS}}{{end}} {{.CLI_ARGS}}"
       - task: outputs
-      - tasks/dependents.sh {{.SIGNAL}} | while read -r dependent; do $TASK $dependent; done
+      # With no snapshot, as what a stage exposes is alock's records of its
+      # hosts, each step that reads it propagates whole. Each dependent runs,
+      # though one before it failed, and the apply fails after them; none reads
+      # the list from its standard input.
+      - python3 -I -B tasks/dependents.py {{.SIGNAL}} | { failed=0; while read -r dependent; do $TASK $dependent </dev/null || failed=1; done; exit $failed; }

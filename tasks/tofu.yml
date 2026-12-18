@@ -48,7 +48,7 @@ tasks:
       - tasks/upstream.sh {{.STEP}} tofu tofu/{{.ROOT}} -- {{.EXTRA}}
 
   references:
-    desc: List what the step reads from other steps and roots, and where; tasks/dependents.sh reads it.
+    desc: List what the step reads from other steps and roots, and where, and the paths its files are under; tasks/dependents.py reads it.
     silent: true
     cmds:
       - tasks/upstream.sh --list {{.STEP}} tofu tofu/{{.ROOT}} -- {{.EXTRA}}
@@ -92,7 +92,15 @@ tasks:
         msg: 'No saved plan for HEAD ({{.COMMIT}}): run `task {{.STEP}}:plan` first.'
       - sh: tasks/require-alock.sh tofu
         msg: alock's shim must run the apply (tasks/require-alock.sh says why).
+    set: [pipefail]
     cmds:
+      # What the step exposes before the apply, which tasks/dependents.py
+      # compares with what it exposes after it, so that only what changed
+      # propagates. Without it, every step that reads this one propagates as
+      # if all of it changed.
+      - mkdir -p .task/before
+      - defer: rm -f .task/before/{{.STEP}}
+      - python3 -I -B tasks/dependents.py snapshot {{.STEP}} > .task/before/{{.STEP}} || rm -f .task/before/{{.STEP}}
       - '{{.RUN}} apply -input=false {{.PLAN_FILE}}'
       - rm -f {{.PLAN_FILE}}
       # ansible-generated's inventory caches the roots' state for an hour
@@ -105,4 +113,6 @@ tasks:
       # Forced: a plan whose inputs are unchanged is otherwise up to date, and
       # this one confirms that the apply left nothing to do.
       - '{{.TASK_EXE}} --force {{.STEP}}:plan'
-      - tasks/dependents.sh {{.STEP}} | while read -r dependent; do $TASK $dependent; done
+      # Each dependent runs, though one before it failed, and the apply fails
+      # after them; none reads the list from its standard input.
+      - python3 -I -B tasks/dependents.py {{.STEP}} --before .task/before/{{.STEP}} | { failed=0; while read -r dependent; do $TASK $dependent </dev/null || failed=1; done; exit $failed; }

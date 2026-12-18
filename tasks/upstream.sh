@@ -7,7 +7,10 @@
 #   tasks/upstream.sh [--list] <step> <tofu|ansible> <path>... [-- <step>...]
 #
 # With --list, it prints the references instead, one `<kind> <name> <file>` a
-# line, which tasks/dependents.sh reads.
+# line, which tasks/dependents.py reads, with what it needs to scan the step's
+# own files: `scan <path> -` for each path the step's files are under,
+# `except <name> -` for each host the step leaves out, and `host <name> -` for
+# the host or group a host's step covers.
 #
 # The references it recognises:
 # - `key = "<root>/terraform.tfstate"` in .tf files: a terraform_remote_state
@@ -23,9 +26,9 @@
 #   the host_vars a root's prepare.sh or locals read, by content.
 # - each <step> after `--`: that step's signal, for a dependency no file names.
 #
-# Reads STEPS, the pipeline's steps, TASK, go-task's executable, and
+# Reads STEPS, the pipeline's steps, TASK, go-task's executable,
 # SCAN_EXCLUDE, directory names to leave out, separated by spaces: the hosts the
-# stage excepts.
+# stage excepts, and SCAN_HOST, the host or group of a host's step.
 set -eu
 list=false
 if [ "$1" = --list ]; then
@@ -79,7 +82,12 @@ references() {
 }
 
 if $list; then
-    references | sort -u
+    {
+        references
+        for path in $paths; do echo "scan $path -"; done
+        for name in ${SCAN_EXCLUDE:-}; do echo "except $name -"; done
+        if [ -n "${SCAN_HOST:-}" ]; then echo "host $SCAN_HOST -"; fi
+    } | sort -u
     exit 0
 fi
 
