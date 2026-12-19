@@ -55,3 +55,11 @@ output "tailnet" {
     tailscalerouter = { ipv4 = local.router_ipv4_address, ipv6 = local.router_ipv6_address }
   }
 }
+
+# Read by uptime's host_vars through the tf_output lookup, for the check uptime
+# runs on its mirror (container-uptime.tf), which home reaches over arawi's
+# route to pubsub.
+output "uptime_mirror_url" {
+  description = "uptime's mirror's web server: its name in the VCN's DNS and Gatus's port, as an http:// URL with no path."
+  value       = "http://${one(oci_container_instances_container_instance.uptime.vnics).hostname_label}.${oci_core_subnet.services.subnet_domain_name}:${local.uptime_mirror_gatus.web.port}"
+}
