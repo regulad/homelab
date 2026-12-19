@@ -134,7 +134,7 @@ homelab/
 │   ├── known_hosts              # the SSH host keys Ansible accepts, by inventory name
 │   ├── playbooks/               # site.yml; maintenance.yml, each importing ansible-common's first
 │   ├── plugins/                 # cliconf, terminal and filter plugins for the SG300s
-│   ├── roles/                   # proxmox_cluster, ifupdown2, resolvconf, ceph_rgw, eos, ciscosmb
+│   ├── roles/                   # proxmox_cluster, ifupdown2, networkmanager, resolvconf, ceph_rgw, eos, ciscosmb
 │   └── requirements.yml         # pinned collections
 └── ansible-generated/           # after OpenTofu; reads only OpenTofu outputs
     ├── ansible.cfg              # roles_path = roles:../ansible-common/roles

@@ -21,6 +21,16 @@
   roles:
     - ifupdown2
 
+# The whole network of hosts whose desktop runs NetworkManager: its profiles,
+# every profile nobody declared deleted, and its configuration drop-ins.
+- name: NetworkManager network
+  hosts: networkmanager
+  gather_facts: false
+  become: true
+  tags: [networkmanager]
+  roles:
+    - networkmanager
+
 # The Proxmox nodes' resolvers, from their DHCP lease and the LAN's router
 # advertisements.
 - name: Name resolution

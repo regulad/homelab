@@ -1,0 +1,218 @@
+---
+# A host's whole network through NetworkManager, the desktop's own network
+# manager, whose profiles GNOME's settings edit too: its configuration
+# drop-ins, each declared profile through community.general.nmcli, and every
+# other profile it keeps on disk deleted. A change made in GNOME's settings or
+# with nmcli shows as a difference in the role's next check.
+
+- name: NetworkManager's configuration drop-ins
+  ansible.builtin.copy:
+    dest: /etc/NetworkManager/conf.d/{{ item.key }}
+    content: "{{ item.value }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ networkmanager_conf | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify: Reload NetworkManager's configuration
+
+- name: Read the netplan files
+  ansible.builtin.find:
+    paths: /etc/netplan
+    patterns: ["*.yaml", "*.yml"]
+  register: networkmanager_netplan_files
+
+# Each can hold a Wi-Fi password: removed without showing it.
+- name: Netplan files NetworkManager doesn't own
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{ networkmanager_netplan_files.files | map(attribute='path')
+       | reject('match', '/etc/netplan/90-NM-[0-9a-f-]+\.yaml$')
+       | reject('in', networkmanager_netplan_kept | map('regex_replace', '^', '/etc/netplan/') | list)
+       | list }}
+  register: networkmanager_netplan_removed
+
+# netplan generate writes the profiles NetworkManager reads from
+# /run/NetworkManager/system-connections, which it then loads again. Not
+# handlers, so that the profiles below are compared with what is left.
+- name: NetworkManager's profiles generated again from netplan  # noqa: no-handler
+  ansible.builtin.command:
+    argv: [netplan, generate]
+  when: networkmanager_netplan_removed is changed
+  changed_when: true
+
+- name: NetworkManager's profiles loaded again  # noqa: no-handler
+  ansible.builtin.command:
+    argv: [nmcli, connection, reload]
+  when: networkmanager_netplan_removed is changed
+  changed_when: true
+
+# Each declared profile, compared with what nmcli connection show prints. The
+# module gives a bridge its own defaults for the bridge options left out, not
+# NetworkManager's, so a bridge declares them all. NetworkManager writes a
+# changed profile to its store, which the module doesn't name:
+# /etc/netplan/90-NM-<uuid>.yaml where it keeps them through netplan. A
+# profile holding a Wi-Fi password is compared without showing it.
+- name: Declared profiles
+  community.general.nmcli:
+    conn_name: "{{ item.conn_name }}"
+    type: "{{ item.type }}"
+    ifname: "{{ item.ifname | default(omit) }}"
+    autoconnect: "{{ item.autoconnect | default(omit) }}"
+    zone: "{{ item.zone | default(omit) }}"
+    master: "{{ item.master | default(omit) }}"
+    slave_type: "{{ item.slave_type | default(omit) }}"
+    method4: "{{ item.method4 | default(omit) }}"
+    ip4: "{{ item.ip4 | default(omit) }}"
+    gw4: "{{ item.gw4 | default(omit) }}"
+    dns4: "{{ item.dns4 | default(omit) }}"
+    dns4_ignore_auto: "{{ item.dns4_ignore_auto | default(omit) }}"
+    method6: "{{ item.method6 | default(omit) }}"
+    ip6: "{{ item.ip6 | default(omit) }}"
+    gw6: "{{ item.gw6 | default(omit) }}"
+    dns6: "{{ item.dns6 | default(omit) }}"
+    dns6_ignore_auto: "{{ item.dns6_ignore_auto | default(omit) }}"
+    stp: "{{ item.stp | default(omit) }}"
+    priority: "{{ item.priority | default(omit) }}"
+    forwarddelay: "{{ item.forwarddelay | default(omit) }}"
+    hellotime: "{{ item.hellotime | default(omit) }}"
+    maxage: "{{ item.maxage | default(omit) }}"
+    ageingtime: "{{ item.ageingtime | default(omit) }}"
+    vlandev: "{{ item.vlandev | default(omit) }}"
+    vlanid: "{{ item.vlanid | default(omit) }}"
+    ssid: "{{ item.ssid | default(omit) }}"
+    wifi: "{{ item.wifi | default(omit) }}"
+    wifi_sec: "{{ item.wifi_sec | default(omit) }}"
+    state: present
+  loop: "{{ networkmanager_connections }}"
+  loop_control:
+    label: "{{ item.conn_name }}"
+  register: networkmanager_declared
+  no_log: "{{ item.wifi_sec is defined }}"
+  vars:
+    aide_writes: [/etc/netplan/90-NM-*.yaml]
+
+- name: Read the properties the module has no option for
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - --get-values
+      - "{{ item.properties.keys() | join(',') }}"
+      - connection
+      - show
+      - id
+      - "{{ item.conn_name }}"
+  loop: "{{ networkmanager_connections | selectattr('properties', 'defined') }}"
+  loop_control:
+    label: "{{ item.conn_name }}"
+  register: networkmanager_properties_read
+  changed_when: false
+  check_mode: false
+  # A profile that a check run would create doesn't exist yet.
+  failed_when: networkmanager_properties_read.rc != 0 and not ansible_check_mode
+
+- name: Gather the properties to set
+  ansible.builtin.set_fact:
+    networkmanager_properties_unset: >-
+      {%- set found = namespace(unset={}) -%}
+      {%- for read in networkmanager_properties_read.results -%}
+      {%-   if read.stdout_lines | default([]) != read.item.properties.values() | map('string') | list -%}
+      {%-     set found.unset = found.unset | combine({read.item.conn_name: read.item.properties}) -%}
+      {%-   endif -%}
+      {%- endfor -%}
+      {{ found.unset }}
+
+# Counted as a change, so that a check run reports the properties it would set.
+- name: Show the properties to set
+  ansible.builtin.debug:
+    msg: "{{ networkmanager_properties_unset }}"
+  when: networkmanager_properties_unset | length > 0
+  changed_when: true
+
+- name: Properties the module has no option for
+  ansible.builtin.command:
+    argv: "{{ ['nmcli', 'connection', 'modify', 'id', item.key] + (item.value.items() | map('list') | flatten(levels=1) | map('string') | list) }}"
+  loop: "{{ networkmanager_properties_unset | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: not ansible_check_mode
+  changed_when: true
+  vars:
+    aide_writes: [/etc/netplan/90-NM-*.yaml]
+
+# After any change: the profiles NetworkManager keeps, where, and the devices
+# the active ones hold. Each line is the UUID, then the device and the file,
+# as nmcli -t prints them, colons escaped; neither a UUID nor a device name
+# holds one.
+- name: Read NetworkManager's profiles
+  ansible.builtin.command:
+    argv: [nmcli, --terse, --fields, "UUID,DEVICE,FILENAME", connection, show]
+  register: networkmanager_profiles
+  changed_when: false
+  check_mode: false
+
+- name: Read the declared profiles' UUIDs
+  ansible.builtin.command:
+    argv: [nmcli, --get-values, connection.uuid, connection, show, id, "{{ item.conn_name }}"]
+  loop: "{{ networkmanager_connections }}"
+  loop_control:
+    label: "{{ item.conn_name }}"
+  register: networkmanager_uuids
+  changed_when: false
+  check_mode: false
+  failed_when: networkmanager_uuids.rc != 0 and not ansible_check_mode
+
+# Profiles on disk are the ones in /etc and those netplan generates from it;
+# NetworkManager keeps the rest in memory for interfaces it doesn't manage.
+- name: Gather the profiles
+  ansible.builtin.set_fact:
+    networkmanager_devices: >-
+      {{ dict(networkmanager_profiles.stdout_lines | map('split', ':', 2) | map('first')
+              | zip(networkmanager_profiles.stdout_lines | map('split', ':', 2) | map(attribute=1))) }}
+    networkmanager_undeclared: >-
+      {{ networkmanager_profiles.stdout_lines | map('split', ':', 2)
+         | selectattr(2, 'match', '/etc/|/run/NetworkManager/system-connections/netplan-')
+         | map('first') | list
+         | difference(networkmanager_uuids.results | map(attribute='stdout') | list) }}
+    networkmanager_declared_uuids: >-
+      {{ dict(networkmanager_uuids.results | map(attribute='item.conn_name')
+              | zip(networkmanager_uuids.results | map(attribute='stdout'))) }}
+
+# A changed profile takes effect on its device at once, without bringing it
+# down, for what nmcli device reapply can apply, such as addresses and DNS. A
+# change it cannot apply fails here, and waits for the device's next
+# activation.
+- name: Changed profiles reapplied to their devices
+  ansible.builtin.command:
+    argv: [nmcli, device, reapply, "{{ networkmanager_devices[networkmanager_declared_uuids[item]] }}"]
+  loop: >-
+    {{ (networkmanager_declared.results | selectattr('changed') | map(attribute='item.conn_name') | list
+        + networkmanager_properties_unset.keys() | list) | unique
+       | select('in', networkmanager_declared_uuids) | list }}
+  when:
+    - not ansible_check_mode
+    - networkmanager_devices[networkmanager_declared_uuids[item]] | default('') | length > 0
+  changed_when: true
+
+# Counted as a change, so that a check run reports the profiles it would
+# delete: each line is the profile's UUID, its device and its file.
+- name: Show the profiles nobody declared
+  ansible.builtin.debug:
+    msg: "{{ networkmanager_profiles.stdout_lines | select('match', '(' ~ networkmanager_undeclared | join('|') ~ '):') | list }}"
+  when: networkmanager_undeclared | length > 0
+  changed_when: true
+
+# By UUID, which the module cannot find a profile by. NetworkManager deletes
+# a profile's 90-NM-<uuid>.yaml with it, where it keeps profiles through
+# netplan.
+- name: Profiles nobody declared
+  ansible.builtin.command:
+    argv: [nmcli, connection, delete, uuid, "{{ item }}"]
+  loop: "{{ networkmanager_undeclared }}"
+  when: not ansible_check_mode
+  changed_when: true
+  vars:
+    aide_writes: [/etc/netplan/90-NM-*.yaml]

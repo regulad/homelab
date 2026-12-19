@@ -1,0 +1,22 @@
+---
+# The host's NetworkManager connection profiles, each a map of
+# community.general.nmcli's options, named by its conn_name, which is the
+# profile's connection.id. The role passes the options tasks/main.yml lists;
+# add one there as a host first needs it. An item's properties map sets what
+# the module has no option for, as nmcli connection show prints each property
+# and its value, such as ipv4.dhcp-send-hostname: "no"; never a secret, which
+# nmcli would not print back. Every profile NetworkManager keeps on disk that
+# isn't listed here is deleted; the ones it keeps in memory for interfaces it
+# doesn't manage, such as tailscale0 and lo, stay.
+networkmanager_connections: []
+
+# The files in /etc/netplan the role keeps besides NetworkManager's own
+# 90-NM-<uuid>.yaml, one per profile, where NetworkManager stores its profiles
+# through netplan, as on Ubuntu: Ubuntu's file handing every interface to
+# NetworkManager. Any other file there is removed, such as the installer's
+# 50-cloud-init.yaml, which defines interfaces beside NetworkManager's.
+networkmanager_netplan_kept: [01-network-manager-all.yaml]
+
+# Drop-ins in /etc/NetworkManager/conf.d, each a file name mapped to its
+# content. A file not named is left alone, as packages install some there.
+networkmanager_conf: {}

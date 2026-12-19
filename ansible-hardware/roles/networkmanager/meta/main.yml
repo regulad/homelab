@@ -1,0 +1,7 @@
+---
+galaxy_info:
+  author: Parker Wahle
+  description: A host's whole network through NetworkManager, the desktop's own manager, its profiles through nmcli and its configuration drop-ins
+  license: AGPL-3.0
+  min_ansible_version: "2.21"
+dependencies: []
