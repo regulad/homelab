@@ -2,6 +2,20 @@
 # A hardware install, named after its inventory name.
 base_hostname_managed: true
 
+# The ubuntu group's settings, without its automatic reboot: turk cannot reboot
+# unattended (AGENTS.md, Standing decisions), so an update that needs a reboot
+# waits for Parker.
+auto_updates_unattended_upgrade:
+  AutoFixInterruptedDpkg: "true"
+  MinimalSteps: "true"
+  Mail: "{{ auto_updates_mail_to }}"
+  MailReport: only-on-error
+  Remove-Unused-Kernel-Packages: "true"
+  Remove-New-Unused-Dependencies: "true"
+  Remove-Unused-Dependencies: "true"
+  Automatic-Reboot: "false"
+  Sender: "{{ auto_updates_mail_from }}"
+
 # Parker's own sessions forward the agent, as the export to regulad/dotfiles
 # writes them (hardware.yml's exported).
 exported_ssh_options:
