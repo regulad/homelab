@@ -42,6 +42,10 @@ hardware:
     orchard_workers:
       hosts:
         overture.tail11540.ts.net:
+    # Hosts whose whole network is NetworkManager's, their desktop's own.
+    networkmanager:
+      hosts:
+        turk.tail11540.ts.net:
 
 # Network switches: configured over SSH by Ansible's network modules, which run
 # on the control node, through each platform's CLI. Kept outside the hardware

@@ -25,3 +25,79 @@ auto_updates_unattended_upgrade:
 # writes them (hardware.yml's exported).
 exported_ssh_options:
   ForwardAgent: "yes"
+
+# turk's whole network, through NetworkManager (networkmanager role), whose
+# profiles the desktop's settings edit too. The LAN by the USB Ethernet adapter
+# in vmbr0, the bridge VMware's bridged network (vmnet0) uses, and by Wi-Fi
+# beside it, which NetworkManager's metrics put behind the bridge. DNS is
+# arawi's, IPv6 first: router advertisements' would add the upstream router's,
+# which knows none of the LAN's names.
+networkmanager_connections:
+  - conn_name: vmbr0
+    type: bridge
+    ifname: vmbr0
+    method4: auto
+    method6: auto
+    dns6: ["{{ lan_arawi.ipv6 }}"]
+    dns6_ignore_auto: true
+    stp: true
+    priority: 32769
+    forwarddelay: 2
+    hellotime: 2
+    maxage: 20
+    ageingtime: 300
+  - conn_name: enx9c69d33babca
+    type: ethernet
+    ifname: enx9c69d33babca
+    master: vmbr0
+    slave_type: bridge
+  # VLAN 16, arawi's INTERCOM, at an address of its own and without IPv6.
+  - conn_name: vmbr0.16
+    type: vlan
+    ifname: vmbr0.16
+    vlandev: vmbr0
+    vlanid: 16
+    method4: manual
+    ip4: [10.23.16.129/20]
+    method6: disabled
+  # No hostname in DHCP requests, so that arawi names none of the Wi-Fi's
+  # addresses, and turk's name is the bridge's alone.
+  - conn_name: WahleNet
+    type: wifi
+    ifname: wlp2s0
+    ssid: WahleNet
+    wifi_sec:
+      key-mgmt: wpa-psk
+      psk: "{{ wifi_psks.WahleNet }}"
+    method4: auto
+    method6: auto
+    dns6: ["{{ lan_arawi.ipv6 }}"]
+    dns6_ignore_auto: true
+    properties:
+      ipv4.dhcp-send-hostname: "no"
+      ipv6.dhcp-send-hostname: "no"
+
+# Each Wi-Fi and Ethernet profile connects with its device's own MAC address,
+# and Wi-Fi scans from it too.
+networkmanager_conf:
+  99-no-mac-randomization.conf: |
+    [device]
+    wifi.scan-rand-mac-address=no
+
+    [connection]
+    wifi.cloned-mac-address=permanent
+    ethernet.cloned-mac-address=permanent
+
+    [connection]
+    ipv4.dhcp-send-hostname=true
+    ipv6.dhcp-send-hostname=true
+
+# The public zone, which every interface but tailscale0 is in, admits mDNS
+# besides SSH and DHCPv6, for Avahi, the desktop's mDNS: turk answers for
+# turk.local and finds the LAN's printers.
+firewalld_zones:
+  public:
+    services: [ssh, dhcpv6-client, mdns]
+
+# arawi's time, as for the LAN's other hosts with their own kernel.
+timesync_servers: ["{{ lan_arawi.ipv6 }}", "{{ lan_arawi.ipv4 }}"]
