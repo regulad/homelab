@@ -56,7 +56,7 @@ resource "proxmox_storage_rbd" "rbd_cmr" {
 resource "proxmox_storage_cephfs" "cephfs" {
   id      = "cephfs"
   fs_name = proxmox_ceph_fs.cephfs.name
-  content = ["backup", "import", "iso", "snippets", "vztmpl"]
+  content = ["import", "iso", "snippets", "vztmpl"]
   options = "fsc"
 
   # The following exists as an artifact of import from the imperative setup.
