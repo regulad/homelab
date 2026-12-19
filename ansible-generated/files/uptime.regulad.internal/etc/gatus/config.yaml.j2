@@ -11,9 +11,9 @@
 # tofu/oracle's container-uptime.tf reads it as YAML, so every Jinja expression
 # stays inside a value, and quoted where it begins one. The mirror runs every
 # check here but those marked x-home-only, which only matter inside the home
-# LAN or which pubsub cannot reach, and sends each check's alerts but webhookd's
-# reboot hooks (custom). Gatus ignores keys it doesn't know, as x-home-only and
-# x-shared.
+# LAN, which pubsub cannot reach, or which check the mirror itself, and sends
+# each check's alerts but webhookd's reboot hooks (custom). Gatus ignores keys
+# it doesn't know, as x-home-only and x-shared.
 
 web:
   # Both families; Caddy on ingress reaches it over IPv4 (lxc-uptime.tf).
@@ -301,6 +301,14 @@ endpoints:
   - name: doppelgangerhq.com
     group: us-ashburn-1
     url: https://doppelgangerhq.com
+    conditions: *http
+    alerts: *discord
+  # This configuration's mirror in pubsub, asked over arawi's route there; a
+  # check of itself would tell nothing.
+  - name: uptime-mirror
+    x-home-only: true
+    group: us-ashburn-1
+    url: "{{ gatus_mirror_url }}/health"
     conditions: *http
     alerts: *discord
 

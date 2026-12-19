@@ -82,6 +82,15 @@ gatus_oidc_client_secret: >-
             project_path=inventory_dir ~ '/../../tofu/authentik',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu'))['uptime'] }}
 
+# The web server of Gatus's mirror on OCI (tofu/oracle's container-uptime.tf),
+# whose /health Gatus checks, from tofu/oracle's uptime_mirror_url output. The
+# stage's tofu-oracle reads it, on the operator's machine, which needs
+# tofu/oracle/prepare.sh run first.
+gatus_mirror_url: >-
+  {{ lookup('cloud.terraform.tf_output', 'uptime_mirror_url',
+            project_path=inventory_dir ~ '/../../tofu/oracle',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-oracle')) }}
+
 # The secrets Gatus's configuration names, which it substitutes from its
 # environment: secrets.sops.yml's, and the OIDC client's. Each basic-auth login
 # is encoded here, into the header that carries it.

@@ -100,7 +100,9 @@ from uptime's `secrets.sops.yml` into the `uptime_gatus_secrets` input, and the
 instance trusts the roots of trust the `ca_trust` role installs on every host.
 The provider forces replacement for any change to a container instance's
 containers, volumes or environment, so a change to the template that reaches
-the mirror replaces it.
+the mirror replaces it. uptime checks the mirror's `/health` at the
+`uptime_mirror_url` output, its name in the VCN's DNS, which home reaches over
+arawi's route to `pubsub`.
 
 mail's Postfix relays through Email Delivery as `svc-mail@regulad.xyz`, an IAM
 user made by hand and adopted, with its group and membership. Its SMTP
