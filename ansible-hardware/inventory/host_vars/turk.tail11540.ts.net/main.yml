@@ -2,6 +2,11 @@
 # A hardware install, named after its inventory name.
 base_hostname_managed: true
 
+# regulad sudoes through the operator's forwarded agent, in place of its
+# NOPASSWD rule.
+pam_rssh_enabled: true
+pam_rssh_users: ["{{ ansible_user }}"]
+
 # The ubuntu group's settings, without its automatic reboot: turk cannot reboot
 # unattended (AGENTS.md, Standing decisions), so an update that needs a reboot
 # waits for Parker.
