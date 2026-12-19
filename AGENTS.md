@@ -120,7 +120,8 @@ homelab/
 ├── ansible-common/
 │   ├── bin/                     # with-machine-keys: runs a command with each host's machine_ssh_private_key in a throwaway agent, behind ssh-agent-mux
 │   ├── exports/                 # ssh_config.j2, known_hosts.j2: the exported groups' SSH client configuration and host keys, for regulad/dotfiles (tasks/exports.sh)
-│   ├── group_vars/              # all.sops.yml: secrets both stages share, linked from each stage's inventory/group_vars/; nexus.yml: Nexus's address and signing keys, linked from each stage's playbooks/group_vars/all.yml
+│   ├── group_vars/              # all.sops.yml: secrets both stages share, linked from each stage's inventory/group_vars/
+│   ├── inventory/               # nexus.yml: Nexus's address and signing keys, a vars-only inventory source linked from each stage's inventory/
 │   ├── playbooks/               # site.yml, maintenance.yml: plays both stages share, imported first by each stage's own, each beginning with aide-hold.yml, which holds AIDE's daily check for the run; aide-refresh.yml: AIDE's refresh and the hold's release, imported last; roles -> ../roles
 │   ├── plugins/                 # callback/aide_written: the files each run wrote, kept in ~/.cache/regulad/homelab/aide_written until AIDE's refresh play consumes them; both stages' ansible.cfg enable it
 │   ├── python-requirements.txt  # Python packages both stages' plugins need (Mitogen, redis), pinned by hash, into .task/python by each stage's init
@@ -129,7 +130,7 @@ homelab/
 │   ├── ansible.cfg              # roles_path = roles:../ansible-common/roles
 │   ├── bin/                     # with-switch-keys: runs a command with the SG300s' keys in a throwaway agent
 │   ├── files/                   # <switch>/running-config(.j2): each network switch's whole configuration; <node>/: byte copies a role places on a Proxmox node, at their paths there
-│   ├── inventory/               # hardware.yml (by hand; hardware hosts and the switches group), group_vars/, host_vars/<host>/main.yml
+│   ├── inventory/               # hardware.yml (by hand; hardware hosts and the switches group), nexus.yml (ansible-common's), group_vars/, host_vars/<host>/main.yml
 │   ├── known_hosts              # the SSH host keys Ansible accepts, by inventory name
 │   ├── playbooks/               # site.yml; maintenance.yml, each importing ansible-common's first
 │   ├── plugins/                 # cliconf, terminal and filter plugins for the SG300s
@@ -140,7 +141,7 @@ homelab/
     ├── bin/                     # tofu-<root>: the inventory plugin's tofu, with that root's state encryption
     ├── exports/                 # jenkins.json.j2: svc-dotfiles's Jenkins credential, for regulad/dotfiles (tasks/exports.sh)
     ├── files/                   # <host>/: byte copies roles place on a host, at their paths there, some of them submodules (a Nextcloud app); exempt from the whitespace hooks
-    ├── inventory/               # <root>.terraform_state.yml (OpenTofu state), group_vars/, host_vars/<host>/{main,services}.yml
+    ├── inventory/               # <root>.terraform_state.yml (OpenTofu state), nexus.yml (ansible-common's), group_vars/, host_vars/<host>/{main,services}.yml
     ├── known_hosts              # the SSH host keys Ansible accepts, by inventory name
     ├── playbooks/               # site.yml; maintenance.yml, each importing ansible-common's first
     ├── roles/                   # host_files, podman, resolved, quadlet, pfsense, php_fpm, pterodactyl, matrix, nextcloud

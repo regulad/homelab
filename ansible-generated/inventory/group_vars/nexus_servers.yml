@@ -1,6 +1,6 @@
 ---
-# Nexus's API, as svc-ansible (nx-admin), at nexus_url (ansible-common's
-# group_vars/nexus.yml, which both stages share).
+# Nexus's API, as svc-ansible (nx-admin), at nexus_url (inventory/nexus.yml,
+# which both stages share).
 nexus_api_user: svc-ansible
 # Nexus's two local logins' passwords, svc-ansible's and admin's (below):
 # tofu/gonkputer's nexus_logins output, read by the stage's tofu-gonkputer on the

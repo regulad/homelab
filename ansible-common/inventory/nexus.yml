@@ -1,0 +1,186 @@
+---
+# Nexus's address and its signed repositories' public keys, which both stages
+# read: ansible-generated's nexus_servers to configure Nexus, and every host
+# that installs from a signed repository, such as pam_rssh's. A vars-only
+# inventory source, which each stage's inventory/nexus.yml links to, so that
+# every play and ad hoc command of either stage sees it. Not group_vars: a
+# group_vars/all directory would hide each stage's group_vars/all.yml, which
+# Ansible then skips, and group_vars beside the playbooks miss the plays the
+# stages import from ansible-common/playbooks.
+all:
+  vars:
+    # The public URL reaches Nexus wherever it runs.
+    nexus_url: https://repo.regulad.xyz
+
+    # The signed repositories' public keys, by repository. pam_rssh's are Ed25519
+    # keys made 2026-11-19 with GnuPG 2.4.9, whose private halves are
+    # nexus_signing_keys in ansible-generated's group_vars/nexus_servers.sops.yml.
+    nexus_public_keys:
+      # Parker Wahle (iOS apt repository) <regulad@regulad.xyz>, an RSA 4096 key,
+      # fingerprint 0372A2434FB7030C9294AA20EE8592B68FF8E3F5. The ios repository signs
+      # with it, set in Nexus by hand, as does cydia-sync on ingress, the Cydia
+      # repository's flat files, from cydia_signing_key in ingress's
+      # secrets.sops.yml.
+      ios: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mQINBGqQ6NIBEADS6PK5gwAEJcKm6kdvYP1xziZPWopyuh0NLDQzFVJF+6Q429wY
+        dcXKEB3Aq9cDVMuhhi4QkHr+3bD1MLJRJCb4rToz2mqz0MBn2oLGjshV9xGDQQ5L
+        1IVLbynHpcoumoz0pzDpnPryD3pEiRn11tservTgrLAyXBUnUQi9JUaRQzLarYo2
+        t38pMvSsy2JpC+Cc3+5dOabz69tA3BN8dU133cRXyqqKLBKWgNOPE5ZZ11UxJZT+
+        89tTkMsrDMVnIsJO+nWzqqHi1ifHdfE8qYa2Q+d+C6jfZMx4jC1xWuRntZYjWckw
+        WvGCd4mdZrLB347U/1o++D247fpRuza0u+wN3sQLWynBqLoP+AtkzqXkBqcA8Dfg
+        Kv8YhJ4jlv/c+euaWQ/OoaPZO8SSvsilr2qPfZMuv+DK1ozvclOs/c7unt30Lnk4
+        j+EA/l4Ikybth1Vu56Y+irzNaPFp8i72gL77en07+txru+dZQXZo4bcQDhsd7DHz
+        eapl+68OsGRWK8RrQmeFclHzqa1FSk4rPV6Heh5y4gErgyXjm5zC0GrCGNGDZVWt
+        1sUc3QDjzffO+qCVcrE/aawQlbvOWdGtypToB0mTrq3Adc2mO+idDm6YSEDYJddB
+        NSZp/yMeDThz8+h1E0mbmceo9GtqzlRNiDtK6LdWxZnwNK2pcOayDSmvjQARAQAB
+        tDdQYXJrZXIgV2FobGUgKGlPUyBhcHQgcmVwb3NpdG9yeSkgPHJlZ3VsYWRAcmVn
+        dWxhZC54eXo+iQJtBBMBCABXFiEEA3KiQ0+3AwySlKog7oWSto/44/UFAmqQ6NIb
+        FIAAAAAABAAObWFudTIsMi41KzEuMTIsMCwyAhsDBQsJCAcCAiICBhUKCQgLAgQW
+        AgMBAh4HAheAAAoJEO6FkraP+OP1xnEQAL960s3o8EFMEOPvXejqFinFm6Sr1pXh
+        tyckxQs+KfkjEsNkNL3D37oKuw5Yk6TZDE6Z4q1pZPU2rQQ1j6WzAwyy8Hn3mxkP
+        acW9lEdXIe3uZYJbsByk9+RuNQQC8cPmK+soP5vOnLcFcyfX9YLRCVHuUGKM257X
+        aLMWGGDaaV8My0Wjae8eBl8TGt9EI2yQk83i8HBquQ7lR/VqJ2ZbPcxDCG3XhCJ7
+        rfv8SckEo1p9svat6mK93vfr3Ci2fVY4bzxuHpoNNMbp8fhQGay8bEewyWle+XAK
+        RGpFC4UpQjhCvS3eUpb6MbuE4DpbOaNOY0iEUkssnMsigpgPmzZY8vSIIakCeOzG
+        r9nymuymAjukjgOxcSk9qKTe23EowIhU0t8gQQ+1uHm+myNswaFfhRp442DHSHz7
+        PDkNUtt+D2c9u1UizNkShza1KE3zhiCCVsn8UEpkUSyk9wJkUspToIyxwQKAebsK
+        X8ApdeiMcu2q+omwIJPS4YY1npVZbDGhgyrspE3mTjZkYxArIMMi9vM0tjd2krmS
+        cLgHpJhPmFP5EWuxSCBBBaeR7a68PmADrw1tZiJfkoV1aHsJ0KLachS//1YQFgxD
+        EduE3WFftAMuYhu+yK1L/+Tso2u7h6nZHJMgG7Ow3yfUPKpzbhGomLs3YB68ZZEZ
+        ++qSPgab98g1
+        =pgNH
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-debian-bookworm at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 5174F095439C7F66A8EA661F1B84509B94A9627B.
+      pam-rssh-debian-bookworm: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hGBYJKwYBBAHaRw8BAQdAHNZBYKAhFtU9YSpt55ZogAJa4x2BBW077zAg
+        7Fet47G0QnBhbS1yc3NoLWRlYmlhbi1ib29rd29ybSBhdCByZXBvLnJlZ3VsYWQu
+        eHl6IDxyZWd1bGFkQHJlZ3VsYWQueHl6PoiTBBMWCgA7FiEEUXTwlUOcf2ao6mYf
+        G4RQm5SpYnsFAmr/YRgCGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AACgkQ
+        G4RQm5SpYnvZPAD/RZy/mlBq22eOtIdaf/G47W3FQid14U6svhhH4szcnkEBAKWY
+        ZJS0hfEAf0Sowz+IGsIhq+9hBAYqHb/OiycdHSwP
+        =XKWT
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-debian-bookworm-testing at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 11E12389280BC2054893C1F632048ADE38A46AE5.
+      pam-rssh-debian-bookworm-testing: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hGRYJKwYBBAHaRw8BAQdADUG6Fk5+ib+wCPYJV3GK2DbcNk5jiUImWDS9
+        dpoHWHu0SnBhbS1yc3NoLWRlYmlhbi1ib29rd29ybS10ZXN0aW5nIGF0IHJlcG8u
+        cmVndWxhZC54eXogPHJlZ3VsYWRAcmVndWxhZC54eXo+iJMEExYKADsWIQQR4SOJ
+        KAvCBUiTwfYyBIreOKRq5QUCav9hGQIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIe
+        BwIXgAAKCRAyBIreOKRq5a+pAQCvrRgXeg+ymRLC6UCpI1tT7Ih/XWjudA7hvSex
+        1vkbtgD+P2CWuu9oDdPDWS4FD2i71z5AtHQXD8xUH9BEM/WBdws=
+        =gzRj
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-debian-trixie at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 773F77761F2A7F882B345F9ED2336ABC1C9ADC42.
+      pam-rssh-debian-trixie: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hGhYJKwYBBAHaRw8BAQdAopipLVoxv24NYZJR40Ad++HH6/aFV6WCBS+m
+        DzcX+dW0QHBhbS1yc3NoLWRlYmlhbi10cml4aWUgYXQgcmVwby5yZWd1bGFkLnh5
+        eiA8cmVndWxhZEByZWd1bGFkLnh5ej6IkwQTFgoAOxYhBHc/d3YfKn+IKzRfntIz
+        arwcmtxCBQJq/2EaAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMBAh4HAheAAAoJENIz
+        arwcmtxCyAgA/A220L7wkbLGiHO2vPZNgE6Sz8HYsyR0nnmN2zgz9v+sAPoC8GsC
+        QvQcVpebZkPwGXh1D3mMtCstMGctviRdbXEJAg==
+        =SEMs
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-debian-trixie-testing at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint C7C88899C72A95F3CE1F4701FF49F81A84E98444.
+      pam-rssh-debian-trixie-testing: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hGhYJKwYBBAHaRw8BAQdAQX5Z+i5ybxavOn23BRq6De8s73EXF8ikstXq
+        rorhne20SHBhbS1yc3NoLWRlYmlhbi10cml4aWUtdGVzdGluZyBhdCByZXBvLnJl
+        Z3VsYWQueHl6IDxyZWd1bGFkQHJlZ3VsYWQueHl6PoiTBBMWCgA7FiEEx8iImccq
+        lfPOH0cB/0n4GoTphEQFAmr/YRoCGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcC
+        F4AACgkQ/0n4GoTphESOUAEApHZ1itFXfr+rof+kTYbh9ipuNcRZfuzeP3+CsLhG
+        otgBAOxl2TuEbUsJzVlXJsFTZVFpGpcWaXtKA05QeFz8yqQA
+        =N/sg
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-ubuntu-jammy at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint B3C060D09317A9CBFCF9C7DCF2F495EAC2F2E571.
+      pam-rssh-ubuntu-jammy: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hGhYJKwYBBAHaRw8BAQdAHR9nnyTLWdd9YklyCshF6cxI0xumpN07lWqa
+        +7RtgFG0P3BhbS1yc3NoLXVidW50dS1qYW1teSBhdCByZXBvLnJlZ3VsYWQueHl6
+        IDxyZWd1bGFkQHJlZ3VsYWQueHl6PoiTBBMWCgA7FiEEs8Bg0JMXqcv8+cfc8vSV
+        6sLy5XEFAmr/YRoCGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AACgkQ8vSV
+        6sLy5XFAGwD+IZUhMfE2pdkVvHjrUUNcNequXlOmPYTBqzMx7jOROK0A/RD0TZBa
+        WFuImn3+i1QaN2uLoiecyOAlScgV+GFHTQ4J
+        =/Isl
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-ubuntu-jammy-testing at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 74896A98AAACB6250CE81BFCFF04075FB5B30B49.
+      pam-rssh-ubuntu-jammy-testing: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hGxYJKwYBBAHaRw8BAQdAmBowkqBPvDX7Ui7s/dOAoBSt1VgfAx8KtgNQ
+        +QY/aH60R3BhbS1yc3NoLXVidW50dS1qYW1teS10ZXN0aW5nIGF0IHJlcG8ucmVn
+        dWxhZC54eXogPHJlZ3VsYWRAcmVndWxhZC54eXo+iJMEExYKADsWIQR0iWqYqqy2
+        JQzoG/z/BAdftbMLSQUCav9hGwIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIX
+        gAAKCRD/BAdftbMLSfpAAP0QDBKxgDQ1ysVPt8hS1kcHllGCQwsKEmytTdxN8Rt+
+        xQEAuqF4git3zyOF1yPrlbvnR3RpgQIKMgV+oBJFkLWMXwY=
+        =XS74
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-ubuntu-noble at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 6BCD2B2B5ADE28AA79FF63D5B95253151CE29087.
+      pam-rssh-ubuntu-noble: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hGxYJKwYBBAHaRw8BAQdAbXjU7sE6/meLV0kpQLbCTGZOrsF6KkD9BZzR
+        wc/A9lG0P3BhbS1yc3NoLXVidW50dS1ub2JsZSBhdCByZXBvLnJlZ3VsYWQueHl6
+        IDxyZWd1bGFkQHJlZ3VsYWQueHl6PoiTBBMWCgA7FiEEa80rK1reKKp5/2PVuVJT
+        FRzikIcFAmr/YRsCGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AACgkQuVJT
+        FRzikIcY1wD/e6i9Tqz0jj+dpJeC85LtIueKCQL0ZqHINIqs2zBZhBEA/3n++klD
+        b5BGuxPYtYr7dvw/IO3KBonBYcVGlf8K+4wI
+        =xDbs
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-ubuntu-noble-testing at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 699E240248E2F187246ADB28F1F7A669E4B4E775.
+      pam-rssh-ubuntu-noble-testing: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hGxYJKwYBBAHaRw8BAQdA2yFeSym+vlktML9h9JnNEB4Rek7FKLKwHx3p
+        eA3/Tey0R3BhbS1yc3NoLXVidW50dS1ub2JsZS10ZXN0aW5nIGF0IHJlcG8ucmVn
+        dWxhZC54eXogPHJlZ3VsYWRAcmVndWxhZC54eXo+iJMEExYKADsWIQRpniQCSOLx
+        hyRq2yjx96Zp5LTndQUCav9hGwIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIX
+        gAAKCRDx96Zp5LTndT8pAP0dnkce1Cae/ELkd8rfoHFZCBvoYBSpn3IaKywg0orA
+        RAD/QfwCHTKd2woWR0ngFiphg8K/4h7ccrAOQKMFaRbWTQY=
+        =8ZMp
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-ubuntu-resolute at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 78E0EADBD0F1DD795BC2545CB932890A70FA6DB9.
+      pam-rssh-ubuntu-resolute: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hHBYJKwYBBAHaRw8BAQdArXHTIWO7zvRpwGiERw2Uze/GBH48YqnjNk5Q
+        OPQ4JYG0QnBhbS1yc3NoLXVidW50dS1yZXNvbHV0ZSBhdCByZXBvLnJlZ3VsYWQu
+        eHl6IDxyZWd1bGFkQHJlZ3VsYWQueHl6PoiTBBMWCgA7FiEEeODq29Dx3XlbwlRc
+        uTKJCnD6bbkFAmr/YRwCGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AACgkQ
+        uTKJCnD6bbkb8gEAoJcLFenI7EhQz2QSr87iBmeCYP7ajdFCYGqFpkfAUmgA/RWK
+        EHm/B/Ltthfe8aWWb5fawG3VwoRUWyzNSYQnjygP
+        =6Qmf
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-ubuntu-resolute-testing at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 90E5F9EF825BC632F519E3E618D29F73C7FB26F1.
+      pam-rssh-ubuntu-resolute-testing: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hHBYJKwYBBAHaRw8BAQdAHc3RBP4/a0+hf/GTfGvKOgG/hFnrKAqfKMnJ
+        8Vqxqci0SnBhbS1yc3NoLXVidW50dS1yZXNvbHV0ZS10ZXN0aW5nIGF0IHJlcG8u
+        cmVndWxhZC54eXogPHJlZ3VsYWRAcmVndWxhZC54eXo+iJMEExYKADsWIQSQ5fnv
+        glvGMvUZ4+YY0p9zx/sm8QUCav9hHAIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIe
+        BwIXgAAKCRAY0p9zx/sm8eC4APwM9tfLWyZBPm8jSL7pqDbJBFxWKYukt5rPqMrk
+        tb+0RQEA6Lmq4VeneIXEN725enasyezzSvovhkz5hWfzooKl8wQ=
+        =6vC0
+        -----END PGP PUBLIC KEY BLOCK-----
+      # pam-rssh-rpm at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 0646556A5A5A02FF79995D0D10E199D27AFA1EED.
+      pam-rssh-rpm: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEav9hHRYJKwYBBAHaRw8BAQdALi/uEmdHJbsMIeAj2i5I5cWziMOEAd7glHyB
+        nwZDr1m0NnBhbS1yc3NoLXJwbSBhdCByZXBvLnJlZ3VsYWQueHl6IDxyZWd1bGFk
+        QHJlZ3VsYWQueHl6PoiTBBMWCgA7FiEEBkZValpaAv95mV0NEOGZ0nr6Hu0FAmr/
+        YR0CGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AACgkQEOGZ0nr6Hu2+5wEA
+        sZpZhONc1r1fnSZ/NR7Nksih4t9hTvJ2FgSm3HHwc+kA/ibmdwMifvbPXWk7aCt4
+        MxkmnGWaqrGUDEKiGsu0fbYG
+        =fWG9
+        -----END PGP PUBLIC KEY BLOCK-----

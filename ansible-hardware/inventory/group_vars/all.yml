@@ -23,8 +23,8 @@ ansible_ssh_common_args: >-
 # the Proxmox nodes, svc-ansible on the SG300s.
 ansible_user: regulad
 
-# pam_rssh's repositories on Nexus, and their public keys, from ansible-common's
-# group_vars/nexus.yml (playbooks/group_vars/all.yml).
+# pam_rssh's repositories on Nexus, and their public keys, from
+# inventory/nexus.yml.
 pam_rssh_nexus_url: "{{ nexus_url }}"
 pam_rssh_public_keys: "{{ nexus_public_keys }}"
 

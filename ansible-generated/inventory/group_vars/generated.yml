@@ -5,8 +5,8 @@
 # and Mitogen templates every variable of a hop with neither hostvars, groups
 # nor the lookups' paths (group_vars/proxmox_nodes.yml).
 
-# pam_rssh's repositories on Nexus, and their public keys, from ansible-common's
-# group_vars/nexus.yml (playbooks/group_vars/all.yml).
+# pam_rssh's repositories on Nexus, and their public keys, from
+# inventory/nexus.yml.
 pam_rssh_nexus_url: "{{ nexus_url }}"
 pam_rssh_public_keys: "{{ nexus_public_keys }}"
 

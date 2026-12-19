@@ -14,12 +14,13 @@ inventories have; a stage-only play stays in its stage. `playbooks/roles` links 
 `group_vars/all.sops.yml` holds the secrets both stages share, such as the
 FreeIPA service account's password and `wifi_psks`. Each stage's
 `inventory/group_vars/all.sops.yml` is a symbolic link to it, so the stages'
-SOPS vars plugin loads the one file. `group_vars/nexus.yml` holds Nexus's
-address and its signed repositories' public keys, which `ansible-generated`'s
-`nexus_servers` configure Nexus with and the `pam_rssh` role's hosts install
-from in both stages; each stage's `playbooks/group_vars/all.yml` is a
-symbolic link to it, as a `group_vars/all` directory in the inventory would
-hide the stage's `group_vars/all.yml`.
+SOPS vars plugin loads the one file.
+
+`inventory/nexus.yml` holds Nexus's address and its signed repositories'
+public keys, which `ansible-generated`'s `nexus_servers` configure Nexus with
+and the `pam_rssh` role's hosts install from in both stages. It is a vars-only
+inventory source, and each stage's `inventory/nexus.yml` is a symbolic link to
+it.
 
 | Role | Purpose |
 |---|---|

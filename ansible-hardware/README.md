@@ -10,6 +10,7 @@ repository and keys. Generated hosts are configured from
 | Path | Contents |
 |---|---|
 | `inventory/hardware.yml` | Hardware hosts by tailnet MagicDNS name, under the `hardware` group; network switches by SSH host, under the `switches` group |
+| `inventory/nexus.yml` | Nexus's address and signing keys, a link to `ansible-common/inventory/nexus.yml`, which both stages share |
 | `files/<switch>/running-config`, `running-config.j2` | A network switch's whole running configuration; the SG300s' as templates taking their password hashes from SOPS |
 | `files/<node>/` | Byte copies a role places on a Proxmox node, at their paths there: its `/etc/network/interfaces` |
 | `bin/with-switch-keys` | Runs a command with each SG300's `svc-ansible` key in a throwaway ssh-agent and OpenSSL's security level lowered (`openssl-legacy.cnf`) |
