@@ -22,8 +22,9 @@
 #   so the signal follows the inventory file and nothing restates it.
 # - `../tofu/<root>'` or `"`: a cloud.terraform.tf_output lookup's project_path.
 # - `tofu/<root>/<name>.sops.<ext>`: another root's SOPS file, by content.
-# - `ansible-<stage>/…/<name>.yml` or `.yaml`: an Ansible stage's file, such as
-#   the host_vars a root's prepare.sh or locals read, by content.
+# - `ansible-<stage>/…/<name>.yml` or `.yaml`, or a `.j2` template of either:
+#   an Ansible stage's file, such as the host_vars a root's prepare.sh or locals
+#   read, or uptime's Gatus template, which tofu/oracle reads, by content.
 # - each <step> after `--`: that step's signal, for a dependency no file names.
 #
 # Reads STEPS, the pipeline's steps, TASK, go-task's executable,
@@ -76,7 +77,7 @@ references() {
             sed -E 's/^(.*)$/inventory \1 \1/'
     fi
     scan "\.\./tofu/[a-z0-9-]+['\"]" | sed -E 's/^([^:]*):.*tofu\/([a-z0-9-]+).*/outputs \2 \1/'
-    scan 'tofu/[a-z0-9-]+/[A-Za-z0-9_.-]+\.sops\.[a-z]+|ansible-[a-z]+/[A-Za-z0-9_./-]+\.ya?ml' |
+    scan 'tofu/[a-z0-9-]+/[A-Za-z0-9_.-]+\.sops\.[a-z]+|ansible-[a-z]+/[A-Za-z0-9_./-]+\.ya?ml(\.j2)?' |
         sed -E 's/^([^:]*):(.*)$/file \2 \1/'
     for name in $extra; do echo "outputs $name Taskfile.yml"; done
 }
