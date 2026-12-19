@@ -23,6 +23,11 @@ ansible_ssh_common_args: >-
 # the Proxmox nodes, svc-ansible on the SG300s.
 ansible_user: regulad
 
+# pam_rssh's repositories on Nexus, and their public keys, from ansible-common's
+# group_vars/nexus.yml (playbooks/group_vars/all.yml).
+pam_rssh_nexus_url: "{{ nexus_url }}"
+pam_rssh_public_keys: "{{ nexus_public_keys }}"
+
 # Each host's FreeIPA mail account, null-<short hostname> by convention; a
 # host_vars mail_relay_account overrides it where two hosts share a name.
 mail_relay_account: null-{{ inventory_hostname | split('.') | first }}

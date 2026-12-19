@@ -120,7 +120,7 @@ homelab/
 ├── ansible-common/
 │   ├── bin/                     # with-machine-keys: runs a command with each host's machine_ssh_private_key in a throwaway agent, behind ssh-agent-mux
 │   ├── exports/                 # ssh_config.j2, known_hosts.j2: the exported groups' SSH client configuration and host keys, for regulad/dotfiles (tasks/exports.sh)
-│   ├── group_vars/              # all.sops.yml: secrets both stages share, linked from each stage's inventory/group_vars/
+│   ├── group_vars/              # all.sops.yml: secrets both stages share, linked from each stage's inventory/group_vars/; nexus.yml: Nexus's address and signing keys, linked from each stage's playbooks/group_vars/all.yml
 │   ├── playbooks/               # site.yml, maintenance.yml: plays both stages share, imported first by each stage's own, each beginning with aide-hold.yml, which holds AIDE's daily check for the run; aide-refresh.yml: AIDE's refresh and the hold's release, imported last; roles -> ../roles
 │   ├── plugins/                 # callback/aide_written: the files each run wrote, kept in ~/.cache/regulad/homelab/aide_written until AIDE's refresh play consumes them; both stages' ansible.cfg enable it
 │   ├── python-requirements.txt  # Python packages both stages' plugins need (Mitogen, redis), pinned by hash, into .task/python by each stage's init
