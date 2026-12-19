@@ -6,6 +6,14 @@
 #
 # An alert fires after failure-threshold failures in a row, two unless a check
 # says otherwise, and resolves at the first success.
+#
+# A Container Instance in OCI's pubsub subnet mirrors it, from this file:
+# tofu/oracle's container-uptime.tf reads it as YAML, so every Jinja expression
+# stays inside a value, and quoted where it begins one. The mirror runs every
+# check here but those marked x-home-only, which only matter inside the home
+# LAN or which pubsub cannot reach, and sends each check's alerts but webhookd's
+# reboot hooks (custom). Gatus ignores keys it doesn't know, as x-home-only and
+# x-shared.
 
 web:
   # Both families; Caddy on ingress reaches it over IPv4 (lxc-uptime.tf).
@@ -26,7 +34,7 @@ security:
   oidc:
     issuer-url: https://authentik.regulad.xyz/application/o/uptime/
     redirect-url: https://uptime.regulad.xyz/authorization-code/callback
-    client-id: {{ gatus_oidc_client_id }}
+    client-id: "{{ gatus_oidc_client_id }}"
     client-secret: ${GATUS_OIDC_CLIENT_SECRET}
     scopes: [openid]
 
@@ -90,7 +98,9 @@ x-shared:
 
 endpoints:
   # gonkputer: the Proxmox cluster's guests, and what ingress serves from them.
+  # Asked at its ULA, which the mirror, with IPv4 alone, cannot reach.
   - name: pihole
+    x-home-only: true
     group: gonkputer
     url: "[{{ lan_pihole.ipv6 }}]:53"
     dns:
@@ -154,12 +164,15 @@ endpoints:
     url: https://authentik.regulad.xyz
     conditions: *http
     alerts: *discord
+  # The LAN's backups, which only matter inside it.
   - name: timemachine
+    x-home-only: true
     group: gonkputer
     url: tcp://timemachine.regulad.internal:445
     conditions: *connected
     alerts: *discord
   - name: urbackup
+    x-home-only: true
     group: gonkputer
     url: http://urbackup.regulad.internal:55414
     conditions: *http
@@ -211,7 +224,11 @@ endpoints:
     alerts:
       - type: discord
         failure-threshold: 1
+  # Over the tailnet, which the mirror reaches through tailscalerouter's subnet
+  # routes, from its VCN address: qb accepts no subnet routes, so tailscaled
+  # there drops what comes from the VCN.
   - name: qb.tail11540.ts.net
+    x-home-only: true
     group: gonkputer
     url: https://qb.tail11540.ts.net:8443
     conditions: *http
