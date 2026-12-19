@@ -1,6 +1,6 @@
 # OCI infrastructure
 
-The `.tf` files in this directory are the source of truth. They describe 107
+The `.tf` files in this directory are the source of truth. They describe 109
 managed resources, ordinary configuration values, nested blocks, and direct
 resource references. The root is one flat module: OpenTofu loads no
 subdirectories into a module, so its files are grouped by name prefix instead.
@@ -9,6 +9,7 @@ subdirectories into a module, so its files are grouped by name prefix instead.
 |---|---|
 | `network-legacy.tf`, `subnet-subnet--20230331--2242.tf`, `instance-web.tf` | The legacy VCN and its networking, and the web instance with its boot and data volumes, their backup-policy assignments, the data volume's attachment, and its IPv6 assignment (13 resources) |
 | `network-wahlecloud.tf`, `subnet-public.tf`, `instance-{bailout,livekit,mail,pihole2,riko,router}.tf` | The wahlecloud VCN and its networking, and the bailout, livekit, mail, pihole2, riko and router hosts with their volumes, mail's data volume with its attachment and backup-policy assignment, IPv6 assignments and NSGs (77 resources) |
+| `container-uptime.tf` | uptime's mirror: a Container Instance in `pubsub` that runs Gatus from uptime's own configuration, and that configuration, as the mirror runs it (2 resources) |
 | `email.tf` | Email Delivery: the `regulad.xyz`, `nefumllc.com`, `regulad.net` and `doppelgangerhq.com` domains, their DKIM keys and senders, and the `svc-mail` group, its user `svc-mail@regulad.xyz` with its membership and SMTP credential, and the group's policy |
 | `network-path-analyzer.tf` | The policy that lets Network Path Analyzer read the network, which the console made |
 | `state-bucket.tf`, `state-identity.tf` | The `homelab-tofu-state` bucket, and the `svc-tofu-state` user, group and policy the backend authenticates with (6 resources) |
@@ -84,6 +85,22 @@ encrypted. A domain joins `local.email_sender_domains` once Oracle
 has found its DKIM key's CNAME in DNS and made the key active. One sender
 resource uses `for_each` over the addresses, keyed by email address, so their
 order does not change resource identities; plans and state name each address.
+
+uptime's mirror runs Gatus in a Container Instance in `pubsub`, with IPv4
+alone, as Container Instances have no IPv6. `container-uptime.tf` reads
+uptime's Gatus template from ansible-generated as YAML, so the template keeps
+its Jinja inside values. It leaves out the checks the template marks
+`x-home-only` and the `custom` alerts, webhookd's reboot hooks on gonkputer,
+resolves the Ansible values the remaining checks name from the files Ansible
+reads them from, and replaces what is uptime's own: the sign-in, the web
+server's address, and the Discord messages' title. The rendered YAML is a
+`terraform_data` resource's input, so a plan shows its changes, which the
+instance takes only base64-encoded. `prepare.sh` decrypts the secrets it needs
+from uptime's `secrets.sops.yml` into the `uptime_gatus_secrets` input, and the
+instance trusts the roots of trust the `ca_trust` role installs on every host.
+The provider forces replacement for any change to a container instance's
+containers, volumes or environment, so a change to the template that reaches
+the mirror replaces it.
 
 mail's Postfix relays through Email Delivery as `svc-mail@regulad.xyz`, an IAM
 user made by hand and adopted, with its group and membership. Its SMTP

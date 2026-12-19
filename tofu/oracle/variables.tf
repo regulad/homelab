@@ -28,3 +28,21 @@ variable "freeipa_private_emails" {
     error_message = "Each sender is one address, local part and domain."
   }
 }
+
+# uptime's Gatus secrets, from its secrets.sops.yml in ansible-generated, which
+# prepare.sh decrypts, for its mirror (container-uptime.tf): its alerts'
+# channels, archive's login, and the client certificate's key.
+variable "uptime_gatus_secrets" {
+  type = object({
+    gatus_discord_webhook_url_regulad  = string
+    gatus_discord_webhook_url_minors   = string
+    gatus_discord_webhook_url_chesmond = string
+    gatus_telegram_token               = string
+    gatus_telegram_chat_id             = string
+    gatus_archive_username             = string
+    gatus_archive_password             = string
+    gatus_client_key                   = string
+  })
+  sensitive = true
+  nullable  = false
+}

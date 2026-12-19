@@ -28,7 +28,7 @@ _homelab_sops() {
 _homelab_oracle_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext private provider backend name value
+    local root dir destination plaintext private gatus provider backend name value
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/oracle"
     destination="$dir/secrets.auto.tfvars.json"
@@ -43,11 +43,22 @@ _homelab_oracle_prepare() {
     private=$(_homelab_sops decrypt --output-type json \
         "$root/ansible-generated/inventory/host_vars/wako.regulad.internal/secrets.sops.yml" |
         jq -c '[.freeipa_users_private[]?.email // [] | .[]] | unique') || return 1
+    # uptime's mirror (container-uptime.tf) takes uptime's own Gatus secrets
+    # from its secrets.sops.yml: the channels its alerts go to, archive's
+    # login and the client certificate's key. Not webhookd's login: the mirror
+    # sends no reboot hooks.
+    gatus=$(_homelab_sops decrypt --output-type json \
+        "$root/ansible-generated/inventory/host_vars/uptime.regulad.internal/secrets.sops.yml" |
+        jq -c '{gatus_discord_webhook_url_regulad, gatus_discord_webhook_url_minors, gatus_discord_webhook_url_chesmond,
+            gatus_telegram_token, gatus_telegram_chat_id, gatus_archive_username, gatus_archive_password, gatus_client_key}') ||
+        return 1
     plaintext=$(printf '%s\n' "$plaintext" |
-        jq --argjson private "$private" '. + {freeipa_private_emails: $private}') || return 1
+        jq --argjson private "$private" --argjson gatus "$gatus" \
+            '. + {freeipa_private_emails: $private, uptime_gatus_secrets: $gatus}') || return 1
     if ! printf '%s\n' "$plaintext" |
-        jq -e '(.tenancy_ocid // "") != "" and (.state_encryption_passphrase // "") != "" and (.freeipa_private_emails | type) == "array"' >/dev/null; then
-        echo 'prepare.sh: unexpected OCI input files: expected tenancy_ocid, state_encryption_passphrase and freeipa_private_emails inputs.' >&2
+        jq -e '(.tenancy_ocid // "") != "" and (.state_encryption_passphrase // "") != "" and (.freeipa_private_emails | type) == "array" and
+            (.uptime_gatus_secrets | all(.[]; type == "string" and . != ""))' >/dev/null; then
+        echo 'prepare.sh: unexpected OCI input files: expected tenancy_ocid, state_encryption_passphrase, freeipa_private_emails and uptime_gatus_secrets inputs.' >&2
         return 1
     fi
     if [ -e "$destination" ] && [ -z "${HOMELAB_REPLACE_INPUTS-}" ]; then
