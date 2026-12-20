@@ -16,10 +16,11 @@ Signing account `regulad`.
 | `beamdump.tf` | `beamdump-<environment>`, the same for regulad/beamdump's `release` and `testing` |
 | `srtrelay-sync-frontend.tf` | `srtrelay-sync-frontend-<environment>`, the same for regulad/srtrelay-sync-frontend's `release` and `testing` |
 | `30rock.tf` | `30rock-<environment>`, the same for regulad/30rock's `release` and `testing` |
+| `winget-regulad.tf` | `winget-regulad-<environment>`, the same for regulad/winget-regulad's `release` alone |
 | `subscription.tf` | The subscription, and Parker's Owner grant on it |
 | `graph.tf` | Microsoft Graph's permission IDs, looked up by name |
 | `locals.tf` | The tenant, subscription and `homelab-tofu` client IDs, and Parker's object ID |
-| `outputs.tf` | The `oauth_client_ids` output: each application's client ID, from state, by slug, for the roots and hosts that name one; it checks that `locals.tf`'s `client_id`, which the providers sign in with before any state is read, is `homelab-tofu`'s. Also the tenant and subscription IDs; `artifact_signing`, the signing account's endpoint and name and its profiles' names; and `warlock_profiles`, `koala_profiles`, `chronotv_profiles`, `beamdump_profiles`, `srtrelay_sync_frontend_profiles` and `_30rock_profiles`, each of Warlock's, Koala's, ChronoTV's, beamdump's, srtrelay-sync-frontend's and 30rock's environments with its profile; which `tofu/github` sets for the workflows that sign |
+| `outputs.tf` | The `oauth_client_ids` output: each application's client ID, from state, by slug, for the roots and hosts that name one; it checks that `locals.tf`'s `client_id`, which the providers sign in with before any state is read, is `homelab-tofu`'s. Also the tenant and subscription IDs; `artifact_signing`, the signing account's endpoint and name and its profiles' names; and `warlock_profiles`, `koala_profiles`, `chronotv_profiles`, `beamdump_profiles`, `srtrelay_sync_frontend_profiles`, `_30rock_profiles` and `winget_regulad_profiles`, each of Warlock's, Koala's, ChronoTV's, beamdump's, srtrelay-sync-frontend's, 30rock's and winget-regulad's environments with its profile; which `tofu/github` sets for the workflows that sign |
 | `moved.tf` | Every past address move, so old states and backups still plan cleanly |
 | `providers.tf`, `versions.tf` | Provider settings and pinned versions |
 | `state.tf` | Enforced state encryption and its passphrase input |
