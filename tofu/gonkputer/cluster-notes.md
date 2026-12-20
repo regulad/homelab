@@ -22,7 +22,6 @@ sed -i 's/^#KDUMP_NUM_DUMPS=.*/KDUMP_NUM_DUMPS=1/' /etc/default/kdump-tools
 ```
 
 * Be warned: for graphical `qnetd` hosts, don't use `kdump-tools`, it can be unreliable
-* Turk can't self-right, it needs a standby operator to boot since the Dell reliability menu prompts for confirmation.
 * With proper usage of `zram` and non-volatile memory used for swap pages, the PVE balloon is absolutely useless. Best setup: enable balloon, but don't set a minimum memory, and let it deflate as necessary.  
 
 ### Subnets

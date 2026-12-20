@@ -34,8 +34,7 @@ mail_relay_account: null-{{ inventory_hostname | split('.') | first }}
 # The updaters mail their reports from that account's address, the only sender
 # mail.regulad.xyz accepts from its login.
 auto_updates_mail_from: "{{ mail_relay_account }}@regulad.xyz"
-# FreeIPA's API calls run on prodingus, which is on the LAN with wako; turk is
-# reached over the tailnet.
+# FreeIPA's API calls run on prodingus, which is on the LAN with wako.
 mail_relay_freeipa_delegate: "{{ groups['proxmox_nodes'] | first }}"
 # The shared clamd's StreamMaxLength, in MiB, and MaxScanTime, in milliseconds:
 # clamd_max_file_mib and clamd_max_scan_time_ms in ansible-generated's
@@ -44,8 +43,8 @@ mail_relay_freeipa_delegate: "{{ groups['proxmox_nodes'] | first }}"
 clamav_clamd_stream_max_mib: 2047
 clamav_clamd_scan_time_ms: 600000
 # arawi's LAN addresses, the time server of the Proxmox nodes
-# (proxmox_nodes.yml) and turk: lan_arawi in ansible-generated's
-# group_vars/all.yml, which this stage cannot read.
+# (proxmox_nodes.yml): lan_arawi in ansible-generated's group_vars/all.yml,
+# which this stage cannot read.
 lan_arawi:
   ipv4: 10.23.0.254
   ipv6: fd83:b84c:aa57:1:be24:11ff:fe08:e4e8
