@@ -7,6 +7,17 @@
     state: present
   register: auditd_install
 
+# systemd's directory for local units, which roles that run after this one,
+# such as clamav, make to place their units there. Made here too, so that its
+# watch is in the rules from a host's first run, not only from the next.
+- name: Directory of local units
+  ansible.builtin.file:
+    path: /usr/local/lib/systemd/system
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Read the root filesystem's size and which watched paths exist
   ansible.builtin.command:
     argv: "{{ ['sh', '-ec', auditd_script, 'sh'] + (auditd_watches + auditd_watches_admin + auditd_watches_host) | map(attribute='path') | list }}"
