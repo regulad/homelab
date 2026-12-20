@@ -140,6 +140,11 @@ ca_trust_java: true
 # point (tofu/gonkputer's lxc-jenkins.tf).
 clamav_scan_paths_host: [/mnt/jenkins]
 
+# Jenkins's address on the internet, which ingress serves
+# (ci.regulad.xyz.caddyfile): its configuration as code's root URL, and what
+# tofu/github points webhooks at.
+jenkins_public_url: https://ci.regulad.xyz/
+
 # Jenkins's GitHub App, regulad-jenkins, and its installation on regulad's
 # account, which covers all of its repositories. Neither ID is secret; the
 # App's private key and its webhook's secret are apps.regulad-jenkins in

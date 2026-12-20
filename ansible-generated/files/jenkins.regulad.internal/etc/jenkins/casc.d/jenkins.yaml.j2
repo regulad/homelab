@@ -186,11 +186,11 @@ credentials:
 unclassified:
   location:
     adminAddress: "regulad@regulad.xyz"
-    url: "https://ci.regulad.xyz/"
+    url: "{{ jenkins_public_url }}"
   gitHubConfiguration:
     apiRateLimitChecker: ThrottleForNormalize
   gitHubPluginConfig:
-    hookUrl: "https://ci.regulad.xyz/github-webhook/"
+    hookUrl: "{{ jenkins_public_url }}github-webhook/"
     hookSecretConfigs:
       - credentialsId: "github-webhook-secret"
 
