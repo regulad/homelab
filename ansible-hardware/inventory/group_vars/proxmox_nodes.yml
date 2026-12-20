@@ -6,6 +6,10 @@ ansible_user: root
 # avahi-browse and avahi-resolve for mDNS, and ndisc6's rdisc6, which shows what
 # each router advertises.
 base_packages: [avahi-utils, ndisc6]
+# Packages retired from the nodes (base role): corosync-qdevice, the client of
+# a corosync quorum device, which no node uses, as prodingus is in no corosync
+# cluster.
+base_packages_retired: [corosync-qdevice]
 
 # mDNS on the Proxmox nodes, which run no systemd-resolved: Avahi answering
 # for the node's own name on its LAN bridge, reflecting nothing (avahi role).
