@@ -645,7 +645,9 @@ firewalld_zones:
 # Netplan is aboriginal's only network configuration; cloud-init's networking
 # is disabled. eth0 (networkd) carries the default route on its lower metric;
 # wlan0, the passed-through Intel AX200 (NetworkManager), stays up beside it.
-# DNS is arawi's, IPv6 first. The Wi-Fi password makes the file secret.
+# DNS comes from the network on each link, the DHCP lease's then router
+# advertisements', as on the Proxmox nodes: no resolver is written here. The
+# Wi-Fi password makes the file secret.
 netplan_no_log: true
 netplan_config:
   version: 2
@@ -659,14 +661,7 @@ netplan_config:
       dhcp4-overrides:
         send-hostname: true
         use-domains: true
-      dhcp6-overrides:
-        use-dns: false
       accept-ra: true
-      ra-overrides:
-        use-dns: false
-      nameservers:
-        addresses:
-          - "{{ lan_arawi.ipv6 }}"
   wifis:
     wlan0:
       # The AX200's own address: passed through, it is not in OpenTofu.
@@ -679,27 +674,20 @@ netplan_config:
       # NetworkManager ipv6.method=auto only for dhcp6, and NetworkManager
       # rejects the manual method it writes otherwise, having no address.
       dhcp6: true
-      dhcp6-overrides:
-        use-dns: false
       accept-ra: true
-      # NetworkManager would take router advertisements' DNS, the upstream
-      # router's, without ignore-auto-dns. firewalld takes the zone of an
-      # interface NetworkManager manages from its connection whenever it
-      # reloads, ahead of the zone files, so the connection names trusted.
-      # No hostname in DHCPv4 requests, so that arawi names none of wlan0's
-      # addresses, its lease's or, through ndp-aaaa, its SLAAC ones, and
-      # aboriginal.regulad.internal is eth0's alone: aboriginal answers wlan0's
-      # address out of eth0, with eth0's jumbo MSS, so large requests to it
-      # are lost on the Wi-Fi. netplan's dhcp4-overrides send-hostname has
-      # effect on networkd only, and NetworkManager sends it by default.
+      # firewalld takes the zone of an interface NetworkManager manages from
+      # its connection whenever it reloads, ahead of the zone files, so the
+      # connection names trusted. No hostname in DHCPv4 requests, so that arawi
+      # names none of wlan0's addresses, its lease's or, through ndp-aaaa, its
+      # SLAAC ones, and aboriginal.regulad.internal is eth0's alone: aboriginal
+      # answers wlan0's address out of eth0, with eth0's jumbo MSS, so large
+      # requests to it are lost on the Wi-Fi. netplan's dhcp4-overrides
+      # send-hostname has effect on networkd only, and NetworkManager sends it
+      # by default.
       networkmanager:
         passthrough:
           ipv4.dhcp-send-hostname-v2: "0"
-          ipv6.ignore-auto-dns: "true"
           connection.zone: trusted
-      nameservers:
-        addresses:
-          - "{{ lan_arawi.ipv6 }}"
       access-points:
         WahleNet:
           auth:
