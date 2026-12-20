@@ -29,17 +29,18 @@ exported_ssh_options:
 # turk's whole network, through NetworkManager (networkmanager role), whose
 # profiles the desktop's settings edit too. The LAN by the USB Ethernet adapter
 # in vmbr0, the bridge VMware's bridged network (vmnet0) uses, and by Wi-Fi
-# beside it, which NetworkManager's metrics put behind the bridge. DNS is
-# arawi's, IPv6 first: router advertisements' would add the upstream router's,
-# which knows none of the LAN's names.
+# beside it, which NetworkManager's metrics put behind the bridge. DNS comes
+# from the network, the DHCP lease's then router advertisements': no resolver
+# is written here. dns6 is an empty list rather than left out, as the nmcli
+# module leaves out of its comparison what it isn't given, and would keep a
+# resolver set before.
 networkmanager_connections:
   - conn_name: vmbr0
     type: bridge
     ifname: vmbr0
     method4: auto
     method6: auto
-    dns6: ["{{ lan_arawi.ipv6 }}"]
-    dns6_ignore_auto: true
+    dns6: []
     stp: true
     priority: 32769
     forwarddelay: 2
@@ -71,8 +72,7 @@ networkmanager_connections:
       psk: "{{ wifi_psks.WahleNet }}"
     method4: auto
     method6: auto
-    dns6: ["{{ lan_arawi.ipv6 }}"]
-    dns6_ignore_auto: true
+    dns6: []
     properties:
       ipv4.dhcp-send-hostname: "no"
       ipv6.dhcp-send-hostname: "no"
