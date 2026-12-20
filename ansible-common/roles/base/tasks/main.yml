@@ -10,6 +10,28 @@
   become: true
   when: base_packages | length > 0
 
+# Purged on Debian and Ubuntu, where a removal leaves the package's
+# configuration files behind until a purge; rpm removes them, keeping a changed
+# one as .rpmsave. aide-report explains a package's removal itself.
+- name: Retired packages (apt)
+  ansible.builtin.apt:
+    name: "{{ base_packages_retired }}"
+    state: absent
+    purge: true
+  become: true
+  when:
+    - base_packages_retired | length > 0
+    - ansible_facts['os_family'] == 'Debian'
+
+- name: Retired packages (dnf)
+  ansible.builtin.dnf:
+    name: "{{ base_packages_retired }}"
+    state: absent
+  become: true
+  when:
+    - base_packages_retired | length > 0
+    - ansible_facts['os_family'] == 'RedHat'
+
 # Set only where the effective zone differs, whatever form /etc/localtime takes.
 - name: Timezone
   community.general.timezone:

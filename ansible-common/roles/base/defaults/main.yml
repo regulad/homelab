@@ -5,6 +5,11 @@
 # that group's group_vars.
 base_packages: []
 
+# Packages every host of a group removes, set in that group's group_vars with
+# why each was retired: purged on Debian and Ubuntu, removed by dnf on
+# Enterprise Linux.
+base_packages_retired: []
+
 # Every host's timezone; empty leaves it alone.
 base_timezone: America/New_York
 
