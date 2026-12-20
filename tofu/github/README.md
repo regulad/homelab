@@ -4,7 +4,9 @@ The `.tf` files are the source of truth for the GitHub Actions, Dependabot and
 environment secrets of regulad's and regubot's repositories, each account's in a
 workspace of its own; and for the environments that another
 root's credentials trust, with the refs each admits: Warlock's, Koala's, ChronoTV's, beamdump's,
-srtrelay-sync-frontend's and 30rock's, whose runs sign as `tofu/azure`'s applications. A repository whose environments are defined here declares
+srtrelay-sync-frontend's, 30rock's and winget-regulad's, whose runs sign as `tofu/azure`'s applications;
+and winget-regulad's GitHub Pages site, with the `github-pages` environment that deploys it, and
+the webhooks that tell Jenkins of each release of the packages it carries. A repository whose environments are defined here declares
 none in its own `.github/settings.yml`. Probot Settings, which applies that file, deletes
 every environment the file does not list, and replaces an environment's deployment
 policies whenever they differ from the file's.
@@ -19,6 +21,7 @@ here; one whose last secret goes leaves it.
 | `locals.tf` | Whether the selected workspace manages regulad's repositories, and Nexus's users and ingress's kodi publisher, read from `ansible-generated`'s data |
 | `tailscale.tf` | `tofu/tailscale`'s outputs |
 | `azure.tf` | `tofu/azure`'s outputs |
+| `jenkins.tf` | Jenkins's Generic Webhook Trigger: its endpoint, from Jenkins's `jenkins_public_url` in `ansible-generated`'s host_vars, and the secret its webhooks are signed with, generated here and output as `generic_webhook_secret` |
 | `variables.tf` | The secret values, from `secrets.sops.yaml`, the personal access tokens, the Sentry organization tokens, and the Nexus passwords |
 | `providers.tf`, `versions.tf` | Provider auth, by workspace, and pinned versions |
 | `state.tf` | Enforced state encryption and its passphrase input |
@@ -71,6 +74,11 @@ Every value is derived; none is typed into GitHub.
   in to, and the Artifact Signing account and profile it signs with, `AZURE_*` and
   `ARTIFACT_SIGNING_*`, come from `tofu/azure`'s outputs, read in `azure.tf`; `prepare.sh`
   adds that root's state passphrase.
+- **Generated:** the secret GitHub signs the webhooks to Jenkins's Generic Webhook Trigger
+  with is a `random_password` in `jenkins.tf`. `ansible-generated` reads it from the
+  personal workspace's `generic_webhook_secret` output for Jenkins, which refuses a delivery
+  that it does not verify. Replacing it rotates it: apply here, then
+  `site.yml --tags host_files --limit jenkins.regulad.internal`.
 - **Plaintext:** values that are no secret, such as a key alias, are written in the `.tf`
   files.
 
@@ -95,9 +103,11 @@ In each workspace OpenTofu authenticates as its account's own GitHub App, owned 
 account and created by hand: `personal` as `regulad-homelab`, and `bot` as
 `regubot-homelab`. Each App's repository
 permissions are Secrets, Dependabot secrets, Environments and Administration at
-Read and write, and Actions and Metadata at Read. Administration creates environments and
+Read and write, and Actions and Metadata at Read; `regulad-homelab` also has Pages and
+Webhooks at Read and write. Administration creates environments and
 their deployment policies, and also covers every other repository setting, deleting a
-repository included; Actions reads environments. Each is installed on all of its
+repository included; Actions reads environments. Pages, with Administration, creates a Pages
+site, and Webhooks a repository's webhooks. Each is installed on all of its
 account's repositories, including those created later: an App cannot change its own installation, so a narrower one would need a
 hand-made change for each repository's first secret. Its ID and installation ID are in
 `providers.tf`; its private key is in `provider.sops.env` as
@@ -132,7 +142,7 @@ remote, in the `homelab-tofu-state` bucket that `tofu/oracle` manages, under
 | What | Why, or who owns it |
 |---|---|
 | Repositories without secrets | Not defined in policy, as above |
-| The repositories themselves, and their settings | Only their secrets are managed here |
+| The repositories themselves, and their settings | Only their secrets are managed here, with winget-regulad's Pages site and the webhooks for it |
 | Each account's GitHub App and its installation | Created and installed by hand; an App cannot manage itself |
 | Personal access tokens | Issued by hand; GitHub has no API for them |
 
