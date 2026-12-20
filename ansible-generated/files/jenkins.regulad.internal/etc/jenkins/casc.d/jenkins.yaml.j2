@@ -123,6 +123,14 @@ credentials:
               scope: SYSTEM
               description: "The GitHub App's webhook secret"
               secret: "${github_webhook_secret}"
+          # The secret GitHub signs the deliveries to the Generic Webhook
+          # Trigger with, tofu/github's generic_webhook_secret, which its
+          # whitelist checks each one against.
+          - string:
+              id: "generic-webhook-secret"
+              scope: SYSTEM
+              description: "The Generic Webhook Trigger's webhook secret"
+              secret: "${generic_webhook_secret}"
           # The age key that opens regulad/jobs's SOPS files, bound as
           # SOPS_AGE_KEY.
           - string:
@@ -163,6 +171,26 @@ credentials:
                   repositories:
                     - "jobs"
               defaultPermissionsStrategy: CONTENTS_READ
+          # regulad-jenkins for regulad/winget-regulad alone, with every
+          # permission the App has, among them Actions at Read and write, with
+          # which winget-regulad's own Jenkinsfile, which the regulad
+          # organization folder builds, dispatches its build.yml at each
+          # release of a package it carries; that folder's own regulad-jenkins
+          # reaches every repository. The credential can ask for every
+          # permission, Contents read-only or Contents read and write, and no
+          # other set.
+          - gitHubApp:
+              scope: GLOBAL
+              id: "regulad-jenkins-winget-regulad"
+              description: "regulad-jenkins, Jenkins's GitHub App, for regulad/winget-regulad alone"
+              appID: "{{ jenkins_github_app_id }}"
+              privateKey: "${github_app_private_key}"
+              repositoryAccessStrategy:
+                specificRepositories:
+                  owner: "regulad"
+                  repositories:
+                    - "winget-regulad"
+              defaultPermissionsStrategy: INHERIT_ALL
           # svc-pam-rssh-ci, the Nexus user z4yx/pam_rssh uploads pam_rssh's
           # packages as (group_vars nexus_servers.yml).
           - usernamePassword:
@@ -193,6 +221,19 @@ unclassified:
     hookUrl: "{{ jenkins_public_url }}github-webhook/"
     hookSecretConfigs:
       - credentialsId: "github-webhook-secret"
+  # The Generic Webhook Trigger takes only deliveries signed with
+  # generic-webhook-secret, from any address: GitHub's X-Hub-Signature-256, an
+  # HMAC-SHA256 of the body. The whitelist checks every request to
+  # /generic-webhook-trigger/invoke, before its token selects a job, so every
+  # webhook to it is signed with that secret.
+  whitelist:
+    enabled: true
+    whitelistItems:
+      - host: ""
+        hmacEnabled: true
+        hmacHeader: "X-Hub-Signature-256"
+        hmacCredentialId: "generic-webhook-secret"
+        hmacAlgorithm: "HmacSHA256"
 
 # Maven, for builds that name it (tools { maven 'maven' }): the agents' image
 # has a JDK but no Maven, so Jenkins downloads this release onto each agent

@@ -45,6 +45,20 @@ host_files_list:
                 extract='["apps"]["regulad-jenkins"]["webhook_secret"]') }}
     secret: true
     restarts: [jenkins.service]
+  # The secret GitHub signs the deliveries to the Generic Webhook Trigger with,
+  # from tofu/github's personal workspace, which generates it and signs its
+  # webhooks to Jenkins with it; read on the operator's machine, which needs
+  # tofu/github/prepare.sh's inputs.
+  - path: /etc/jenkins/secrets/generic_webhook_secret
+    owner: "1000"
+    group: "1000"
+    mode: "0400"
+    content: >-
+      {{ lookup('cloud.terraform.tf_output', 'generic_webhook_secret',
+                project_path=inventory_dir ~ '/../../tofu/github', workspace='personal',
+                binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')) }}
+    secret: true
+    restarts: [jenkins.service]
   # svc-pam-rssh-ci's Nexus password, from the file nexus_security sets it from.
   - path: /etc/jenkins/secrets/nexus_svc_pam_rssh_ci_password
     owner: "1000"
