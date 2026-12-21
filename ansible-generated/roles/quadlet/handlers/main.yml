@@ -3,9 +3,9 @@
   ansible.builtin.systemd_service:
     daemon_reload: true
 
-# Regenerate the units, then restart only the services whose unit or env file
-# changed, but for those the role has just started, which already run them,
-# and those on a timer, whose next run takes the change.
+# Regenerate the units, then restart only the services whose unit, env file or
+# secrets changed, but for those the role has just started, which already run
+# them, and those on a timer, whose next run takes the change.
 - name: Restart changed Quadlet services
   ansible.builtin.systemd_service:
     name: "{{ item }}.service"
@@ -13,7 +13,10 @@
     daemon_reload: true
   loop: >-
     {{ ((quadlet_units.results | default([])) + (quadlet_envs.results | default([])))
-       | selectattr('changed') | rejectattr('item.timer', 'defined') | map(attribute='item.name') | unique
+       | selectattr('changed') | rejectattr('item.timer', 'defined') | map(attribute='item.name')
+       | union(quadlet_present | selectattr('name', 'in', quadlet_secret_services | default([]))
+               | rejectattr('timer', 'defined') | map(attribute='name') | list)
+       | unique
        | difference(quadlet_started.results | default([]) | selectattr('changed') | map(attribute='item.name') | list)
        | list }}
   register: quadlet_restarted

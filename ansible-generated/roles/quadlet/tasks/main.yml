@@ -11,6 +11,85 @@
          + quadlet_services | selectattr('state', 'defined') | selectattr('state', 'eq', 'present') | list }}
     quadlet_absent: "{{ quadlet_services | selectattr('state', 'defined') | selectattr('state', 'eq', 'absent') | list }}"
 
+- name: Secrets the services mount
+  ansible.builtin.set_fact:
+    quadlet_secret_names: >-
+      {{ quadlet_present | selectattr('secrets', 'defined') | map(attribute='secrets') | flatten
+         | map(attribute='name') | unique | list }}
+    quadlet_secrets_stale: []
+    quadlet_secret_services: []
+
+# The host groups that userns maps container groups to, by name.
+- name: Host groups
+  ansible.builtin.getent:
+    database: group
+  when: >-
+    quadlet_present | selectattr('userns', 'defined') | map(attribute='userns')
+    | selectattr('host_groups', 'defined') | list | length > 0
+
+- name: AppArmor profile for services' own mounts
+  ansible.builtin.template:
+    src: quadlet-mount.apparmor.j2
+    dest: /etc/apparmor.d/{{ quadlet_mount_profile }}
+    owner: root
+    group: root
+    mode: "0644"
+  register: quadlet_mount_profile_file
+  when: quadlet_present | selectattr('apparmor_allow_mount', 'defined') | selectattr('apparmor_allow_mount') | list | length > 0
+
+# Now, not in a handler, so that a container started below finds it loaded. At boot,
+# apparmor.service loads it from /etc/apparmor.d/ with the rest.
+- name: Load the AppArmor profile  # noqa: no-handler
+  ansible.builtin.command: apparmor_parser --replace /etc/apparmor.d/{{ quadlet_mount_profile }}
+  when: quadlet_mount_profile_file is changed
+  changed_when: true
+
+# Each secret is compared by reading it back, and written where it is missing or holds
+# another value; a value's trailing newlines, which a SOPS value can gain or lose on its
+# way in, are not part of it.
+- name: Read Quadlet secrets
+  ansible.builtin.command:
+    argv: [podman, secret, inspect, --showsecret, --format, "{{ '{{.SecretData}}' }}", "{{ item }}"]
+  loop: "{{ quadlet_secret_names }}"
+  register: quadlet_secrets_live
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Find stale Quadlet secrets
+  ansible.builtin.set_fact:
+    quadlet_secrets_stale: "{{ quadlet_secrets_stale + [item.item] }}"
+  loop: "{{ quadlet_secrets_live.results }}"
+  when: item.rc != 0 or item.stdout != quadlet_secrets[item.item] | regex_replace('\n+$', '')
+  no_log: true
+
+- name: Quadlet secrets
+  ansible.builtin.command:
+    argv: [podman, secret, create, --replace, "{{ item }}", "-"]
+    stdin: "{{ quadlet_secrets[item] | regex_replace('\\n+$', '') }}"
+    stdin_add_newline: false
+  loop: "{{ quadlet_secrets_stale }}"
+  changed_when: true
+  no_log: true
+  notify: Restart changed Quadlet services
+
+- name: Quadlet secrets a run would write
+  ansible.builtin.debug:
+    msg: "{{ quadlet_secrets_stale }}"
+  when: ansible_check_mode and quadlet_secrets_stale | length > 0
+  changed_when: true
+
+# A container takes its secrets when it is created, so a service whose secret changed
+# restarts.
+- name: Find services whose secrets changed
+  ansible.builtin.set_fact:
+    quadlet_secret_services: "{{ quadlet_secret_services + [item.name] }}"
+  loop: "{{ quadlet_present | selectattr('secrets', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.secrets | map(attribute='name') | intersect(quadlet_secrets_stale) | length > 0
+
 # Before the services that join them, which require their network's service.
 - name: Quadlet networks
   ansible.builtin.template:

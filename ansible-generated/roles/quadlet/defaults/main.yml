@@ -20,6 +20,24 @@
 #   hostname (HostName), add_capabilities (AddCapability), stop_timeout
 #   (StopTimeout, in seconds), health_cmd, health_interval, health_timeout,
 #   health_retries (HealthCmd and the others; a string command runs in a shell)
+#   devices         AddDevice entries, host device paths; a directory, such as
+#                   /dev/dri, adds every device in it under its own name
+#   userns          a user namespace of its own, rendered as UIDMap and GIDMap:
+#                   base, the host ID that container ID 0 maps to, for users
+#                   and groups alike; size, how many IDs it maps (default
+#                   65536); and host_groups, container GIDs that map to host
+#                   groups instead, by group name, as {987: render}, each
+#                   resolved on the host. Keep base clear of /etc/subuid's and
+#                   /etc/subgid's ranges
+#   secrets         Secret entries, each a Podman secret of the host's,
+#                   created from quadlet_secrets[name] in its secrets.sops.yml:
+#                   name, and the mount's target, uid, gid and mode, each
+#                   optional, as type=mount takes them
+#   apparmor_allow_mount  true to run under quadlet_mount_profile in place of
+#                   Podman's default profile, on a host with AppArmor: for a
+#                   container given CAP_SYS_ADMIN for mounts of its own, such
+#                   as systemd's sandboxing and FUSE, which the default's
+#                   `deny mount,` refuses
 #   environment     Environment entries, in order, each value reaching the
 #                   container as written: the role doubles each $, which
 #                   systemd would expand in the ExecStart= Quadlet copies it to
@@ -42,6 +60,10 @@
 #                   starting the service
 quadlet_services: []
 quadlet_env_files: {}
+quadlet_secrets: {}
+# The AppArmor profile of services with apparmor_allow_mount, written to
+# /etc/apparmor.d/ under this name and loaded, on hosts where one uses it.
+quadlet_mount_profile: quadlet-mount
 # This host's Podman networks, each one .network unit in /etc/containers/systemd/,
 # which a service joins with network: <name>.network. Each has a name and
 # optionally ipv6 (IPv6) and subnets (Subnet, in order). Podman creates a

@@ -21,6 +21,35 @@ GroupAdd={{ group }}
 {% if item.hostname is defined %}
 HostName={{ item.hostname }}
 {% endif %}
+{% if item.userns is defined %}
+{# Container IDs from 0 map to the host's from base. Each of host_groups' container
+   GIDs maps to its host group instead, leaving its slot in the base range unused. #}
+{% set base = item.userns.base | int %}
+{% set size = item.userns.size | default(65536) | int %}
+{% set gids = namespace(next=0) %}
+UIDMap=0:{{ base }}:{{ size }}
+{% for group in item.userns.host_groups | default({}) | dict2items | sort(attribute='key') %}
+{% set gid = group.key | int %}
+{% if gid > gids.next %}
+GIDMap={{ gids.next }}:{{ base + gids.next }}:{{ gid - gids.next }}
+{% endif %}
+GIDMap={{ gid }}:{{ ansible_facts.getent_group[group.value][1] }}:1
+{% set gids.next = gid + 1 %}
+{% endfor %}
+{% if gids.next < size %}
+GIDMap={{ gids.next }}:{{ base + gids.next }}:{{ size - gids.next }}
+{% endif %}
+{% endif %}
+{% for device in item.devices | default([]) %}
+AddDevice={{ device }}
+{% endfor %}
+{% for secret in item.secrets | default([]) %}
+{% set options = [secret.name, 'type=mount'] %}
+{% for key in ['target', 'uid', 'gid', 'mode'] if secret[key] is defined %}
+{% set _ = options.append(key ~ '=' ~ secret[key]) %}
+{% endfor %}
+Secret={{ options | join(',') }}
+{% endfor %}
 {% if item.auto_update is defined %}
 AutoUpdate={{ item.auto_update }}
 {% endif %}
@@ -29,6 +58,9 @@ Pull={{ item.pull }}
 {% endif %}
 {% if item.variant is defined %}
 PodmanArgs=--variant={{ item.variant }}
+{% endif %}
+{% if item.apparmor_allow_mount | default(false) %}
+PodmanArgs=--security-opt=apparmor={{ quadlet_mount_profile }}
 {% endif %}
 {% if item.read_only | default(true) %}
 ReadOnly=true
