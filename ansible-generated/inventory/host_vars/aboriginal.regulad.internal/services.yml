@@ -1,4 +1,13 @@
 ---
+# The desktop's own network, with IPv6: its sshd and tailscaled can't share the
+# host's. Its IPv4 subnet is the next after nextcloud_default's 10.89.0.0/24.
+# Its ULA prefix has RFC 4193's form, generated 2026-12-21 with Python 3.15.3's
+# secrets.randbits: 40 bits of global ID and 16 of subnet.
+quadlet_networks:
+  - name: desktop
+    ipv6: true
+    subnets: [10.89.1.0/24, "fd51:dc4e:7bdd:fa80::/64"]
+
 # Home Assistant's MQTT: mosquitto, and ring-mqtt, which bridges the Ring
 # account's devices through it. Both share the host's network, as Home
 # Assistant does: Docker published their ports on both families, which
@@ -32,5 +41,51 @@ quadlet_services:
     volumes:
       - ring-mqtt_data:/data
       - /etc/ring-mqtt/config.json:/data/config.json:ro
+    restart: always
+    wanted_by: [multi-user.target, default.target]
+  # A GNOME desktop with OBS, served over RDP and left running, from dotfiles'
+  # image. Until dotfiles publishes latest-ubuntu-gnome, its headless image stands
+  # in, which boots without a desktop.
+  - name: desktop
+    description: The GNOME desktop with OBS, served over RDP
+    after: [network-online.target]
+    wants: [network-online.target]
+    # dotfiles' latest Ubuntu release: a channel tag, moved to each new release.
+    image: ghcr.io/regulad/dotfiles:latest-ubuntu
+    container_name: desktop
+    hostname: desktop
+    auto_update: registry
+    network: desktop.network
+    # Rootful, in a user namespace of its own, so that the image's render group
+    # (987 in dotfiles' Ubuntu 26.10 image) is the host's, which opens the render
+    # nodes. Rootless can't pass a host group in here: runc has no keep-groups.
+    userns:
+      base: 300000
+      host_groups: {987: render}
+    # Every render node under its own name, the virtio display's and the RX
+    # 6800's, as OBS's VA-API probe stops at the first missing one; /dev/fuse for
+    # the RDP clipboard; the tun device for tailscaled.
+    devices: [/dev/dri/renderD128, /dev/dri/renderD129, /dev/fuse, /dev/net/tun]
+    # SYS_ADMIN for the clipboard's FUSE mount and systemd's sandboxing, under
+    # the mount profile, as Podman's default refuses them; NET_ADMIN for
+    # tailscaled.
+    add_capabilities: [SYS_ADMIN, NET_ADMIN]
+    apparmor_allow_mount: true
+    # The image's user, UID 1000, sets it as its RDP password at boot.
+    secrets:
+      - {name: desktop-rdp-password, target: rdp-password, uid: 1000, mode: "0400"}
+    # What dotfiles' image keeps across a new container when it runs read-only
+    # (its docs/containers.md), and tailscaled's state.
+    volumes:
+      - desktop-sshd:/var/lib/sshd
+      - desktop-machine-id:/var/lib/machine-id
+      - desktop-state:/home/regulad.linux/.local/state
+      - desktop-cache:/home/regulad.linux/.cache
+      - desktop-tailscale:/var/lib/tailscale
+    # dotfiles' read-only tmpfs, and accounts-daemon's state.
+    tmpfs:
+      - /var/lib/systemd
+      - /home/linuxbrew/.linuxbrew/var/log:mode=1777
+      - /var/lib/AccountsService
     restart: always
     wanted_by: [multi-user.target, default.target]
