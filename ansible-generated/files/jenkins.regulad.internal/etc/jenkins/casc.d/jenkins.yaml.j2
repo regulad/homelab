@@ -200,6 +200,16 @@ credentials:
               username: "svc-pam-rssh-ci"
               usernameSecret: false
               password: "${nexus_svc_pam_rssh_ci_password}"
+          # svc-bitwarden-clients-ci, the Nexus user bitwarden/clients' pipeline
+          # uploads Bitwarden desktop's packages as (group_vars
+          # nexus_servers.yml).
+          - usernamePassword:
+              scope: GLOBAL
+              id: "svc-bitwarden-clients-ci"
+              description: "svc-bitwarden-clients-ci, which uploads Bitwarden desktop's packages to Nexus"
+              username: "svc-bitwarden-clients-ci"
+              usernameSecret: false
+              password: "${nexus_svc_bitwarden_clients_ci_password}"
           # svc-patched-ci, the Nexus user regulad/jobs's pipelines deploy their
           # patched builds of other projects to maven-snapshots as (group_vars
           # nexus_servers.yml).
