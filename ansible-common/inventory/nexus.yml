@@ -15,6 +15,7 @@ all:
     # The signed repositories' public keys, by repository. pam_rssh's are Ed25519
     # keys made 2026-11-19 with GnuPG 2.4.9, whose private halves are
     # nexus_signing_keys in ansible-generated's group_vars/nexus_servers.sops.yml.
+    # Bitwarden's are alike, made 2026-12-22.
     nexus_public_keys:
       # Parker Wahle (iOS apt repository) <regulad@regulad.xyz>, an RSA 4096 key,
       # fingerprint 0372A2434FB7030C9294AA20EE8592B68FF8E3F5. The ios repository signs
@@ -183,4 +184,28 @@ all:
         sZpZhONc1r1fnSZ/NR7Nksih4t9hTvJ2FgSm3HHwc+kA/ibmdwMifvbPXWk7aCt4
         MxkmnGWaqrGUDEKiGsu0fbYG
         =fWG9
+        -----END PGP PUBLIC KEY BLOCK-----
+      # bitwarden-clients-apt at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint E5D2597EE0C13B002CB303752E32A06B18BD5F33.
+      bitwarden-clients-apt: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEayrUhBYJKwYBBAHaRw8BAQdAH90LedkDye8/KjCIJoI1ZFK/40x+jiDFLu1B
+        Bbxep660P2JpdHdhcmRlbi1jbGllbnRzLWFwdCBhdCByZXBvLnJlZ3VsYWQueHl6
+        IDxyZWd1bGFkQHJlZ3VsYWQueHl6PoiTBBMWCgA7FiEE5dJZfuDBOwAsswN1LjKg
+        axi9XzMFAmsq1IQCGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AACgkQLjKg
+        axi9XzMMFwD+NRHJmr+VorMnPAAezvWiC+6/OYQMSnxvABQw7t0aUzkA/1SYcJME
+        6dazjFdjTU70TvXKFeKn/6jV8ePnM4d+1DQP
+        =Me5+
+        -----END PGP PUBLIC KEY BLOCK-----
+      # bitwarden-clients-rpm at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint B87A0BDCDCCC5064437C743004D9AA994BCA772B.
+      bitwarden-clients-rpm: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEayrUhRYJKwYBBAHaRw8BAQdALCjb7Exx+q3LkTpXUFuJPsF/lZoB3ViCMjFQ
+        SJy9zfm0P2JpdHdhcmRlbi1jbGllbnRzLXJwbSBhdCByZXBvLnJlZ3VsYWQueHl6
+        IDxyZWd1bGFkQHJlZ3VsYWQueHl6PoiTBBMWCgA7FiEEuHoL3NzMUGRDfHQwBNmq
+        mUvKdysFAmsq1IUCGwMFCwkIBwICIgIGFQoJCAsCBBYCAwECHgcCF4AACgkQBNmq
+        mUvKdytnTAD/X+2L82nr2uv6U8RWT7s+GIwRGC34QscX5ds1n4dS1lYA/3T/zhSr
+        8wnKpwFcDpgBdON96nTCQKNmVUlziSJHvCQO
+        =NfiO
         -----END PGP PUBLIC KEY BLOCK-----

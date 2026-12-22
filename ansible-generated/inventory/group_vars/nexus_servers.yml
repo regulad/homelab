@@ -52,6 +52,9 @@ nexus_secrets_file:
 # - svc-pam-rssh-ci, with which Jenkins's pam_rssh pipeline uploads, may read,
 #   browse, add and edit in pam_rssh's hosted repositories (below), and
 #   nothing else.
+# - svc-bitwarden-clients-ci, with which Jenkins's bitwarden/clients pipeline
+#   uploads, may likewise read, browse, add and edit in Bitwarden's hosted
+#   repositories (below), and nothing else.
 # - nx-dotfiles, with which regulad/dotfiles' machines deploy their Maven
 #   artifacts and fetch through Nexus, may read, browse, add and edit in the
 #   maven-releases and maven-snapshots hosted repositories, and read and browse
@@ -111,6 +114,18 @@ nexus_security_roles:
     privileges: >-
       {%- set out = [] -%}
       {%- for repository in nexus_pam_rssh_repositories if repository.type == 'hosted' -%}
+      {%- for action in ['add', 'browse', 'edit', 'read'] -%}
+      {%- set _ = out.append('nx-repository-view-' ~ repository.format ~ '-' ~ repository.name ~ '-' ~ action) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out }}
+    roles: []
+  - id: svc-bitwarden-clients-ci
+    name: svc-bitwarden-clients-ci
+    description: Uploads Bitwarden desktop's packages
+    privileges: >-
+      {%- set out = [] -%}
+      {%- for repository in nexus_bitwarden_clients_repositories if repository.type == 'hosted' -%}
       {%- for action in ['add', 'browse', 'edit', 'read'] -%}
       {%- set _ = out.append('nx-repository-view-' ~ repository.format ~ '-' ~ repository.name ~ '-' ~ action) -%}
       {%- endfor -%}
@@ -186,6 +201,13 @@ nexus_security_users:
     password: "{{ nexus_svc_pam_rssh_ci_password }}"
     status: active
     roles: [svc-pam-rssh-ci]
+  - userId: svc-bitwarden-clients-ci
+    firstName: Bitwarden
+    lastName: CI
+    emailAddress: svc-bitwarden-clients-ci@regulad.xyz
+    password: "{{ nexus_svc_bitwarden_clients_ci_password }}"
+    status: active
+    roles: [svc-bitwarden-clients-ci]
   - userId: nx-dotfiles
     firstName: Dotfiles
     lastName: Machines
@@ -316,10 +338,10 @@ nexus_repositories_maven:
 
 # Every repository the nexus_repositories role creates where missing and
 # converges: the proxies above, crates-io, maven-public and maven-snapshots,
-# keys, and pam_rssh's (below).
+# keys, and pam_rssh's and Bitwarden's (below).
 nexus_repositories_managed: >-
   {{ nexus_repositories_proxies + nexus_repositories_cargo + nexus_repositories_maven + nexus_repositories_keys
-     + nexus_pam_rssh_repositories }}
+     + nexus_pam_rssh_repositories + nexus_bitwarden_clients_repositories }}
 
 # keys: each signed repository's public key, at
 # <nexus_url>/repository/keys/<repository>.asc, which the nexus_repositories
@@ -401,3 +423,35 @@ nexus_pam_rssh_rpm_repositories:
       storage: {blobStoreName: default, strictContentTypeValidation: true}
       group: {memberNames: [pam-rssh-rpm-hosted]}
     signing: "{{ nexus_signing_keys['pam-rssh-rpm'] }}"
+
+# Bitwarden desktop's packages, which regulad/dotfiles installs, from the
+# desktop-v* releases of bitwarden/clients, which Jenkins's bitwarden/clients
+# pipeline uploads as svc-bitwarden-clients-ci: the amd64 deb to the APT
+# repository and the x86_64 rpm to the YUM one. Neither writes over a file, and
+# each signed repository has a key and passphrase of its own, as pam_rssh's do.
+# Clients use the YUM group, whose metadata Nexus signs, as for pam_rssh's
+# RPMs; the hosted repository keeps its repodata at its root.
+nexus_bitwarden_clients_repositories:
+  - format: apt
+    type: hosted
+    name: bitwarden-clients-apt
+    settings:
+      online: true
+      apt: {distribution: stable}
+      storage: {blobStoreName: default, strictContentTypeValidation: true, writePolicy: ALLOW_ONCE}
+    signing: "{{ nexus_signing_keys['bitwarden-clients-apt'] }}"
+  - format: yum
+    type: hosted
+    name: bitwarden-clients-rpm-hosted
+    settings:
+      online: true
+      storage: {blobStoreName: default, strictContentTypeValidation: true, writePolicy: ALLOW_ONCE}
+      yum: {repodataDepth: 0, deployPolicy: STRICT}
+  - format: yum
+    type: group
+    name: bitwarden-clients-rpm
+    settings:
+      online: true
+      storage: {blobStoreName: default, strictContentTypeValidation: true}
+      group: {memberNames: [bitwarden-clients-rpm-hosted]}
+    signing: "{{ nexus_signing_keys['bitwarden-clients-rpm'] }}"
