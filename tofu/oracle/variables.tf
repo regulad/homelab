@@ -38,6 +38,7 @@ variable "uptime_gatus_secrets" {
     gatus_discord_webhook_url_regulad  = string
     gatus_discord_webhook_url_minors   = string
     gatus_discord_webhook_url_chesmond = string
+    gatus_discord_webhook_url_beehive  = string
     gatus_telegram_token               = string
     gatus_telegram_chat_id             = string
     gatus_archive_username             = string

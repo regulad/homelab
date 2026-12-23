@@ -62,6 +62,7 @@ locals {
     GATUS_DISCORD_WEBHOOK_URL_REGULAD  = var.uptime_gatus_secrets.gatus_discord_webhook_url_regulad
     GATUS_DISCORD_WEBHOOK_URL_MINORS   = var.uptime_gatus_secrets.gatus_discord_webhook_url_minors
     GATUS_DISCORD_WEBHOOK_URL_CHESMOND = var.uptime_gatus_secrets.gatus_discord_webhook_url_chesmond
+    GATUS_DISCORD_WEBHOOK_URL_BEEHIVE  = var.uptime_gatus_secrets.gatus_discord_webhook_url_beehive
     GATUS_TELEGRAM_TOKEN               = var.uptime_gatus_secrets.gatus_telegram_token
     GATUS_TELEGRAM_CHAT_ID             = var.uptime_gatus_secrets.gatus_telegram_chat_id
     GATUS_ARCHIVE_AUTHORIZATION        = "Basic ${base64encode("${var.uptime_gatus_secrets.gatus_archive_username}:${var.uptime_gatus_secrets.gatus_archive_password}")}"

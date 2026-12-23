@@ -48,7 +48,8 @@ file, and deliver it to its service.
 Each channel's webhook URL is made by hand in the channel's integration settings and kept in
 `secrets.sops.yaml` under `webhooks`, by a name for what it carries. uptime's Gatus
 (`ansible-generated`'s `host_vars/uptime.regulad.internal/main.yml`) and its mirror on OCI
-(`tofu/oracle`'s `prepare.sh`) read `regulad`, `minors` and `chesmond` from there. To replace
+(`tofu/oracle`'s `prepare.sh`) read `regulad`, `minors`, `chesmond` and `beehive` from there.
+`beehive` also gets the alerts of the services anyone can use without signing in. To replace
 one, put the new URL there, then apply uptime and `tofu/oracle`.
 
 ## PepperCord's applications

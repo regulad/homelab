@@ -83,6 +83,19 @@ x-shared:
     - "[CONNECTED] == true"
   discord: &discord
     - type: discord
+  # Services anyone can use without signing in also alert beehive's channel.
+  public: &public
+    - type: discord
+    - &beehive
+      type: discord
+      provider-override:
+        webhook-url: ${GATUS_DISCORD_WEBHOOK_URL_BEEHIVE}
+  # The same, for checks that wait out four failures.
+  public_patient: &public_patient
+    - type: discord
+      failure-threshold: 4
+    - <<: *beehive
+      failure-threshold: 4
   # The client certificate ingress's mtls sites require (main.yml).
   mtls: &mtls
     tls:
@@ -127,12 +140,12 @@ endpoints:
     group: gonkputer
     url: https://git.regulad.xyz
     conditions: *http
-    alerts: *discord
+    alerts: *public
   - name: repo.regulad.xyz
     group: gonkputer
     url: https://repo.regulad.xyz
     conditions: *http
-    alerts: *discord
+    alerts: *public
   - name: ci.regulad.xyz
     group: gonkputer
     url: https://ci.regulad.xyz/login
@@ -302,7 +315,7 @@ endpoints:
     group: us-ashburn-1
     url: https://doppelgangerhq.com
     conditions: *http
-    alerts: *discord
+    alerts: *public
   # This configuration's mirror in pubsub, asked over arawi's route there; a
   # check of itself would tell nothing.
   - name: uptime-mirror
@@ -317,30 +330,22 @@ endpoints:
     group: vercel
     url: https://github-readme-stats-five-mocha-74.vercel.app/api?username=regulad&show_icons=true&theme=transparent
     conditions: *http
-    alerts:
-      - type: discord
-        failure-threshold: 4
+    alerts: *public_patient
   - name: landing
     group: vercel
     url: https://regulad.net
     conditions: *http
-    alerts:
-      - type: discord
-        failure-threshold: 4
+    alerts: *public_patient
   - name: battleship-visualizer
     group: vercel
     url: https://battleship-visualizer.vercel.app
     conditions: *http
-    alerts:
-      - type: discord
-        failure-threshold: 4
+    alerts: *public_patient
   - name: picture-triangulator
     group: vercel
     url: https://picture-triangulator.vercel.app
     conditions: *http
-    alerts:
-      - type: discord
-        failure-threshold: 4
+    alerts: *public_patient
 
   # BlueBubbles on overture, over the tailnet.
   - name: BlueBubbles

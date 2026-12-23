@@ -101,6 +101,9 @@ gatus_discord_webhook_url_minors: >-
 gatus_discord_webhook_url_chesmond: >-
   {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
             extract='["webhooks"]["chesmond"]') }}
+gatus_discord_webhook_url_beehive: >-
+  {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
+            extract='["webhooks"]["beehive"]') }}
 
 # The secrets Gatus's configuration names, which it substitutes from its
 # environment: secrets.sops.yml's, the webhooks above and the OIDC client's. Each basic-auth login
@@ -111,6 +114,7 @@ quadlet_env_files:
     GATUS_DISCORD_WEBHOOK_URL_REGULAD={{ gatus_discord_webhook_url_regulad }}
     GATUS_DISCORD_WEBHOOK_URL_MINORS={{ gatus_discord_webhook_url_minors }}
     GATUS_DISCORD_WEBHOOK_URL_CHESMOND={{ gatus_discord_webhook_url_chesmond }}
+    GATUS_DISCORD_WEBHOOK_URL_BEEHIVE={{ gatus_discord_webhook_url_beehive }}
     GATUS_TELEGRAM_TOKEN={{ gatus_telegram_token }}
     GATUS_TELEGRAM_CHAT_ID={{ gatus_telegram_chat_id }}
     GATUS_WEBHOOKD_AUTHORIZATION=Basic {{ (gatus_webhookd_username ~ ':' ~ gatus_webhookd_password) | b64encode }}
