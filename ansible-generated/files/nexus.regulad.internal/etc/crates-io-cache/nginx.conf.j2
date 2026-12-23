@@ -1,6 +1,5 @@
-# crates.io's sparse index and crate files for cargo, cached, at the paths that
-# Nexus's crates-io proxy repository served them: Caddy on ingress sends
-# {{ nexus_url }}/repository/crates-io/ here.
+# crates.io's sparse index and crate files for cargo, cached: Caddy on ingress
+# sends {{ nexus_url }}/repository/crates-io/ here, beside Nexus's repositories.
 worker_processes 2; # the guest's CPU limit
 error_log /dev/stderr warn;
 pid /run/nginx.pid;

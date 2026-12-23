@@ -62,7 +62,7 @@ nexus_secrets_file:
 # - nx-dotfiles, with which regulad/dotfiles' machines deploy their Maven
 #   artifacts and fetch through Nexus, may read, browse, add and edit in the
 #   maven-releases and maven-snapshots hosted repositories, and read and browse
-#   the maven-central and crates-io proxies, and nothing else.
+#   the maven-central proxy, and nothing else.
 #   dotfiles keeps its own copy of the password, which homelab hands it.
 # - svc-patched-ci, with which regulad/jobs's pipelines deploy their patched
 #   builds of other projects as snapshots, which dotfiles installs, may read,
@@ -150,7 +150,7 @@ nexus_security_roles:
     roles: []
   - id: nx-dotfiles
     name: nx-dotfiles
-    description: Deploys regulad/dotfiles' Maven artifacts and reads the proxies it builds with
+    description: Deploys regulad/dotfiles' Maven artifacts and reads the proxy it builds with
     privileges:
       - nx-repository-view-maven2-maven-releases-add
       - nx-repository-view-maven2-maven-releases-browse
@@ -162,8 +162,6 @@ nexus_security_roles:
       - nx-repository-view-maven2-maven-snapshots-read
       - nx-repository-view-maven2-maven-central-browse
       - nx-repository-view-maven2-maven-central-read
-      - nx-repository-view-cargo-crates-io-browse
-      - nx-repository-view-cargo-crates-io-read
     roles: []
   - id: svc-patched-ci
     name: svc-patched-ci
@@ -317,23 +315,6 @@ nexus_repositories_proxies:
         {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/github-user/personal.sops.yaml',
                   extract='["pat"]["terraform-nexus--ghcr"]') }}
 
-# crates-io: crates.io's index and crates, for the cargo homes that the
-# gonkputer guests replace crates.io with it in (gonkputer.yml). Nexus speaks
-# only Cargo's sparse protocol, and crates.io needs no login. Its cache ages are
-# Nexus's defaults, as Sonatype doesn't say which of Cargo's files count as
-# metadata: a new crate version shows after at most a day.
-nexus_repositories_cargo:
-  - format: cargo
-    type: proxy
-    name: crates-io
-    settings:
-      online: true
-      storage: {blobStoreName: default, strictContentTypeValidation: true}
-      proxy: {remoteUrl: "https://index.crates.io/", contentMaxAge: 1440, metadataMaxAge: 1440}
-      negativeCache: {enabled: true, timeToLive: 1440}
-      httpClient: {blocked: false, autoBlock: true}
-      cargo: {requireAuthentication: false}
-
 # maven-public: the Maven group of the maven-releases and maven-snapshots hosted
 # repositories and the maven-central proxy. Only its members are listed; its
 # other settings are left as Nexus has them. maven-central is the only Maven
@@ -360,10 +341,10 @@ nexus_repositories_maven:
       maven: {versionPolicy: SNAPSHOT, layoutPolicy: STRICT, contentDisposition: INLINE}
 
 # Every repository the nexus_repositories role creates where missing and
-# converges: the proxies above, crates-io, maven-public and maven-snapshots,
+# converges: the proxies above, maven-public and maven-snapshots,
 # keys, and pam_rssh's, Bitwarden's and Composite Blur's (below).
 nexus_repositories_managed: >-
-  {{ nexus_repositories_proxies + nexus_repositories_cargo + nexus_repositories_maven + nexus_repositories_keys
+  {{ nexus_repositories_proxies + nexus_repositories_maven + nexus_repositories_keys
      + nexus_pam_rssh_repositories + nexus_bitwarden_clients_repositories + nexus_obs_composite_blur_repositories }}
 
 # keys: each signed repository's public key, at

@@ -23,10 +23,10 @@ quadlet_services:
     restart: always
     wanted_by: [multi-user.target, default.target]
 
-  # crates.io's sparse index and crate files for cargo, cached on port 8082, at
-  # the path Nexus's crates-io proxy served them: the mirror's traffic alone
-  # exceeds Nexus CE's daily request limit. Its configuration is nginx.conf
-  # (main.yml).
+  # crates.io's sparse index and crate files for cargo, cached on port 8082 for
+  # repository/crates-io/, beside Nexus's repositories. It is not a Nexus
+  # repository, as the mirror's traffic alone exceeds Nexus CE's daily request
+  # limit. Its configuration is nginx.conf (main.yml).
   - name: crates-io-cache
     description: crates.io cache (nginx)
     after: [network-online.target]
