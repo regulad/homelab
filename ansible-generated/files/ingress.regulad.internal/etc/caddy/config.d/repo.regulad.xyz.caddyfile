@@ -10,6 +10,14 @@ repo.regulad.xyz {
 		}
 	}
 
+	# The crates.io mirror is not Nexus's: nginx on the same guest caches it, on
+	# a port of its own.
+	reverse_proxy /repository/crates-io/* {
+		dynamic a nexus.regulad.internal 8082 {
+			versions ipv4
+		}
+	}
+
 	# IPv4 only: Nexus's firewall admits ingress's reserved IPv4 address alone,
 	# as ingress's GUA rotates with the delegated prefix. Nexus's Rut Auth realm
 	# takes whichever user X-Homelab-Peer names, which only cr.regulad.xyz sets,

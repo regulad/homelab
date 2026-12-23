@@ -15,6 +15,14 @@ host_files_directories:
     mode: "0755"
   - path: /etc/nexus
     mode: "0755"
+  # The crates.io cache (services.yml): its configuration, and its files on the
+  # data mount point, owned by the nginx image's worker user, 101.
+  - path: /etc/crates-io-cache
+    mode: "0755"
+  - path: /mnt/nexus/crates-io-cache
+    owner: "101"
+    group: "101"
+    mode: "0755"
 
 # Nexus's secrets file (group_vars/nexus_servers.yml), outside the data volume
 # that maintenance.yml's nexus-upgrade copies, mounted read-only into its
@@ -27,6 +35,10 @@ host_files_list:
     content: "{{ nexus_secrets_file | to_nice_json }}\n"
     secret: true
     restarts: [nexus.service]
+  - path: /etc/crates-io-cache/nginx.conf
+    mode: "0644"
+    template: true
+    restarts: [crates-io-cache.service]
 
 # ClamAV's weekly scan also reads the container's data disk, its RBD mount
 # point (tofu/gonkputer's lxc-nexus.tf).

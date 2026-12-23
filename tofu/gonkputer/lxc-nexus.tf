@@ -82,7 +82,9 @@ resource "proxmox_haresource" "nexus" {
 # In: Nexus from ingress alone (repo.regulad.xyz, cr.regulad.xyz, which serves
 # the cr repository's path on the same port, and ios.regulad.xyz). Nexus takes
 # the user its Rut Auth realm's header names, and the client address in
-# forwarded headers, from whatever reaches it, so only Caddy may.
+# forwarded headers, from whatever reaches it, so only Caddy may. The crates.io
+# cache beside it, for repo.regulad.xyz/repository/crates-io/, is likewise
+# ingress's alone.
 resource "proxmox_virtual_environment_firewall_rules" "nexus" {
   node_name    = proxmox_virtual_environment_container.nexus.node_name
   container_id = proxmox_virtual_environment_container.nexus.vm_id
@@ -101,6 +103,13 @@ resource "proxmox_virtual_environment_firewall_rules" "nexus" {
     dport  = "8081" # Nexus
   }
 
+  rule {
+    type   = "in"
+    action = "ACCEPT"
+    source = local.ingress_ipv4
+    proto  = "tcp"
+    dport  = "8082" # nginx, the crates.io cache
+  }
 
   # mDNS, which systemd-resolved resolves and answers here (resolved role).
   rule {

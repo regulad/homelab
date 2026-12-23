@@ -1,0 +1,103 @@
+# crates.io's sparse index and crate files for cargo, cached, at the paths that
+# Nexus's crates-io proxy repository served them: Caddy on ingress sends
+# {{ nexus_url }}/repository/crates-io/ here.
+worker_processes 2; # the guest's CPU limit
+error_log /dev/stderr warn;
+pid /run/nginx.pid;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    # The root filesystem is read-only: temporary files go to the tmpfs on /tmp.
+    client_body_temp_path /tmp/client_body;
+    fastcgi_temp_path /tmp/fastcgi;
+    uwsgi_temp_path /tmp/uwsgi;
+    scgi_temp_path /tmp/scgi;
+    proxy_temp_path /tmp/proxy;
+
+    # The journal gets the requests that failed, and no others.
+    map $status $log_request {
+        ~^[23] 0;
+        default 1;
+    }
+    access_log /dev/stdout combined if=$log_request;
+
+    # systemd-resolved's stub: the container is on the host's network.
+    resolver 127.0.0.53 valid=60s;
+
+    # A crate file never changes, so it stays until max_size needs its space.
+    proxy_cache_path /var/cache/crates-io levels=1:2 keys_zone=crates_io:10m
+                     max_size=5g inactive=365d use_temp_path=off;
+
+    gzip on;
+    gzip_proxied any;
+    gzip_types text/plain application/json;
+
+    server {
+        listen 8082;
+        listen [::]:8082;
+
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        # The client's own headers that crates.io has no use for.
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        # One uncompressed copy of each file is cached, and gzip above
+        # compresses it for the clients that ask.
+        proxy_set_header Accept-Encoding "";
+
+        # nginx verifies an upstream's certificate only when told to.
+        proxy_ssl_server_name on;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 4;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+        # crates.io's Cache-Control decides how long each file is fresh: the
+        # index's for ten minutes, a crate's for a year. A stale file is checked
+        # with a conditional request, and served as it is while crates.io
+        # fails.
+        proxy_cache crates_io;
+        proxy_cache_key $upstream$uri;
+        proxy_cache_revalidate on;
+        proxy_cache_lock on;
+        proxy_cache_background_update on;
+        proxy_cache_use_stale error timeout invalid_header updating http_500 http_502 http_503 http_504;
+        proxy_cache_valid 404 10m;
+        add_header X-Cache-Status $upstream_cache_status always;
+
+        # What Nexus answered, so that a config.json cargo has cached stays
+        # right.
+        location = /repository/crates-io/config.json {
+            default_type application/json;
+            return 200 '{"dl":"{{ nexus_url }}/repository/crates-io/crates","api":"{{ nexus_url }}/repository/crates-io"}';
+        }
+
+        # cargo asks for <dl>/<crate>/<version>/download. These directives run
+        # in order, and break ends them, so set comes first.
+        location /repository/crates-io/crates/ {
+            limit_except GET {
+                deny all;
+            }
+            set $upstream static.crates.io;
+            rewrite ^/repository/crates-io/crates/([^/]+)/([^/]+)/download$ /crates/$1/$1-$2.crate break;
+            return 404;
+            proxy_pass https://$upstream;
+        }
+
+        # The sparse index, as index.crates.io lays it out.
+        location /repository/crates-io/ {
+            limit_except GET {
+                deny all;
+            }
+            set $upstream index.crates.io;
+            rewrite ^/repository/crates-io/(.*)$ /$1 break;
+            proxy_pass https://$upstream;
+        }
+
+        location / {
+            return 404;
+        }
+    }
+}

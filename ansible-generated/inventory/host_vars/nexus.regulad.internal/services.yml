@@ -22,3 +22,21 @@ quadlet_services:
       NEXUS_SECRETS_KEY_FILE: /etc/nexus/nexus.secrets.json
     restart: always
     wanted_by: [multi-user.target, default.target]
+
+  # crates.io's sparse index and crate files for cargo, cached on port 8082, at
+  # the path Nexus's crates-io proxy served them: the mirror's traffic alone
+  # exceeds Nexus CE's daily request limit. Its configuration is nginx.conf
+  # (main.yml).
+  - name: crates-io-cache
+    description: crates.io cache (nginx)
+    after: [network-online.target]
+    wants: [network-online.target]
+    image: docker.io/library/nginx:stable-alpine
+    container_name: crates-io-cache
+    auto_update: registry
+    network: host
+    volumes:
+      - /etc/crates-io-cache/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /mnt/nexus/crates-io-cache:/var/cache/crates-io
+    restart: always
+    wanted_by: [multi-user.target, default.target]
