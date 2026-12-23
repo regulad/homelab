@@ -91,8 +91,19 @@ gatus_mirror_url: >-
             project_path=inventory_dir ~ '/../../tofu/oracle',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-oracle')) }}
 
+# The Discord webhooks Gatus alerts, from tofu/discord, their only copies.
+gatus_discord_webhook_url_regulad: >-
+  {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
+            extract='["webhooks"]["regulad"]') }}
+gatus_discord_webhook_url_minors: >-
+  {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
+            extract='["webhooks"]["minors"]') }}
+gatus_discord_webhook_url_chesmond: >-
+  {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
+            extract='["webhooks"]["chesmond"]') }}
+
 # The secrets Gatus's configuration names, which it substitutes from its
-# environment: secrets.sops.yml's, and the OIDC client's. Each basic-auth login
+# environment: secrets.sops.yml's, the webhooks above and the OIDC client's. Each basic-auth login
 # is encoded here, into the header that carries it.
 quadlet_env_files:
   gatus: |

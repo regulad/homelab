@@ -1,4 +1,4 @@
-# discord (Discord applications)
+# discord (Discord applications and webhooks)
 
 Not an OpenTofu root. Discord's public API cannot manage an application's lifecycle or its
 credentials, so the Discord applications the homelab's services use are made and kept by hand in
@@ -42,6 +42,14 @@ Each bot token or client secret is copied from the Portal into `secrets.sops.yam
 token under `bot_tokens` by its application's name, and its consumers read it from there with a
 `community.sops.sops` lookup. To rotate one, reset it in the Portal, put the new value in that
 file, and deliver it to its service.
+
+## Webhooks
+
+Each channel's webhook URL is made by hand in the channel's integration settings and kept in
+`secrets.sops.yaml` under `webhooks`, by a name for what it carries. uptime's Gatus
+(`ansible-generated`'s `host_vars/uptime.regulad.internal/main.yml`) and its mirror on OCI
+(`tofu/oracle`'s `prepare.sh`) read `regulad`, `minors` and `chesmond` from there. To replace
+one, put the new URL there, then apply uptime and `tofu/oracle`.
 
 ## PepperCord's applications
 

@@ -96,7 +96,8 @@ reads them from, and replaces what is uptime's own: the sign-in, the web
 server's address, and the Discord messages' title. The rendered YAML is a
 `terraform_data` resource's input, so a plan shows its changes, which the
 instance takes only base64-encoded. `prepare.sh` decrypts the secrets it needs
-from uptime's `secrets.sops.yml` into the `uptime_gatus_secrets` input, and the
+from uptime's `secrets.sops.yml`, and the Discord webhooks from `tofu/discord`'s
+`secrets.sops.yaml`, into the `uptime_gatus_secrets` input, and the
 instance trusts the roots of trust the `ca_trust` role installs on every host.
 The provider forces replacement for any change to a container instance's
 containers, volumes or environment, so a change to the template that reaches

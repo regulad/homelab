@@ -29,9 +29,10 @@ variable "freeipa_private_emails" {
   }
 }
 
-# uptime's Gatus secrets, from its secrets.sops.yml in ansible-generated, which
-# prepare.sh decrypts, for its mirror (container-uptime.tf): its alerts'
-# channels, archive's login, and the client certificate's key.
+# uptime's Gatus secrets, which prepare.sh decrypts, for its mirror
+# (container-uptime.tf): the Discord webhooks, from tofu/discord, and, from
+# uptime's secrets.sops.yml in ansible-generated, the Telegram bot, archive's
+# login, and the client certificate's key.
 variable "uptime_gatus_secrets" {
   type = object({
     gatus_discord_webhook_url_regulad  = string
