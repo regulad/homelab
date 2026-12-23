@@ -67,6 +67,12 @@ lan_airport_extreme:
   ipv4: 10.23.2.37
   ipv6: fd83:b84c:aa57:1:9272:40ff:fe06:6f9a
 
+# Nexus: the address its static mapping on arawi fixes, and its SLAAC address in
+# the LAN's ULA prefix.
+lan_nexus:
+  ipv4: 10.23.2.38
+  ipv6: fd83:b84c:aa57:1:be24:11ff:feeb:fca7
+
 # FreeIPA's server for regulad.internal, at the address its static mapping on
 # arawi fixes for it.
 freeipa_server:

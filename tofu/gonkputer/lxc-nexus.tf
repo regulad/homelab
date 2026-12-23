@@ -143,8 +143,9 @@ resource "ansible_host" "nexus" {
   # Reached through its node: Mitogen runs lxc-attach there (ansible-generated's
   # group_vars/proxmox_containers.yml).
   variables = {
-    proxmox_node = ansible_host.node[proxmox_virtual_environment_container.nexus.node_name].name
-    proxmox_vmid = proxmox_virtual_environment_container.nexus.vm_id
+    proxmox_node     = ansible_host.node[proxmox_virtual_environment_container.nexus.node_name].name
+    proxmox_vmid     = proxmox_virtual_environment_container.nexus.vm_id
+    eth0_mac_address = lower(proxmox_virtual_environment_container.nexus.network_interface[0].mac_address)
   }
 }
 
