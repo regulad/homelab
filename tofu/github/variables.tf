@@ -101,6 +101,14 @@ variable "doppelganger" {
   nullable  = false
 }
 
+variable "flatpak_regulad" {
+  type = object({
+    sops_age_key = string
+  })
+  sensitive = true
+  nullable  = false
+}
+
 variable "kodi_plugins" {
   type = object({
     sops_age_key = string

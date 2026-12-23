@@ -5,8 +5,9 @@ environment secrets of regulad's and regubot's repositories, each account's in a
 workspace of its own; and for the environments that another
 root's credentials trust, with the refs each admits: Warlock's, Koala's, ChronoTV's, beamdump's,
 srtrelay-sync-frontend's, 30rock's and winget-regulad's, whose runs sign as `tofu/azure`'s applications;
-and winget-regulad's GitHub Pages site, with the `github-pages` environment that deploys it, and
-the webhooks that tell Jenkins of each release of the packages it carries. A repository whose environments are defined here declares
+winget-regulad's and flatpak-regulad's GitHub Pages sites, with the `github-pages` environments that
+deploy them; flatpak-regulad's `release` environment, which holds its signing job's age key; and
+the webhooks that tell Jenkins of each release of the packages winget-regulad carries. A repository whose environments are defined here declares
 none in its own `.github/settings.yml`. Probot Settings, which applies that file, deletes
 every environment the file does not list, and replaces an environment's deployment
 policies whenever they differ from the file's.

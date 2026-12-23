@@ -46,4 +46,4 @@ Workstation configuration is at [`regulad/dotfiles`](https://github.com/regulad/
 ## LLM usage
 
 <!--AI_USAGE_DISCLOSED-->
-Anthropic's Claude Code using the model Claude Opus 5.5 and OpenAI's Codex using the models Claude Fable 5, Claude Opus 5, Claude Opus 5.5, Claude Sonnet 5, and Claude Sonnet 5.5 were used to accelerate the iteration of this project.
+Anthropic's Claude Code using the models Claude Opus 5.5 and Claude Sonnet 5.6 and OpenAI's Codex using the models Claude Fable 5, Claude Opus 5, Claude Opus 5.5, Claude Sonnet 5, and Claude Sonnet 5.5 were used to accelerate the iteration of this project.
