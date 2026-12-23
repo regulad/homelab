@@ -73,9 +73,11 @@ quadlet_services:
     # sandbox makes in namespaces of its own, which Podman's default refuses.
     add_capabilities: [NET_ADMIN]
     apparmor_allow_mount: true
-    # The image's user, UID 1000, sets it as its RDP password at boot.
+    # The image's user, UID 1000, sets it as its RDP password at boot. Not under
+    # /run/secrets, which Podman mounts read-only: runc can't then make the
+    # secret's mount point in it.
     secrets:
-      - {name: desktop-rdp-password, target: rdp-password, uid: 1000, mode: "0400"}
+      - {name: desktop-rdp-password, target: /run/rdp-password, uid: 1000, mode: "0400"}
     # The mounts dotfiles' image takes when it runs read-only (its
     # docs/containers.md). /var/lib holds the host keys, the machine ID and
     # tailscaled's state, and starts as a copy of the image's.
