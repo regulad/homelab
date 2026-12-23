@@ -210,6 +210,16 @@ credentials:
               username: "svc-bitwarden-clients-ci"
               usernameSecret: false
               password: "${nexus_svc_bitwarden_clients_ci_password}"
+          # svc-obs-composite-blur-ci, the Nexus user
+          # FiniteSingularity/obs-composite-blur's pipeline uploads Composite
+          # Blur's packages as (group_vars nexus_servers.yml).
+          - usernamePassword:
+              scope: GLOBAL
+              id: "svc-obs-composite-blur-ci"
+              description: "svc-obs-composite-blur-ci, which uploads Composite Blur's packages to Nexus"
+              username: "svc-obs-composite-blur-ci"
+              usernameSecret: false
+              password: "${nexus_svc_obs_composite_blur_ci_password}"
           # svc-patched-ci, the Nexus user regulad/jobs's pipelines deploy their
           # patched builds of other projects to maven-snapshots as (group_vars
           # nexus_servers.yml).
