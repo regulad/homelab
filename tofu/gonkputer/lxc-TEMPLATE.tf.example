@@ -91,5 +91,8 @@ resource "ansible_host" "<name_with_underscores>" {
   variables = {
     proxmox_node = ansible_host.node[proxmox_virtual_environment_container.<name_with_underscores>.node_name].name
     proxmox_vmid = proxmox_virtual_environment_container.<name_with_underscores>.vm_id
+    # For its static mapping on arawi (AGENTS.md, Declared guests have reserved
+    # addresses).
+    eth0_mac_address = lower(proxmox_virtual_environment_container.<name_with_underscores>.network_interface[0].mac_address)
   }
 }
