@@ -276,6 +276,18 @@ host_files_directories:
   - path: /etc/llama-server
     mode: "0755"
 host_files_list:
+  # v4l2loopback, the virtual camera the desktop container's OBS writes to
+  # (services.yml), at boot. Ubuntu's kernel ships the module, signed, so no
+  # DKMS package builds it. An option changes only when the module next loads.
+  - path: /etc/modprobe.d/v4l2loopback.conf
+    mode: "0644"
+    content: |
+      options v4l2loopback video_nr=10 exclusive_caps=1 card_label="OBS Virtual Camera"
+  - path: /etc/modules-load.d/v4l2loopback.conf
+    mode: "0644"
+    content: |
+      v4l2loopback
+    restarts: [systemd-modules-load.service]
   # yt-dlp's system-wide options: Node.js for YouTube's JavaScript challenges,
   # where yt-dlp looks for Deno alone by default; then the options regulad's
   # downloads had from his dotfiles' user configuration, which pace requests

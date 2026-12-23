@@ -44,8 +44,8 @@ quadlet_services:
     restart: always
     wanted_by: [multi-user.target, default.target]
   # A GNOME desktop with OBS, served over RDP and left running, from dotfiles'
-  # image. Until dotfiles publishes latest-ubuntu-gnome, its headless image stands
-  # in, which boots without a desktop.
+  # image. Until dotfiles publishes latest-ubuntu-desktop, its headless image
+  # stands in, which boots without a desktop.
   - name: desktop
     description: The GNOME desktop with OBS, served over RDP
     after: [network-online.target]
@@ -56,16 +56,18 @@ quadlet_services:
     hostname: desktop
     auto_update: registry
     network: desktop.network
-    # Rootful, in a user namespace of its own, so that the image's render group
-    # (987 in dotfiles' Ubuntu 26.10 image) is the host's, which opens the render
-    # nodes. Rootless can't pass a host group in here: runc has no keep-groups.
+    # Rootful, in a user namespace of its own, so that the image's video (44)
+    # and render (987 in dotfiles' Ubuntu 26.10 image) groups are the host's,
+    # which open the camera and the render nodes. Rootless can't pass a host
+    # group in here: runc has no keep-groups.
     userns:
       base: 300000
-      host_groups: {987: render}
+      host_groups: {44: video, 987: render}
     # Every render node under its own name, the virtio display's and the RX
     # 6800's, as OBS's VA-API probe stops at the first missing one; /dev/fuse for
-    # the RDP clipboard; the tun device for tailscaled.
-    devices: [/dev/dri/renderD128, /dev/dri/renderD129, /dev/fuse, /dev/net/tun]
+    # the RDP clipboard; the tun device for tailscaled; v4l2loopback's device
+    # (main.yml), for OBS's virtual camera.
+    devices: [/dev/dri/renderD128, /dev/dri/renderD129, /dev/fuse, /dev/net/tun, /dev/video10]
     # SYS_ADMIN for the clipboard's FUSE mount and systemd's sandboxing, under
     # the mount profile, as Podman's default refuses them; NET_ADMIN for
     # tailscaled.
@@ -74,18 +76,16 @@ quadlet_services:
     # The image's user, UID 1000, sets it as its RDP password at boot.
     secrets:
       - {name: desktop-rdp-password, target: rdp-password, uid: 1000, mode: "0400"}
-    # What dotfiles' image keeps across a new container when it runs read-only
-    # (its docs/containers.md), and tailscaled's state.
+    # The mounts dotfiles' image takes when it runs read-only (its
+    # docs/containers.md). /var/lib holds the host keys, the machine ID and
+    # tailscaled's state, and starts as a copy of the image's.
     volumes:
-      - desktop-sshd:/var/lib/sshd
-      - desktop-machine-id:/var/lib/machine-id
+      - desktop-var-lib:/var/lib
       - desktop-state:/home/regulad.linux/.local/state
       - desktop-cache:/home/regulad.linux/.cache
-      - desktop-tailscale:/var/lib/tailscale
-    # dotfiles' read-only tmpfs, and accounts-daemon's state.
     tmpfs:
-      - /var/lib/systemd
+      - /var/cache
+      - /var/log
       - /home/linuxbrew/.linuxbrew/var/log:mode=1777
-      - /var/lib/AccountsService
     restart: always
     wanted_by: [multi-user.target, default.target]
