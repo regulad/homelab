@@ -133,6 +133,9 @@ EnvironmentFile={{ path }}
 Type=oneshot
 {% else %}
 Restart={{ item.restart | default('always') }}
+{% if item.start_timeout is defined %}
+TimeoutStartSec={{ item.start_timeout }}
+{% endif %}
 
 [Install]
 WantedBy={{ item.wanted_by | default(['multi-user.target', 'default.target']) | join(' ') }}

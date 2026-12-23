@@ -46,6 +46,8 @@
 #   environment_files  EnvironmentFile entries, paths of env files something
 #                   else writes, such as a host_files template
 #   restart         [Service] Restart
+#   start_timeout   [Service] TimeoutStartSec, in seconds, for an image whose first
+#                   pull outlasts systemd's default
 #   wanted_by       [Install] WantedBy
 #   pull            Pull, such as newer: a service on a timer, whose container
 #                   isn't running for podman-auto-update to find, pulls a newer

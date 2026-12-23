@@ -88,4 +88,7 @@ quadlet_services:
       - /var/log
       - /home/linuxbrew/.linuxbrew/var/log:mode=1777
     restart: always
+    # Pulling the image takes longer than systemd's default start timeout, which
+    # Podman stretches only to five minutes.
+    start_timeout: 900
     wanted_by: [multi-user.target, default.target]
