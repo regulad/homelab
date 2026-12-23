@@ -15,7 +15,7 @@ all:
     # The signed repositories' public keys, by repository. pam_rssh's are Ed25519
     # keys made 2026-11-19 with GnuPG 2.4.9, whose private halves are
     # nexus_signing_keys in ansible-generated's group_vars/nexus_servers.sops.yml.
-    # Bitwarden's are alike, made 2026-12-22.
+    # Bitwarden's are alike, made 2026-12-22, and Composite Blur's, 2026-12-23.
     nexus_public_keys:
       # Parker Wahle (iOS apt repository) <regulad@regulad.xyz>, an RSA 4096 key,
       # fingerprint 0372A2434FB7030C9294AA20EE8592B68FF8E3F5. The ios repository signs
@@ -208,4 +208,16 @@ all:
         mUvKdytnTAD/X+2L82nr2uv6U8RWT7s+GIwRGC34QscX5ds1n4dS1lYA/3T/zhSr
         8wnKpwFcDpgBdON96nTCQKNmVUlziSJHvCQO
         =NfiO
+        -----END PGP PUBLIC KEY BLOCK-----
+      # obs-composite-blur-apt at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint A2DB3D97E798CDB6368FE7A0ABE627E54298FDE2.
+      obs-composite-blur-apt: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEaywdbBYJKwYBBAHaRw8BAQdAGoQ6dHdDK/ZFYfArFUerSzKLWrKVuX8mE+7i
+        nxYbN7G0QG9icy1jb21wb3NpdGUtYmx1ci1hcHQgYXQgcmVwby5yZWd1bGFkLnh5
+        eiA8cmVndWxhZEByZWd1bGFkLnh5ej6IkwQTFgoAOxYhBKLbPZfnmM22No/noKvm
+        J+VCmP3iBQJrLB1sAhsDBQsJCAcCAiICBhUKCQgLAgQWAgMBAh4HAheAAAoJEKvm
+        J+VCmP3iBsEA/jNl4ImFpNLHbpcHsc3yw8itt/C6nqtywmypBxa6vULBAP9BbbbG
+        ThvckgK4iRDPipQBwRgDWkwtbfoMziQj3LRdDg==
+        =4HBw
         -----END PGP PUBLIC KEY BLOCK-----

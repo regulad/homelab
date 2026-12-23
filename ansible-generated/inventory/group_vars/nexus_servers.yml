@@ -55,6 +55,10 @@ nexus_secrets_file:
 # - svc-bitwarden-clients-ci, with which Jenkins's bitwarden/clients pipeline
 #   uploads, may likewise read, browse, add and edit in Bitwarden's hosted
 #   repositories (below), and nothing else.
+# - svc-obs-composite-blur-ci, with which Jenkins's
+#   FiniteSingularity/obs-composite-blur pipeline uploads, may likewise read,
+#   browse, add and edit in Composite Blur's APT repository (below), and nothing
+#   else.
 # - nx-dotfiles, with which regulad/dotfiles' machines deploy their Maven
 #   artifacts and fetch through Nexus, may read, browse, add and edit in the
 #   maven-releases and maven-snapshots hosted repositories, and read and browse
@@ -126,6 +130,18 @@ nexus_security_roles:
     privileges: >-
       {%- set out = [] -%}
       {%- for repository in nexus_bitwarden_clients_repositories if repository.type == 'hosted' -%}
+      {%- for action in ['add', 'browse', 'edit', 'read'] -%}
+      {%- set _ = out.append('nx-repository-view-' ~ repository.format ~ '-' ~ repository.name ~ '-' ~ action) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out }}
+    roles: []
+  - id: svc-obs-composite-blur-ci
+    name: svc-obs-composite-blur-ci
+    description: Uploads Composite Blur's packages
+    privileges: >-
+      {%- set out = [] -%}
+      {%- for repository in nexus_obs_composite_blur_repositories -%}
       {%- for action in ['add', 'browse', 'edit', 'read'] -%}
       {%- set _ = out.append('nx-repository-view-' ~ repository.format ~ '-' ~ repository.name ~ '-' ~ action) -%}
       {%- endfor -%}
@@ -208,6 +224,13 @@ nexus_security_users:
     password: "{{ nexus_svc_bitwarden_clients_ci_password }}"
     status: active
     roles: [svc-bitwarden-clients-ci]
+  - userId: svc-obs-composite-blur-ci
+    firstName: Composite Blur
+    lastName: CI
+    emailAddress: svc-obs-composite-blur-ci@regulad.xyz
+    password: "{{ nexus_svc_obs_composite_blur_ci_password }}"
+    status: active
+    roles: [svc-obs-composite-blur-ci]
   - userId: nx-dotfiles
     firstName: Dotfiles
     lastName: Machines
@@ -338,10 +361,10 @@ nexus_repositories_maven:
 
 # Every repository the nexus_repositories role creates where missing and
 # converges: the proxies above, crates-io, maven-public and maven-snapshots,
-# keys, and pam_rssh's and Bitwarden's (below).
+# keys, and pam_rssh's, Bitwarden's and Composite Blur's (below).
 nexus_repositories_managed: >-
   {{ nexus_repositories_proxies + nexus_repositories_cargo + nexus_repositories_maven + nexus_repositories_keys
-     + nexus_pam_rssh_repositories + nexus_bitwarden_clients_repositories }}
+     + nexus_pam_rssh_repositories + nexus_bitwarden_clients_repositories + nexus_obs_composite_blur_repositories }}
 
 # keys: each signed repository's public key, at
 # <nexus_url>/repository/keys/<repository>.asc, which the nexus_repositories
@@ -455,3 +478,17 @@ nexus_bitwarden_clients_repositories:
       storage: {blobStoreName: default, strictContentTypeValidation: true}
       group: {memberNames: [bitwarden-clients-rpm-hosted]}
     signing: "{{ nexus_signing_keys['bitwarden-clients-rpm'] }}"
+
+# Composite Blur's APT mirror, which Jenkins's FiniteSingularity/obs-composite-blur
+# pipeline, regulad/jobs's, fills as svc-obs-composite-blur-ci. It never writes
+# over a file, and has a signing key and passphrase of its own, as Bitwarden's
+# APT repository does.
+nexus_obs_composite_blur_repositories:
+  - format: apt
+    type: hosted
+    name: obs-composite-blur-apt
+    settings:
+      online: true
+      apt: {distribution: stable}
+      storage: {blobStoreName: default, strictContentTypeValidation: true, writePolicy: ALLOW_ONCE}
+    signing: "{{ nexus_signing_keys['obs-composite-blur-apt'] }}"
