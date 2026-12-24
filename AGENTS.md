@@ -4,6 +4,14 @@ Read this first. This repository makes a home Proxmox cluster and an OCI tenancy
 declarative: OpenTofu for machines, Ansible and Podman Quadlets for what runs on
 them. Parker supervises and approves.
 
+<!-- LTeX: rules-=KEY_WORDS rules-=CUSTOM_PERIOD_COMMA_INSIDE_QUOTE -->
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+"SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+"OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC2119] [RFC8174] when, and only when, they appear in all capitals, as
+shown here.
+<!-- LTeX: rules#=KEY_WORDS rules#=CUSTOM_PERIOD_COMMA_INSIDE_QUOTE -->
+
 - **Goal:** [Goal](#goal) below. Open work is in this repository's GitHub issues.
 - **History:** Basic Memory's `areas/homelab-history/` records what was done, one note per entry; see [History](#history).
 - **Directory detail:** each `README.md`, starting with [`tofu/oracle/README.md`](tofu/oracle/README.md).
@@ -306,6 +314,7 @@ plan shows an unintended destroy or replace.
   Only a value holding nothing from before the move gets it. These get no marker: a value moved or reshaped from an older one, such as a key split out of an old env file, and a value that keeps an old part, such as an age key file that still holds its X25519 identity to open earlier versions. A JSON SOPS file holds no comments, so its values' comments, the marker included, go beside the HCL that reads them, as each JSON root's `state.tf` does for its passphrase.
 - **Keys per task:** a new host, or a new task that authenticates to an API, gets a key made for that task alone, with the narrowest access that serves it, never a copy of a key another task holds. regubot's are the pattern: each of its tokens serves one pipeline or root (`terraform-github--user`, `terraform-jenkins--winget`), and Jenkins's winget jobs sign with a key of their own, as each host's B2 application key is its own. One task's key is then revoked or rotated without touching another's. In particular, no new resource uses `id_rsa3072`, regulad's own SSH key (`tofu/shared`'s `regulad_ssh_public_key`): it stays only where it is already registered, and anything new gets a key of its own. A shared secret that only opens what every holder already shares, such as the restic password, stays one (see No security theatre).
 - **Quadlets:** one file per unit, rendered by the `quadlet` role from `host_vars/<host>/services.yml`, with secret env files in SOPS; volumes named, not bind-mounted from ad hoc paths; shared data on the container's CephFS mount (`/mnt/cephfs`) is bind-mounted from there. Images preferably track a major-version tag (or a release channel such as vaultwarden's `testing`) with `AutoUpdate=registry`, so `podman-auto-update` brings in patch and minor releases and containers get patches the same way as the system they run on, through its automatic updater. `latest` is used only where upstream publishes no version or channel tag besides dated or per-commit builds, as for timemachine and tvheadend. Hosts not already on Podman keep their current runtime. uptime's mirror on OCI is a Container Instance, not a Quadlet, and pins Gatus's release, as a Container Instance pulls its image only when it starts. Containers run read-only, the `quadlet` role's default, with a `tmpfs` for any path outside its volumes that the image writes; one whose image must write its own root sets `read_only: false` and says why. A container given CAP_SYS_ADMIN for mounts of its own, as systemd's sandboxing and FUSE are, sets `apparmor_allow_mount`, which runs it under the role's mount profile: Podman's default AppArmor profile with `mount,` in place of its `deny mount,`, which refuses them unlogged, and under which systemd exits at boot.
+- **Gatus checks for new services:** when a change creates a service, Parker MUST be asked whether it gets a Gatus check and, if it does, which notification channels its outages go to. The checks and channels are in uptime's [Gatus configuration](ansible-generated/files/uptime.regulad.internal/etc/gatus/config.yaml.j2).
 - **File names:** where `-` delimits parts of a file name (`instance-<name>.tf`, `subnet-<name>.tf`, `vm-<name>.tf`, `lxc-<name>.tf`), write each `-` inside a part as `--`. For example, subnet `subnet-20230331-2242` lives in `subnet-subnet--20230331--2242.tf`, and VM `resolute-template` in `vm-resolute--template.tf`.
 
 ### OpenTofu HCL (as practiced in `tofu/oracle`)
