@@ -266,7 +266,10 @@ endpoints:
     group: gonkputer
     url: http://srtrelay.regulad.internal:{{ srtrelay_ports.api }}/streams
     conditions: *http
-    alerts: *discord
+    alerts:
+      - type: discord
+      - *beehive
+      - *chesmond
   # mcp-auth-proxy's own health, which it answers without asking basic-memory.
   # ingress admits the mirror, from outside the LAN, by its client certificate.
   - name: memory.regulad.xyz
