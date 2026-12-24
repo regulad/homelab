@@ -4,11 +4,12 @@ quadlet_services:
     description: Sonatype Nexus Repository
     after: [network-online.target]
     wants: [network-online.target]
-    # A release, bumped by hand: Sonatype tags only releases and latest. After
-    # a bump, maintenance.yml --tags nexus-upgrade upgrades to it with a copy
-    # to roll back to; site.yml would restart onto it with none. Auto-update
-    # still brings in Sonatype's rebuilds of the same release.
-    image: docker.io/sonatype/nexus3:3.97.3
+    # A release, pinned by hand: Sonatype tags only releases and latest. This is
+    # the last without Community Edition's limits on components and requests a
+    # day, so it stays. Auto-update still brings in Sonatype's rebuilds of it. A
+    # host still on 3.97.3 moves to it by maintenance.yml's nexus-cutover, never
+    # by site.yml, which would restart it onto a database it cannot read.
+    image: docker.io/sonatype/nexus3:3.76.1
     container_name: nexus
     auto_update: registry
     # The web UI and every repository on 8081; Caddy serves cr's Docker API
@@ -25,8 +26,8 @@ quadlet_services:
 
   # crates.io's sparse index and crate files for cargo, cached on port 8082 for
   # repository/crates-io/, beside Nexus's repositories. It is not a Nexus
-  # repository, as the mirror's traffic alone exceeds Nexus CE's daily request
-  # limit. Its configuration is nginx.conf (main.yml).
+  # repository, as Nexus proxies crates only with a Pro license. Its
+  # configuration is nginx.conf (main.yml).
   - name: crates-io-cache
     description: crates.io cache (nginx)
     after: [network-online.target]

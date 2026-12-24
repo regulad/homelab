@@ -836,32 +836,6 @@
 # with its version and, for the newest, latest too: the version tag with
 # latest's digest names it. A play of its own, so Nexus's credentials never
 # reach Docker Hub.
-- name: Nexus's newest release
-  hosts: nexus_servers
-  gather_facts: false
-  tags: [nexus-upgrade]
-  tasks:
-    - name: The latest tag
-      ansible.builtin.uri:
-        url: https://hub.docker.com/v2/repositories/sonatype/nexus3/tags/latest
-      register: nexus_newest_latest
-      check_mode: false
-
-    - name: The most recently pushed tags
-      ansible.builtin.uri:
-        url: https://hub.docker.com/v2/repositories/sonatype/nexus3/tags?page_size=100&ordering=last_updated
-      register: nexus_newest_tags
-      check_mode: false
-
-    - name: Report the newest release
-      ansible.builtin.debug:
-        msg: >-
-          Newest release: {{ nexus_newest_tags.json.results
-          | selectattr('digest', 'equalto', nexus_newest_latest.json.digest)
-          | map(attribute='name') | select('match', '^[0-9]+\.[0-9]+\.[0-9]+$')
-          | first | default('not among the 100 most recently pushed tags') }}.
-          services.yml declares {{ (quadlet_services | selectattr('name', 'eq', 'nexus') | first).image }}.
-
 # Upgrade Nexus to the release services.yml declares: bump the image there, then
 # run this play rather than site.yml, which would restart onto it with no copy
 # to return to. With Nexus stopped, it copies everything but blob content and
@@ -1326,10 +1300,9 @@
           application-port={{ nexus_transplant_url.split(':') | last }}
           application-host=127.0.0.1
 
-    - name: Its secrets file, without what 3.76.1 does not read
+    - name: Its secrets file
       ansible.builtin.copy:
-        content: >-
-          {{ nexus_secrets_file | dict2items | rejectattr('key', 'eq', 'fixedEncryption') | items2dict | to_json }}
+        content: "{{ nexus_secrets_file | to_nice_json }}\n"
         dest: "{{ nexus_transplant_work }}/secrets.json"
         owner: "200"
         group: "200"
@@ -1840,30 +1813,15 @@
         - /mnt/nexus/upgrade-backup
         - "{{ nexus_transplant_work }}"
 
-# Move Nexus's existing secrets and API keys to the keys its secrets file
-# (nexus_secrets_file) names, by Sonatype's re-encryption procedure, once
-# site.yml has delivered the file and Nexus has restarted on it. Until then the
-# secrets still decrypt with the default key, but the API keys' principals do
-# not, so API keys fail to authenticate in between. The secrets move while
+# Move Nexus's existing secrets to the key its secrets file (nexus_secrets_file)
+# names as active, by Sonatype's re-encryption procedure, once site.yml has
+# delivered the file and Nexus has restarted on it. The secrets move while
 # Nexus's "Re-encryption required" check fails; their task skips those already
-# moved. The principals' task decrypts every row with previousFixedEncryption,
-# or Nexus's defaults without it, and cannot tell a row it has already moved,
-# which a wrong key can occasionally decrypt to garbage and overwrite; so it
-# runs only while a marker on the data volume, restored with the database,
-# names another fixedEncryption. A later change of fixedEncryption lists the
-# old one as previousFixedEncryption until this has run. Both tasks are hidden
-# from the tasks API: the secrets' end shows in the health check, and the
-# principals' in nexus.log, with a count of failed rows that must be 0. If the
-# wait for that line times out, read nexus.log before running this again.
+# moved, and is hidden from the tasks API, so its end shows in the health check.
 - name: Nexus re-encryption
   hosts: nexus_servers
   gather_facts: false
   tags: [nexus-reencrypt]
-  vars:
-    nexus_reencrypt_log: /mnt/nexus/data/log/nexus.log
-    nexus_reencrypt_marker: /mnt/nexus/data/etc/fixed-encryption.sha256
-    nexus_reencrypt_fixed: "{{ nexus_secrets_file.fixedEncryption | to_json(sort_keys=true) | hash('sha256') }}"
-    nexus_reencrypt_done: The re-encryption principals has been completed.
   module_defaults:
     ansible.builtin.uri:
       url_username: "{{ nexus_api_user }}"
@@ -1919,63 +1877,6 @@
       when:
         - not nexus_reencrypt_checks.json['Re-encryption required'].healthy
         - not ansible_check_mode
-
-    - name: The fixedEncryption the principals last moved to
-      ansible.builtin.command:
-        argv: [cat, "{{ nexus_reencrypt_marker }}"]
-      register: nexus_reencrypt_moved
-      changed_when: false
-      failed_when: false
-      check_mode: false
-
-    - name: The principals' move
-      when: nexus_reencrypt_moved.stdout | trim != nexus_reencrypt_fixed
-      block:
-        - name: Where nexus.log ends before it
-          ansible.builtin.command:
-            argv: [wc, -l, "{{ nexus_reencrypt_log }}"]
-          register: nexus_reencrypt_log_lines
-          changed_when: false
-          check_mode: false
-
-        - name: Re-encrypt the API keys' principals with fixedEncryption
-          ansible.builtin.uri:
-            url: "{{ nexus_url }}/service/rest/v1/apikeys/encryption/re-encrypt"
-            method: PUT
-            body_format: json
-            body: {}
-            status_code: 202
-          changed_when: true
-
-        - name: Wait for the principals' re-encryption
-          ansible.builtin.command:
-            argv:
-              - tail
-              - -n
-              - "+{{ (nexus_reencrypt_log_lines.stdout.split() | first | int) + 1 }}"
-              - "{{ nexus_reencrypt_log }}"
-          register: nexus_reencrypt_principals
-          until: nexus_reencrypt_principals.stdout is search(nexus_reencrypt_done | regex_escape)
-          retries: 120
-          delay: 5
-          changed_when: false
-          when: not ansible_check_mode
-
-        - name: No principal failed
-          ansible.builtin.assert:
-            that: >-
-              nexus_reencrypt_principals.stdout | regex_findall('Failed principals ([0-9]+)') | last == '0'
-            fail_msg: Some API keys' principals failed to re-encrypt; nexus.log names their users.
-            quiet: true
-          when: not ansible_check_mode
-
-        - name: Record the fixedEncryption they moved to
-          ansible.builtin.copy:
-            dest: "{{ nexus_reencrypt_marker }}"
-            content: "{{ nexus_reencrypt_fixed }}\n"
-            owner: root
-            group: root
-            mode: "0644"
 
     - name: Nexus's health checks, afterwards
       ansible.builtin.uri:
