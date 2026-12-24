@@ -150,7 +150,7 @@ homelab/
     ├── files/                   # <host>/: byte copies roles place on a host, at their paths there, some of them submodules (a Nextcloud app); exempt from the whitespace hooks
     ├── inventory/               # <root>.terraform_state.yml (OpenTofu state), nexus.yml (ansible-common's), group_vars/, host_vars/<host>/{main,services}.yml
     ├── known_hosts              # the SSH host keys Ansible accepts, by inventory name
-    ├── playbooks/               # site.yml; maintenance.yml, each importing ansible-common's first
+    ├── playbooks/               # site.yml; maintenance.yml, each importing ansible-common's first; files/, what maintenance plays copy to a host
     ├── roles/                   # host_files, podman, resolved, quadlet, pfsense, php_fpm, pterodactyl, matrix, nextcloud
     ├── requirements.yml         # pinned collections
 ```
