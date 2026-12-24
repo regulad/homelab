@@ -1,7 +1,9 @@
 ---
 # Converge Nexus's own roles and users, its capabilities, its active realms and
 # its anonymous access through its REST API at nexus_url, as svc-ansible
-# (nexus_api_user, with its password from nexus_servers.sops.yml). Only what
+# (nexus_api_user, with its password from nexus_servers.sops.yml). Capabilities
+# go through ExtDirect, the web UI's API, as 3.76.1 has no REST API for them. It
+# answers 200 whatever happened; its result says. Only what
 # nexus_security_roles, nexus_security_users, nexus_security_capabilities,
 # nexus_security_realms and nexus_security_anonymous name changes. uri has no
 # check mode, so a check run reports what a run would change instead.
@@ -162,19 +164,24 @@
     # Auth's, finds the users it names.
     - name: Read Nexus's capabilities
       ansible.builtin.uri:
-        url: "{{ nexus_url }}/service/rest/v1/capabilities"
+        url: "{{ nexus_url }}/service/extdirect"
+        method: POST
+        body_format: json
+        body: {action: capability_Capability, method: read, data: null, type: rpc, tid: 1}
       register: nexus_security_capabilities_live
+      failed_when: not (nexus_security_capabilities_live.json.result.success | default(false))
       check_mode: false
 
     - name: Capabilities to create or update
       ansible.builtin.set_fact:
         nexus_security_capabilities_new: >-
           {{ nexus_security_capabilities
-             | rejectattr('type', 'in', nexus_security_capabilities_live.json | map(attribute='type') | list) | list }}
+             | rejectattr('type', 'in', nexus_security_capabilities_live.json.result.data | map(attribute='typeId') | list)
+             | list }}
         nexus_security_capabilities_changed: >-
           {%- set out = [] -%}
           {%- for capability in nexus_security_capabilities -%}
-          {%- for live in nexus_security_capabilities_live.json if live.type == capability.type -%}
+          {%- for live in nexus_security_capabilities_live.json.result.data if live.typeId == capability.type -%}
           {%- if live.enabled != capability.enabled
                 or live.properties | default({}) != capability.properties | default({}) -%}
           {%- set _ = out.append(capability | combine({'id': live.id, 'notes': live.notes | default('')})) -%}
@@ -185,26 +192,43 @@
 
     - name: Create capabilities
       ansible.builtin.uri:
-        url: "{{ nexus_url }}/service/rest/v1/capabilities"
+        url: "{{ nexus_url }}/service/extdirect"
         method: POST
         body_format: json
-        body: "{{ {'notes': '', 'properties': {}} | combine(item) }}"
-        status_code: 200
+        body:
+          action: capability_Capability
+          method: create
+          type: rpc
+          tid: 1
+          # One expression, so that enabled stays a boolean.
+          data: >-
+            {{ [{'typeId': item.type, 'enabled': item.enabled, 'notes': '',
+                 'properties': item.properties | default({})}] }}
       loop: "{{ nexus_security_capabilities_new }}"
       loop_control:
         label: "{{ item.type }}"
+      register: nexus_security_capabilities_created
+      failed_when: not (nexus_security_capabilities_created.json.result.success | default(false))
       changed_when: true
 
     - name: Update capabilities
       ansible.builtin.uri:
-        url: "{{ nexus_url }}/service/rest/v1/capabilities/{{ item.id }}"
-        method: PUT
+        url: "{{ nexus_url }}/service/extdirect"
+        method: POST
         body_format: json
-        body: "{{ {'properties': {}} | combine(item) }}"
-        status_code: 200
+        body:
+          action: capability_Capability
+          method: update
+          type: rpc
+          tid: 1
+          data: >-
+            {{ [{'id': item.id, 'typeId': item.type, 'enabled': item.enabled, 'notes': item.notes,
+                 'properties': item.properties | default({})}] }}
       loop: "{{ nexus_security_capabilities_changed }}"
       loop_control:
         label: "{{ item.type }}"
+      register: nexus_security_capabilities_updated
+      failed_when: not (nexus_security_capabilities_updated.json.result.success | default(false))
       changed_when: true
 
     # After the capabilities, since enabling one can add a realm.

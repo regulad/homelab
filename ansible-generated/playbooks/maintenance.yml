@@ -1346,19 +1346,38 @@
       changed_when: true
       no_log: true
 
+    # Through ExtDirect, the web UI's API, as 3.76.1 has no REST API to test a
+    # connection. It names protocol and authScheme in lowercase and the timeouts
+    # without their unit, and answers 200 whatever happened; its result says.
     - name: Check Nexus connects to LDAP with it
       ansible.builtin.uri:
-        url: "{{ nexus_url }}/service/rest/v1/security/ldap/verify-connection"
+        url: "{{ nexus_url }}/service/extdirect"
         method: POST
         url_username: "{{ nexus_api_user }}"
         url_password: "{{ nexus_api_password }}"
         force_basic_auth: true
         body_format: json
-        body: >-
-          {{ nexus_ldap_server | dict2items | rejectattr('key', 'in', ['id', 'order']) | items2dict
-             | combine({'authPassword': nexus_ldap_password}) }}
-        # 204, though Nexus's API description lists only 200 (seen 2026-12-04).
-        status_code: [200, 204]
+        body:
+          action: ldap_LdapServer
+          method: verifyConnection
+          type: rpc
+          tid: 1
+          data: >-
+            {{ [{'name': nexus_ldap_server.name,
+                 'protocol': nexus_ldap_server.protocol | lower,
+                 'useTrustStore': nexus_ldap_server.useTrustStore,
+                 'host': nexus_ldap_server.host,
+                 'port': nexus_ldap_server.port,
+                 'searchBase': nexus_ldap_server.searchBase,
+                 'authScheme': nexus_ldap_server.authScheme | lower,
+                 'authRealm': nexus_ldap_server.authRealm,
+                 'authUsername': nexus_ldap_server.authUsername,
+                 'authPassword': nexus_ldap_password,
+                 'connectionTimeout': nexus_ldap_server.connectionTimeoutSeconds,
+                 'connectionRetryDelay': nexus_ldap_server.connectionRetryDelaySeconds,
+                 'maxIncidentsCount': nexus_ldap_server.maxIncidentsCount}] }}
+      register: nexus_ldap_verified
+      failed_when: not (nexus_ldap_verified.json.result.success | default(false))
       no_log: true
       when: not ansible_check_mode
 

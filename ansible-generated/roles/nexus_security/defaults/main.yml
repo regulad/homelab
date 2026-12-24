@@ -10,8 +10,8 @@ nexus_security_roles: []
 # Users Nexus has that are not listed are left as they are.
 nexus_security_users: []
 
-# Nexus's capabilities, each as its REST API takes one: type, enabled and
-# properties, whose values are strings. The capabilities of each listed type
+# Nexus's capabilities, each with its type, enabled and properties, whose
+# values are strings. The capabilities of each listed type
 # take the listed settings, and one is created where Nexus has none.
 # Capabilities of other types are left as they are.
 nexus_security_capabilities: []
