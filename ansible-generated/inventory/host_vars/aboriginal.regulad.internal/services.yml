@@ -65,13 +65,15 @@ quadlet_services:
       host_groups: {44: video, 987: render}
     # Every render node under its own name, the virtio display's and the RX
     # 6800's, as OBS's VA-API probe stops at the first missing one; /dev/fuse for
-    # the RDP clipboard; the tun device for tailscaled; v4l2loopback's device
-    # (main.yml), for OBS's virtual camera.
+    # FUSE mounts, the RDP clipboard's among them; the tun device for tailscaled;
+    # v4l2loopback's device (main.yml), for OBS's virtual camera.
     devices: [/dev/dri/renderD128, /dev/dri/renderD129, /dev/fuse, /dev/net/tun, /dev/video10]
-    # NET_ADMIN for tailscaled. No SYS_ADMIN, as Parker decided: the desktop
-    # does without what needs it. The mount profile is for the mounts Flatpak's
-    # sandbox makes in namespaces of its own, which Podman's default refuses.
-    add_capabilities: [NET_ADMIN]
+    # SYS_ADMIN, as Parker decided, so that programs in the desktop can mount
+    # FUSE filesystems that the rest of it sees. It covers the container's own
+    # user namespace, not the host. The mount profile is for those mounts and
+    # for systemd's sandboxing, which Podman's default refuses. NET_ADMIN is for
+    # tailscaled.
+    add_capabilities: [SYS_ADMIN, NET_ADMIN]
     apparmor_allow_mount: true
     # The image's user, UID 1000, sets it as its RDP password at boot. Not under
     # /run/secrets, which Podman mounts read-only: runc can't then make the
