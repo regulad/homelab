@@ -63,6 +63,9 @@ quadlet_services:
     userns:
       base: 300000
       host_groups: {44: video, 987: render}
+    # Quadlet's default, split, leaves the container's cgroup to the host's root
+    # under runc, and systemd in the user namespace then exits at once.
+    cgroups_mode: enabled
     # Every render node under its own name, the virtio display's and the RX
     # 6800's, as OBS's VA-API probe stops at the first missing one; /dev/fuse for
     # FUSE mounts, the RDP clipboard's among them; the tun device for tailscaled;

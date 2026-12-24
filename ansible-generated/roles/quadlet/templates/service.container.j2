@@ -59,6 +59,9 @@ Pull={{ item.pull }}
 {% if item.variant is defined %}
 PodmanArgs=--variant={{ item.variant }}
 {% endif %}
+{% if item.cgroups_mode is defined %}
+CgroupsMode={{ item.cgroups_mode }}
+{% endif %}
 {% if item.apparmor_allow_mount | default(false) %}
 PodmanArgs=--security-opt=apparmor={{ quadlet_mount_profile }}
 {% endif %}

@@ -33,6 +33,9 @@
 #                   created from quadlet_secrets[name] in its secrets.sops.yml:
 #                   name, and the mount's target, uid, gid and mode, each
 #                   optional, as type=mount takes them
+#   cgroups_mode    Quadlet's CgroupsMode, where its default, split, won't do:
+#                   under runc, split leaves the cgroup to the host's root, so
+#                   systemd in a user namespace exits at once; enabled doesn't
 #   apparmor_allow_mount  true to run under quadlet_mount_profile in place of
 #                   Podman's default profile, on a host with AppArmor: for a
 #                   container given CAP_SYS_ADMIN for mounts of its own, such
