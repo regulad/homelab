@@ -106,8 +106,10 @@ gatus_discord_webhook_url_beehive: >-
             extract='["webhooks"]["beehive"]') }}
 
 # The secrets Gatus's configuration names, which it substitutes from its
-# environment: secrets.sops.yml's, the webhooks above and the OIDC client's. Each basic-auth login
-# is encoded here, into the header that carries it.
+# environment: secrets.sops.yml's, the webhooks above, the OIDC client's and
+# RSSHub's access code. Each basic-auth login is encoded here, into the header
+# that carries it. RSSHub's code, the MD5 of the path followed by its access
+# key, is derived here from the key in rsshub's secrets.sops.yml.
 quadlet_env_files:
   gatus: |
     GATUS_OIDC_CLIENT_SECRET={{ gatus_oidc_client_secret }}
@@ -119,3 +121,4 @@ quadlet_env_files:
     GATUS_TELEGRAM_CHAT_ID={{ gatus_telegram_chat_id }}
     GATUS_WEBHOOKD_AUTHORIZATION=Basic {{ (gatus_webhookd_username ~ ':' ~ gatus_webhookd_password) | b64encode }}
     GATUS_ARCHIVE_AUTHORIZATION=Basic {{ (gatus_archive_username ~ ':' ~ gatus_archive_password) | b64encode }}
+    GATUS_RSSHUB_CODE={{ ('/healthz' ~ hostvars['rsshub.regulad.internal'].rsshub_access_key) | hash('md5') }}

@@ -28,7 +28,7 @@ _homelab_sops() {
 _homelab_oracle_prepare() {
     # dash, bash, zsh and macOS sh all support local.
     # shellcheck disable=SC3043
-    local root dir destination plaintext private gatus webhooks provider backend name value
+    local root dir destination plaintext private gatus rsshub webhooks provider backend name value
     root=$(git rev-parse --show-toplevel) || return 1
     dir="$root/tofu/oracle"
     destination="$dir/secrets.auto.tfvars.json"
@@ -51,11 +51,16 @@ _homelab_oracle_prepare() {
         "$root/ansible-generated/inventory/host_vars/uptime.regulad.internal/secrets.sops.yml" |
         jq -c '{gatus_telegram_token, gatus_telegram_chat_id, gatus_archive_username, gatus_archive_password, gatus_client_key}') ||
         return 1
+    # RSSHub's access key, which its check's code is derived from, from its
+    # own secrets.sops.yml.
+    rsshub=$(_homelab_sops decrypt --output-type json \
+        "$root/ansible-generated/inventory/host_vars/rsshub.regulad.internal/secrets.sops.yml" |
+        jq -c '{rsshub_access_key}') || return 1
     # The Discord webhooks, from their only copy, tofu/discord's secrets.sops.yaml.
     webhooks=$(_homelab_sops decrypt --extract '["webhooks"]' --output-type json \
         "$root/tofu/discord/secrets.sops.yaml") || return 1
     gatus=$({
-        printf '%s\n' "$gatus"
+        printf '%s\n' "$gatus" "$rsshub"
         printf '%s' "$webhooks" | jq 'with_entries(.key |= "gatus_discord_webhook_url_" + .)'
     } | jq -s -c add) || return 1
     plaintext=$(printf '%s\n' "$plaintext" |

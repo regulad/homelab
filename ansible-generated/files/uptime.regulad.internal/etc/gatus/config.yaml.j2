@@ -96,6 +96,14 @@ x-shared:
       failure-threshold: 4
     - <<: *beehive
       failure-threshold: 4
+  # Services whose outages chesmond's channel hears of too. The inner anchor is
+  # that channel alone.
+  with_chesmond: &with_chesmond
+    - type: discord
+    - &chesmond
+      type: discord
+      provider-override:
+        webhook-url: ${GATUS_DISCORD_WEBHOOK_URL_CHESMOND}
   # The client certificate ingress's mtls sites require (main.yml).
   mtls: &mtls
     tls:
@@ -196,9 +204,7 @@ endpoints:
     interval: 6m
     conditions: *connected
     alerts:
-      - type: discord
-        provider-override:
-          webhook-url: ${GATUS_DISCORD_WEBHOOK_URL_CHESMOND}
+      - *chesmond
   - name: s3.regulad.xyz
     group: gonkputer
     url: https://s3.regulad.xyz
@@ -261,6 +267,32 @@ endpoints:
     url: http://srtrelay.regulad.internal:{{ srtrelay_ports.api }}/streams
     conditions: *http
     alerts: *discord
+  # mcp-auth-proxy's own health, which it answers without asking basic-memory.
+  # ingress admits the mirror, from outside the LAN, by its client certificate.
+  - name: memory.regulad.xyz
+    group: gonkputer
+    url: https://memory.regulad.xyz/healthz
+    client: *mtls
+    conditions: *http
+    alerts: *discord
+  # Open WebUI.
+  - name: ai.regulad.xyz
+    group: gonkputer
+    url: https://ai.regulad.xyz/health
+    conditions: *http
+    alerts: *with_chesmond
+  # RSSHub serves its health only with its access key or, as here, with the
+  # code that opens this one path (main.yml).
+  - name: rsshub.regulad.xyz
+    group: gonkputer
+    url: https://rsshub.regulad.xyz/healthz?code=${GATUS_RSSHUB_CODE}
+    conditions: *http
+    alerts: *discord
+  - name: pterodactyl.regulad.xyz
+    group: gonkputer
+    url: https://pterodactyl.regulad.xyz/auth/login
+    conditions: *http
+    alerts: *with_chesmond
 
   # aboriginal: what ingress serves from it.
   - name: nextcloud.regulad.xyz

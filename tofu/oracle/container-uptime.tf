@@ -66,6 +66,7 @@ locals {
     GATUS_TELEGRAM_TOKEN               = var.uptime_gatus_secrets.gatus_telegram_token
     GATUS_TELEGRAM_CHAT_ID             = var.uptime_gatus_secrets.gatus_telegram_chat_id
     GATUS_ARCHIVE_AUTHORIZATION        = "Basic ${base64encode("${var.uptime_gatus_secrets.gatus_archive_username}:${var.uptime_gatus_secrets.gatus_archive_password}")}"
+    GATUS_RSSHUB_CODE                  = md5("/healthz${var.uptime_gatus_secrets.rsshub_access_key}")
     SSL_CERT_DIR                       = "/etc/ssl/homelab"
   }
 
