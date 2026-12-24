@@ -33,10 +33,11 @@
       no_log: true
 
     # Each repository as a write would leave it, compared without the login's
-    # password and the signing key's passphrase, which Nexus never returns; the
-    # write sends them. A missing repository is created from its listed
-    # settings alone. The format, type and url Nexus returns are not settings
-    # its API takes.
+    # password and the signing key's passphrase, which Nexus never returns, nor
+    # a YUM group's signing, which 3.76.1 does not return at all; the write
+    # sends them. A missing repository is created from its listed settings
+    # alone. The format, type and url Nexus returns are not settings its API
+    # takes.
     - name: Repositories to write
       ansible.builtin.set_fact:
         nexus_repositories_writes: >-
@@ -47,9 +48,11 @@
           {%- set signing_attribute = result.item.format ~ 'Signing' -%}
           {%- set signing = {signing_attribute: {'keypair': result.item.signing.keypair}}
                 if result.item.signing is defined else {} -%}
+          {%- set compared = {} if result.item.type == 'group' and not create and signing_attribute not in live
+                else signing -%}
           {%- set login = {'httpClient': {'authentication': {'type': 'username', 'username': result.item.login.username}}}
                 if result.item.login is defined else {} -%}
-          {%- set wanted = live | combine({'name': result.item.name}, result.item.settings | default({}), signing, login,
+          {%- set wanted = live | combine({'name': result.item.name}, result.item.settings | default({}), compared, login,
                                           recursive=True) -%}
           {%- if create or wanted != live or nexus_repositories_force -%}
           {%- set body = wanted | dict2items | rejectattr('key', 'in', ['format', 'type', 'url']) | items2dict -%}
@@ -57,7 +60,8 @@
           {%- set body = body | combine({'httpClient': {'authentication': {'password': result.item.login.password}}}, recursive=True) -%}
           {%- endif -%}
           {%- if result.item.signing is defined -%}
-          {%- set body = body | combine({signing_attribute: {'passphrase': result.item.signing.passphrase}}, recursive=True) -%}
+          {%- set secret = {'keypair': result.item.signing.keypair, 'passphrase': result.item.signing.passphrase} -%}
+          {%- set body = body | combine({signing_attribute: secret}, recursive=True) -%}
           {%- endif -%}
           {%- set _ = out.append({'item': result.item, 'body': body, 'create': create}) -%}
           {%- endif -%}
