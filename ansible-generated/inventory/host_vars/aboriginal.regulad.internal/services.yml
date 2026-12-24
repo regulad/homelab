@@ -45,8 +45,10 @@ quadlet_services:
     wanted_by: [multi-user.target, default.target]
   # A GNOME desktop with OBS, served over RDP and left running, from dotfiles'
   # image. Until dotfiles publishes latest-ubuntu-desktop, its headless image
-  # stands in, which boots without a desktop.
+  # stands in, which boots without a desktop. Absent, as Parker decided, while
+  # the desktop is shelved; its volumes and secret stay on the host.
   - name: desktop
+    state: absent
     description: The GNOME desktop with OBS, served over RDP
     after: [network-online.target]
     wants: [network-online.target]
