@@ -154,6 +154,14 @@ endpoints:
     url: https://repo.regulad.xyz
     conditions: *http
     alerts: *public
+  # cargo's crates.io mirror, the crates-io-cache Quadlet, which the check above
+  # never reaches: a small crate's index file, which the mirror serves from its
+  # cache, stale while crates.io fails.
+  - name: crates-io-cache
+    group: gonkputer
+    url: https://repo.regulad.xyz/repository/crates-io/cf/g-/cfg-if
+    conditions: *http
+    alerts: *discord
   - name: ci.regulad.xyz
     group: gonkputer
     url: https://ci.regulad.xyz/login
