@@ -6,9 +6,7 @@ quadlet_services:
     wants: [network-online.target]
     # A release, pinned by hand: Sonatype tags only releases and latest. This is
     # the last without Community Edition's limits on components and requests a
-    # day, so it stays. Auto-update still brings in Sonatype's rebuilds of it. A
-    # host still on 3.97.3 moves to it by maintenance.yml's nexus-cutover, never
-    # by site.yml, which would restart it onto a database it cannot read.
+    # day, so it stays. Auto-update still brings in Sonatype's rebuilds of it.
     image: docker.io/sonatype/nexus3:3.76.1
     container_name: nexus
     auto_update: registry
