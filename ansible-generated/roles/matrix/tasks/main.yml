@@ -62,9 +62,21 @@
   when: matrix_synapse_modules | length > 0
   notify: Restart Synapse
 
+# Their IDs are declared, as each bridge's container runs as them.
+- name: Bridge users' groups
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+    system: true
+  loop: "{{ matrix_bridge_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Bridge users
   ansible.builtin.user:
     name: "{{ item.name }}"
+    uid: "{{ item.uid }}"
+    group: "{{ item.name }}"
     home: "{{ item.home }}"
     create_home: false
     shell: /usr/sbin/nologin

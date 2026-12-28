@@ -8,8 +8,9 @@ matrix_postgres_locales: []
 # Synapse modules the package does not bundle, installed into its own
 # virtualenv as pinned pip specifiers.
 matrix_synapse_modules: []
-# System users for bridges that run as their own user, each with its home,
-# where its config and database live.
+# System users for bridges that run as their own user, each with its name, its
+# home, where its config and database live, and its uid and gid, which the
+# group of the same name takes.
 matrix_bridge_users: []
 # rust-synapse-compress-state's release, built with cargo, whose
 # synapse_auto_compressor runs nightly as matrix_compressor_user, a system user

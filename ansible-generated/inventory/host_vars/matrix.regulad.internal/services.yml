@@ -1,0 +1,101 @@
+---
+# The bridges, each from its upstream image, which podman-auto-update keeps
+# current. A mautrix bridge's folder in /opt is /data in its image: its config,
+# registration, database and logs, data the bridge migrates and rewrites on
+# upgrade. The image's start script gives the folder to UID and GID, then runs
+# the bridge as them. heisenbridge keeps its state on the homeserver, so it takes
+# only its registration. All share the host's network, as Synapse and the bridges
+# reach each other over localhost.
+
+# Each bridge user (main.yml), by name, for its IDs.
+matrix_bridge: "{{ dict(matrix_bridge_users | map(attribute='name') | zip(matrix_bridge_users)) }}"
+
+# What every mautrix bridge's Quadlet shares.
+matrix_mautrix_quadlet:
+  after: [network-online.target, matrix-synapse.service]
+  wants: [network-online.target]
+  auto_update: registry
+  network: host
+  no_new_privileges: true
+  # The first pull of an image can outlast systemd's default.
+  start_timeout: 900
+  restart: on-failure
+  restart_sec: 30
+
+# mautrix tags no image that follows releases: latest is main's newest commit,
+# and its vYY.MM tags never move, so latest it is, as Parker decided.
+matrix_mautrix_bridges:
+  - name: mautrix-discord
+    description: mautrix-discord, the Discord bridge
+    image: dock.mau.dev/mautrix/discord:latest
+    volumes: [/opt/mautrix-discord:/data]
+    environment:
+      UID: "{{ matrix_bridge['mautrix-discord'].uid }}"
+      GID: "{{ matrix_bridge['mautrix-discord'].gid }}"
+  - name: mautrix-gmessages
+    description: mautrix-gmessages, the Google Messages bridge
+    image: dock.mau.dev/mautrix/gmessages:latest
+    volumes: [/opt/mautrix-gmessages:/data]
+    environment:
+      UID: "{{ matrix_bridge['mautrix-gmessages'].uid }}"
+      GID: "{{ matrix_bridge['mautrix-gmessages'].gid }}"
+  - name: mautrix-messenger
+    description: mautrix-meta, the Facebook Messenger bridge
+    image: dock.mau.dev/mautrix/meta:latest
+    volumes: [/opt/mautrix-messenger:/data]
+    environment:
+      UID: "{{ matrix_bridge['mautrix-messenger'].uid }}"
+      GID: "{{ matrix_bridge['mautrix-messenger'].gid }}"
+  # Instagram, which only mautrix-meta's ig images bridge, since 26.08.
+  - name: mautrix-meta
+    description: mautrix-instagram, the Instagram bridge
+    image: dock.mau.dev/mautrix/meta:ig-latest
+    # Its config names its database by the folder's path on the host.
+    volumes: [/opt/mautrix-meta:/data, /opt/mautrix-meta:/opt/mautrix-meta]
+    environment:
+      UID: "{{ matrix_bridge['mautrix-meta'].uid }}"
+      GID: "{{ matrix_bridge['mautrix-meta'].gid }}"
+  - name: mautrix-slack
+    description: mautrix-slack, the Slack bridge
+    image: dock.mau.dev/mautrix/slack:latest
+    volumes: [/opt/mautrix-slack:/data]
+    environment:
+      UID: "{{ matrix_bridge['mautrix-slack'].uid }}"
+      GID: "{{ matrix_bridge['mautrix-slack'].gid }}"
+  - name: mautrix-telegram
+    description: mautrix-telegram, the Telegram bridge
+    image: dock.mau.dev/mautrix/telegram:latest
+    volumes: [/opt/mautrix-telegram:/data]
+    environment:
+      UID: "{{ matrix_bridge['mautrix-telegram'].uid }}"
+      GID: "{{ matrix_bridge['mautrix-telegram'].gid }}"
+  - name: mautrix-whatsapp
+    description: mautrix-whatsapp, the WhatsApp bridge
+    image: dock.mau.dev/mautrix/whatsapp:latest
+    volumes: [/opt/mautrix-whatsapp:/data]
+    environment:
+      UID: "{{ matrix_bridge['mautrix-whatsapp'].uid }}"
+      GID: "{{ matrix_bridge['mautrix-whatsapp'].gid }}"
+
+matrix_heisenbridge_quadlet:
+  name: heisenbridge
+  description: Heisenbridge, the bouncer-style IRC bridge
+  after: [network-online.target, matrix-synapse.service]
+  wants: [network-online.target]
+  # Its major version, which upstream moves to each 1.x release, as Parker
+  # decided. Upstream states no SemVer (checked 2026-12-27).
+  image: docker.io/hif1/heisenbridge:1
+  auto_update: registry
+  network: host
+  volumes: [/etc/matrix-synapse/heisenbridge.yaml:/data/registration.yaml:ro]
+  # The image's entrypoint listens on every address; the last -l wins.
+  exec: -l 127.0.0.1 -c /data/registration.yaml http://localhost:8008
+  drop_capabilities: [all]
+  no_new_privileges: true
+  start_timeout: 900
+  restart: on-failure
+  restart_sec: 10
+
+quadlet_services: >-
+  {{ matrix_mautrix_bridges | map('combine', matrix_mautrix_quadlet) | list
+     + [matrix_heisenbridge_quadlet] }}
