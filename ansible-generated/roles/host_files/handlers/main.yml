@@ -1,4 +1,8 @@
 ---
+- name: Reload systemd for removed units
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
 # Reload units, then restart the ones whose files changed, starting those not
 # yet running.
 - name: Restart changed host units

@@ -163,6 +163,32 @@
     label: "{{ item.path }}"
   changed_when: false
 
+# Ahead of the files, which a removed unit may run from. Only a unit with its
+# file in /etc/systemd/system is touched: without one, the name may be another
+# unit's, such as a Quadlet's.
+- name: Find the units to remove
+  ansible.builtin.stat:
+    path: /etc/systemd/system/{{ item }}
+  loop: "{{ host_files_removed_units }}"
+  register: host_files_removed_unit_files
+
+- name: Removed units stopped and disabled
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: &present_units >-
+    {{ host_files_removed_unit_files.results | selectattr('stat.exists') | map(attribute='item') | list }}
+
+# Reloaded by the handler, before the play ends and a later one starts another
+# unit of the same name.
+- name: Removed units' files
+  ansible.builtin.file:
+    path: /etc/systemd/system/{{ item }}
+    state: absent
+  loop: *present_units
+  notify: Reload systemd for removed units
+
 - name: Host files removed
   ansible.builtin.file:
     path: "{{ item }}"

@@ -70,6 +70,10 @@ host_files_trees: []
 # Paths the host must not have, such as a file an entry above wrote under a
 # name it no longer has, each removed where it exists.
 host_files_removed_files: []
+# Native units the host must not run, by name, such as ones a Quadlet of the
+# same name replaces, which a unit file in /etc/systemd/system would shadow.
+# Each with a file there is stopped and disabled, and the file removed.
+host_files_removed_units: []
 host_files_dir: "{{ inventory_dir }}/../files/{{ inventory_hostname }}"
 # Files several hosts share, for an item's shared_src (relative to this
 # directory), such as those a group's group_vars place; with template: true,
