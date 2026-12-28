@@ -62,6 +62,19 @@
   when: matrix_synapse_modules | length > 0
   notify: Restart Synapse
 
+# The module that let its secret's holder log in as any user, for double
+# puppeting, which the double puppet appservice does now. pip's writes are not
+# recorded for AIDE, so they are declared.
+- name: Shared-secret login module removed
+  ansible.builtin.pip:
+    name: shared_secret_authenticator
+    state: absent
+    executable: /opt/venvs/matrix-synapse/bin/pip
+  vars:
+    # The callback reads a list only on one line.
+    # yamllint disable-line rule:line-length
+    aide_writes: [/opt/venvs/matrix-synapse/lib/*/site-packages/shared_secret_authenticator.py, /opt/venvs/matrix-synapse/lib/*/site-packages/__pycache__/shared_secret_authenticator.*.pyc, /opt/venvs/matrix-synapse/lib/*/site-packages/shared_secret_authenticator-*.dist-info, /opt/venvs/matrix-synapse/lib/*/site-packages/shared_secret_authenticator-*.dist-info/*]
+
 # Their IDs are declared, as each bridge's container runs as them.
 - name: Bridge users' groups
   ansible.builtin.group:

@@ -9,8 +9,6 @@
 
 matrix_synapse_modules:
   - synapse-s3-storage-provider==1.7.0
-  # Released on GitHub only; PyPI stops at 2.0.1.
-  - shared_secret_authenticator @ https://github.com/devture/matrix-synapse-shared-secret-auth/archive/refs/tags/2.0.3.tar.gz
 # The VM's cluster was created in en_US.UTF-8; Synapse's own database uses C.
 matrix_postgres_locales: [en_US.UTF-8]
 matrix_bridge_users:
@@ -40,16 +38,11 @@ synapse_recaptcha_public_key: >-
             project_path=inventory_dir ~ '/../../tofu/gcp',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')).matrix }}
 
-# Each appservice's tokens and the shared-secret login module's secret:
-# tofu/gonkputer's outputs of the same names, read by the stage's tofu-gonkputer,
-# which needs tofu/gonkputer/prepare.sh run first. The bridges log their users in
-# with the double puppet's as_token.
+# Each appservice's tokens: tofu/gonkputer's output of the same name, read by the
+# stage's tofu-gonkputer, which needs tofu/gonkputer/prepare.sh run first. The
+# bridges log their users in with the double puppet's as_token.
 matrix_appservice_tokens: >-
   {{ lookup('cloud.terraform.tf_output', 'matrix_appservice_tokens',
-            project_path=inventory_dir ~ '/../../tofu/gonkputer',
-            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
-matrix_shared_secret_auth_secret: >-
-  {{ lookup('cloud.terraform.tf_output', 'matrix_shared_secret_auth_secret',
             project_path=inventory_dir ~ '/../../tofu/gonkputer',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
 

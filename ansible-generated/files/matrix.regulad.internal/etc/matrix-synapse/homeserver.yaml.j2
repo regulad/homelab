@@ -110,22 +110,6 @@ modules:
         bind_password: {{ synapse_svc_password | to_json }}
         tls_options:
            validate: true
-    - module: shared_secret_authenticator.SharedSecretAuthProvider
-      config:
-          shared_secret: {{ matrix_shared_secret_auth_secret | to_json }}
-          # By default, only login requests of type `com.devture.shared_secret_auth` are supported.
-          # Below, we explicitly enable support for the old `m.login.password` login type,
-          # which was used in v1 of matrix-synapse-shared-secret-auth and still widely supported by external software.
-          # If you don't need such legacy support, consider setting this to `false` or omitting it entirely.
-          m_login_password_support_enabled: true
-
-          # By default, only login requests of type `com.devture.shared_secret_auth` are supported.
-          #
-          # Uncomment the line below to disable `com.devture.shared_secret_auth` support.
-          # You will then need to:
-          # - have `m_login_password_support_enabled: true` to enable the `m.login.password` login type
-          # - authenticate using `m.login.password` requests, instead of ``com.devture.shared_secret_auth` requests
-          # com_devture_shared_secret_auth_support_enabled: false
 auto_join_rooms:
   - "#regulad:regulad.xyz"
 
