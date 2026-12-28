@@ -8,7 +8,6 @@ carries `prevent_destroy = true`. Fixes follow as separate, reviewed changes.
 
 | Location | Configuration |
 |---|---|
-| `user-HomeAssistant.tf` | The IAM user Home Assistant's AWS integrations sign in as, with its managed policies and access key |
 | `user-ASK--CLI.tf` | The IAM user, group and policy the Alexa Skills Kit CLI deploys as, with its access key |
 | `lambda-home--assistant.tf` | The Lambda behind Home Assistant's Alexa Smart Home skill: its role, log group, function and Alexa trigger |
 | `lambda/home-assistant/lambda_function.py` | That Lambda's code, Home Assistant's published one byte for byte as deployed, zipped by the `archive` provider at plan time |
