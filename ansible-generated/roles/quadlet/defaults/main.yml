@@ -49,6 +49,7 @@
 #   environment_files  EnvironmentFile entries, paths of env files something
 #                   else writes, such as a host_files template
 #   restart         [Service] Restart
+#   restart_sec     [Service] RestartSec, in seconds, the pause before a restart
 #   start_timeout   [Service] TimeoutStartSec, in seconds, for an image whose first
 #                   pull outlasts systemd's default
 #   wanted_by       [Install] WantedBy

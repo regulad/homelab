@@ -136,6 +136,9 @@ EnvironmentFile={{ path }}
 Type=oneshot
 {% else %}
 Restart={{ item.restart | default('always') }}
+{% if item.restart_sec is defined %}
+RestartSec={{ item.restart_sec }}
+{% endif %}
 {% if item.start_timeout is defined %}
 TimeoutStartSec={{ item.start_timeout }}
 {% endif %}
