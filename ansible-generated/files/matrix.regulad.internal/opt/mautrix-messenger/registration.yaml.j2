@@ -1,0 +1,15 @@
+#jinja2: variable_start_string: '<<', variable_end_string: '>>'
+id: messenger
+url: http://localhost:29919
+as_token: << matrix_bridge_secrets['mautrix-messenger'].as_token >>
+hs_token: << matrix_bridge_secrets['mautrix-messenger'].hs_token >>
+sender_localpart: 5EJR1WDNVznQhkLSsvt64D0hALdLPehn
+rate_limited: false
+namespaces:
+    users:
+        - regex: ^@messengerbot:regulad\.xyz$
+          exclusive: true
+        - regex: ^@messenger_.*:regulad\.xyz$
+          exclusive: true
+de.sorunome.msc2409.push_ephemeral: true
+receive_ephemeral: true

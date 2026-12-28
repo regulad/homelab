@@ -1,0 +1,15 @@
+#jinja2: variable_start_string: '<<', variable_end_string: '>>'
+id: whatsapp
+url: http://localhost:29318
+as_token: << matrix_bridge_secrets['mautrix-whatsapp'].as_token >>
+hs_token: << matrix_bridge_secrets['mautrix-whatsapp'].hs_token >>
+sender_localpart: KjiA2kooiffHdVeTqR3aHp04aMPOp3mD
+rate_limited: false
+namespaces:
+    users:
+        - regex: ^@whatsappbot:regulad\.xyz$
+          exclusive: true
+        - regex: ^@whatsapp_.*:regulad\.xyz$
+          exclusive: true
+de.sorunome.msc2409.push_ephemeral: true
+receive_ephemeral: true

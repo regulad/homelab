@@ -2,10 +2,10 @@
 # Synapse and its bridges, moved here from the matrix VM. Synapse comes from
 # matrix.org's repository through the matrix role; its configuration comes from
 # here, with secrets from secrets.sops.yml, and the bridges run from their
-# images, as services.yml's Quadlets. Each mautrix bridge keeps its config and
-# database in /opt/mautrix-*, data the bridge itself migrates and rewrites on
-# upgrade. nginx routes the Matrix paths to Synapse; Caddy on ingress serves it
-# as matrix.regulad.xyz.
+# images, as services.yml's Quadlets. Each mautrix bridge's config and
+# registration come from here too, and its database, in /opt/mautrix-*, is data
+# the bridge itself migrates on upgrade. nginx routes the Matrix paths to
+# Synapse; Caddy on ingress serves it as matrix.regulad.xyz.
 
 matrix_synapse_modules:
   - synapse-s3-storage-provider==1.7.0
@@ -39,6 +39,9 @@ synapse_recaptcha_public_key: >-
   {{ lookup('cloud.terraform.tf_output', 'recaptcha_site_keys',
             project_path=inventory_dir ~ '/../../tofu/gcp',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')).matrix }}
+
+# The double puppet appservice's token, which most bridges log in with.
+synapse_doublepuppet_as_token: "{{ (synapse_doublepuppet_registration | from_yaml).as_token }}"
 
 host_files_directories:
   - path: /etc/postgresql-common/createcluster.d
@@ -111,6 +114,92 @@ host_files_list:
     content: "{{ synapse_heisenbridge_registration }}\n"
     secret: true
     restarts: [matrix-synapse.service, heisenbridge.service]
+  # Each mautrix bridge's config and registration, which Synapse reads too. The
+  # bridges run with --no-update, so a change to either is made here.
+  - path: /opt/mautrix-discord/config.yaml
+    owner: mautrix-discord
+    group: mautrix-discord
+    mode: "0600"
+    template: true
+    secret: true
+    restarts: [mautrix-discord.service]
+  - path: /opt/mautrix-discord/registration.yaml
+    owner: mautrix-discord
+    group: mautrix-discord
+    mode: "0644"
+    template: true
+    secret: true
+    restarts: [matrix-synapse.service, mautrix-discord.service]
+  - path: /opt/mautrix-messenger/config.yaml
+    owner: mautrix-messenger
+    group: mautrix-messenger
+    mode: "0600"
+    template: true
+    secret: true
+    restarts: [mautrix-messenger.service]
+  - path: /opt/mautrix-messenger/registration.yaml
+    owner: mautrix-messenger
+    group: mautrix-messenger
+    mode: "0644"
+    template: true
+    secret: true
+    restarts: [matrix-synapse.service, mautrix-messenger.service]
+  - path: /opt/mautrix-meta/config.yaml
+    owner: mautrix-meta
+    group: mautrix-meta
+    mode: "0600"
+    template: true
+    secret: true
+    restarts: [mautrix-meta.service]
+  - path: /opt/mautrix-meta/registration.yaml
+    owner: mautrix-meta
+    group: mautrix-meta
+    mode: "0644"
+    template: true
+    secret: true
+    restarts: [matrix-synapse.service, mautrix-meta.service]
+  - path: /opt/mautrix-slack/config.yaml
+    owner: mautrix-slack
+    group: mautrix-slack
+    mode: "0600"
+    template: true
+    secret: true
+    restarts: [mautrix-slack.service]
+  - path: /opt/mautrix-slack/registration.yaml
+    owner: mautrix-slack
+    group: mautrix-slack
+    mode: "0644"
+    template: true
+    secret: true
+    restarts: [matrix-synapse.service, mautrix-slack.service]
+  - path: /opt/mautrix-telegram/config.yaml
+    owner: mautrix-telegram
+    group: mautrix-telegram
+    mode: "0600"
+    template: true
+    secret: true
+    restarts: [mautrix-telegram.service]
+  - path: /opt/mautrix-telegram/registration.yaml
+    owner: mautrix-telegram
+    group: mautrix-telegram
+    mode: "0644"
+    template: true
+    secret: true
+    restarts: [matrix-synapse.service, mautrix-telegram.service]
+  - path: /opt/mautrix-whatsapp/config.yaml
+    owner: mautrix-whatsapp
+    group: mautrix-whatsapp
+    mode: "0600"
+    template: true
+    secret: true
+    restarts: [mautrix-whatsapp.service]
+  - path: /opt/mautrix-whatsapp/registration.yaml
+    owner: mautrix-whatsapp
+    group: mautrix-whatsapp
+    mode: "0644"
+    template: true
+    secret: true
+    restarts: [matrix-synapse.service, mautrix-whatsapp.service]
   - path: /etc/nginx/sites-available/matrix
     mode: "0644"
     reloads: [nginx.service]

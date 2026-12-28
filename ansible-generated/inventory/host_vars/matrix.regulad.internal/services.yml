@@ -1,9 +1,11 @@
 ---
 # The bridges, each from its upstream image, which podman-auto-update keeps
-# current. A mautrix bridge's folder in /opt is /data in its image: its config,
-# registration, database and logs, data the bridge migrates and rewrites on
-# upgrade. The image's start script gives the folder to UID and GID, then runs
-# the bridge as them. heisenbridge keeps its state on the homeserver, so it takes
+# current. A mautrix bridge's folder in /opt is /data in its image: its config
+# and registration, which host_files writes, and its database and logs. Each
+# runs its binary as its user, rather than the image's start script, with
+# --no-update, so that it never rewrites its config: it upgrades an older one in
+# memory at each start, where an option the config does not name takes the
+# image's default. heisenbridge keeps its state on the homeserver, so it takes
 # only its registration. All share the host's network, as Synapse and the bridges
 # reach each other over localhost.
 
@@ -29,46 +31,40 @@ matrix_mautrix_bridges:
     description: mautrix-discord, the Discord bridge
     image: dock.mau.dev/mautrix/discord:latest
     volumes: [/opt/mautrix-discord:/data]
-    environment:
-      UID: "{{ matrix_bridge['mautrix-discord'].uid }}"
-      GID: "{{ matrix_bridge['mautrix-discord'].gid }}"
+    user: "{{ matrix_bridge['mautrix-discord'].uid }}:{{ matrix_bridge['mautrix-discord'].gid }}"
+    exec: /usr/bin/mautrix-discord --no-update
   - name: mautrix-messenger
     description: mautrix-meta, the Facebook Messenger bridge
     image: dock.mau.dev/mautrix/meta:latest
     volumes: [/opt/mautrix-messenger:/data]
-    environment:
-      UID: "{{ matrix_bridge['mautrix-messenger'].uid }}"
-      GID: "{{ matrix_bridge['mautrix-messenger'].gid }}"
+    user: "{{ matrix_bridge['mautrix-messenger'].uid }}:{{ matrix_bridge['mautrix-messenger'].gid }}"
+    exec: /usr/bin/mautrix-meta --no-update
   # Instagram, which only mautrix-meta's ig images bridge, since 26.08.
   - name: mautrix-meta
     description: mautrix-instagram, the Instagram bridge
     image: dock.mau.dev/mautrix/meta:ig-latest
     # Its config names its database by the folder's path on the host.
     volumes: [/opt/mautrix-meta:/data, /opt/mautrix-meta:/opt/mautrix-meta]
-    environment:
-      UID: "{{ matrix_bridge['mautrix-meta'].uid }}"
-      GID: "{{ matrix_bridge['mautrix-meta'].gid }}"
+    user: "{{ matrix_bridge['mautrix-meta'].uid }}:{{ matrix_bridge['mautrix-meta'].gid }}"
+    exec: /usr/bin/mautrix-meta --no-update
   - name: mautrix-slack
     description: mautrix-slack, the Slack bridge
     image: dock.mau.dev/mautrix/slack:latest
     volumes: [/opt/mautrix-slack:/data]
-    environment:
-      UID: "{{ matrix_bridge['mautrix-slack'].uid }}"
-      GID: "{{ matrix_bridge['mautrix-slack'].gid }}"
+    user: "{{ matrix_bridge['mautrix-slack'].uid }}:{{ matrix_bridge['mautrix-slack'].gid }}"
+    exec: /usr/bin/mautrix-slack --no-update
   - name: mautrix-telegram
     description: mautrix-telegram, the Telegram bridge
     image: dock.mau.dev/mautrix/telegram:latest
     volumes: [/opt/mautrix-telegram:/data]
-    environment:
-      UID: "{{ matrix_bridge['mautrix-telegram'].uid }}"
-      GID: "{{ matrix_bridge['mautrix-telegram'].gid }}"
+    user: "{{ matrix_bridge['mautrix-telegram'].uid }}:{{ matrix_bridge['mautrix-telegram'].gid }}"
+    exec: /usr/bin/mautrix-telegram --no-update
   - name: mautrix-whatsapp
     description: mautrix-whatsapp, the WhatsApp bridge
     image: dock.mau.dev/mautrix/whatsapp:latest
     volumes: [/opt/mautrix-whatsapp:/data]
-    environment:
-      UID: "{{ matrix_bridge['mautrix-whatsapp'].uid }}"
-      GID: "{{ matrix_bridge['mautrix-whatsapp'].gid }}"
+    user: "{{ matrix_bridge['mautrix-whatsapp'].uid }}:{{ matrix_bridge['mautrix-whatsapp'].gid }}"
+    exec: /usr/bin/mautrix-whatsapp --no-update
 
 matrix_heisenbridge_quadlet:
   name: heisenbridge
