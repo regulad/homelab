@@ -1,1 +1,5 @@
-@regulad.xyz
+# No sender relays through a relay host of its own. This file only has to
+# exist: docker-mailserver then logs in to relay hosts, here postfix-main.cf's
+# fallback relays, with postfix-sasl-password.cf. A line with a domain and no
+# relay host would send that domain's mail by its smtp-direct transport, which
+# logs in to none of them.

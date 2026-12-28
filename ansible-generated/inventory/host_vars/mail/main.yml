@@ -10,7 +10,7 @@ host_files_directories:
   - path: "{{ mailserver_dir }}/config/rspamd"
     mode: "0755"
   # Rspamd's, as docker-mailserver's setup leaves it: its _rspamd user in the
-  # container, 112:114 from 16 (111 was its user in 15, and is redis's now).
+  # container, 112:114 from 16 (111 was its user in 15, and is Valkey's now).
   - path: "{{ mailserver_dir }}/config/rspamd/dkim"
     owner: "112"
     group: "114"

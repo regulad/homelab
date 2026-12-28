@@ -3610,8 +3610,9 @@
             state: started
 
 # Remove what mailserver-upgrade leaves behind, once the new major has proven
-# itself: the copy of its data, configuration and unit to roll back to, and
-# the images of other releases. It refuses while docker-mailserver does not
+# itself: the copy of its data, configuration and unit to roll back to, the
+# images of other releases, and the Redis state Valkey could not load. It
+# refuses while docker-mailserver does not
 # run, healthy, the major services.yml declares, as the copy is then still the
 # way back. Run it with --limit <host>, as the upgrade.
 - name: Docker Mailserver upgrade's leftovers removed
@@ -3675,6 +3676,16 @@
       loop_control:
         label: "{{ item.Names | default(['<untagged>']) | join(', ') }}"
       changed_when: true
+
+    # 17 replaced Redis with Valkey, which cannot load Redis 8's files: it
+    # starts empty and leaves them beside its own.
+    - name: The state Valkey could not take from Redis, removed
+      ansible.builtin.file:
+        path: >-
+          {{ mailserver_upgrade_service.volumes | select('search', ':/var/mail-state$') | first
+             | split(':') | first }}/lib-redis
+        state: absent
+      when: mailserver_upgrade_major | int >= 17
 
 # Upgrade PepperCord's MongoDB to the release series its compose file's mongo
 # image declares: move the tag to the next major release, then run this play
