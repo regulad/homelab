@@ -139,3 +139,21 @@ resource "ansible_host" "matrix" {
     proxmox_vmid = proxmox_virtual_environment_container.matrix.vm_id
   }
 }
+
+# The double puppet appservice's tokens, which ansible-generated writes into
+# Synapse's registration of it and into the bridges' configs that log in with
+# the as_token, from the matrix_doublepuppet_tokens output. Synapse never sends
+# the hs_token, as the registration has no url, but requires one. Replacing
+# either rotates it: apply, then site.yml --tags host_files on matrix, which
+# restarts Synapse and those bridges.
+resource "random_password" "matrix_doublepuppet" {
+  for_each = toset(["as_token", "hs_token"])
+
+  length  = 64
+  special = false
+}
+
+output "matrix_doublepuppet_tokens" {
+  value     = { for name, password in random_password.matrix_doublepuppet : name => password.result }
+  sensitive = true
+}
