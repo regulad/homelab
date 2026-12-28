@@ -18,6 +18,11 @@ pterodactyl_files_dir: "{{ inventory_dir }}/../files/{{ inventory_hostname }}"
 # The page an upgrade and its cleanup ask for on the host, under the name in
 # the .env's APP_URL.
 pterodactyl_health_url: http://127.0.0.1/auth/login
+# What Composer runs with. It refuses to run without a HOME, which a task in a
+# container doesn't get.
+pterodactyl_composer_environment:
+  HOME: /root
+  COMPOSER_ALLOW_SUPERUSER: "1"
 # The panel's .env, from the host's host_vars. Its DB_DATABASE, DB_USERNAME
 # and DB_PASSWORD also create the database on a new install, and
 # maintenance.yml's pterodactyl-db-password sets DB_PASSWORD on the database

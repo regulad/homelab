@@ -109,16 +109,14 @@
   ansible.builtin.command:
     argv: [composer, install, --no-dev, --optimize-autoloader, --no-interaction]
     chdir: "{{ pterodactyl_dir_new }}"
-  environment:
-    COMPOSER_ALLOW_SUPERUSER: "1"
+  environment: "{{ pterodactyl_composer_environment }}"
   changed_when: true
 
 - name: PHP has what the new release requires
   ansible.builtin.command:
     argv: [composer, check-platform-reqs, --no-dev, --no-interaction]
     chdir: "{{ pterodactyl_dir_new }}"
-  environment:
-    COMPOSER_ALLOW_SUPERUSER: "1"
+  environment: "{{ pterodactyl_composer_environment }}"
   changed_when: false
 
 # The panel is down from here, and a failure rolls back.
