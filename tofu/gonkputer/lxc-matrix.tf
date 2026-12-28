@@ -127,7 +127,7 @@ resource "ansible_host" "matrix" {
 
   name = "${proxmox_virtual_environment_container.matrix.initialization[0].hostname}.${local.guest_domain}"
   groups = sort(setunion(
-    ["gonkputer", "matrix", "proxmox_containers", "ubuntu"],
+    ["gonkputer", "matrix", "podman_hosts", "proxmox_containers", "ubuntu"],
     setintersection(proxmox_virtual_environment_container.matrix.tags, local.ansible_group_tags),
     [proxmox_virtual_environment_container.matrix.unprivileged ? "unprivileged_containers" : "privileged_containers"],
   ))
