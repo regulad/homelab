@@ -19,8 +19,8 @@ php_fpm_stopgap_pool_admin_values:
 # The Pterodactyl panel: nginx serving it through PHP-FPM, MariaDB and Redis on
 # loopback, the queue worker, and the scheduler from root's crontab. The
 # pterodactyl role installs the panel and keeps its .env (pterodactyl_env,
-# below); playbooks/maintenance.yml upgrades it to:
-pterodactyl_version: "1.15.2"
+# below); playbooks/maintenance.yml brings it to:
+pterodactyl_version: "2.0.0"
 
 # The panel's MariaDB password: tofu/gonkputer's pterodactyl_database_password
 # output, read by the stage's tofu-gonkputer on the operator's machine, which

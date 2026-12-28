@@ -7,7 +7,8 @@
   ansible.builtin.import_playbook: ../../ansible-common/playbooks/maintenance.yml
 
 # The Pterodactyl panel cannot update itself; bump pterodactyl_version, then
-# run this play to upgrade by the panel's documented procedure.
+# run this play to update within its major release by the panel's documented
+# procedure. A new major release is pterodactyl-upgrade's, below.
 - name: Pterodactyl panel upgrade
   hosts: pterodactyl
   gather_facts: false
@@ -18,6 +19,31 @@
       ansible.builtin.include_role:
         name: pterodactyl
         tasks_from: update
+
+# A new major release goes in beside the old one, not over it, by upstream's
+# "Upgrading From 1.x"; bump pterodactyl_version, then run this play, check the
+# panel, then run the next one.
+- name: Pterodactyl panel upgrade to its declared major release
+  hosts: pterodactyl
+  gather_facts: false
+  become: true
+  tags: [pterodactyl-upgrade]
+  tasks:
+    - name: Upgrade to the declared major release
+      ansible.builtin.include_role:
+        name: pterodactyl
+        tasks_from: upgrade
+
+- name: Pterodactyl panel upgrade's leftovers removed
+  hosts: pterodactyl
+  gather_facts: false
+  become: true
+  tags: [pterodactyl-upgrade-cleanup]
+  tasks:
+    - name: Remove the replaced release and the copies
+      ansible.builtin.include_role:
+        name: pterodactyl
+        tasks_from: upgrade_cleanup
 
 # After tofu/gonkputer's pterodactyl_database_password changes, set the
 # panel's database user to it and write the .env in one run, rather than

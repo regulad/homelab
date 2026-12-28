@@ -1,14 +1,31 @@
 ---
 # The Pterodactyl panel release this host runs, without the leading v. site.yml
-# installs it where no panel exists; playbooks/maintenance.yml upgrades
-# an installed panel to it.
+# installs it where no panel exists; playbooks/maintenance.yml brings an
+# installed panel to it, by pterodactyl within a major release and by
+# pterodactyl-upgrade to a new one.
 pterodactyl_version: ""
 pterodactyl_dir: /var/www/pterodactyl
+# Where an upgrade to a new major release unpacks it, keeps the release it
+# replaces, and puts one that failed, beside the panel; and where it copies the
+# database and the panel's files before changing them.
+pterodactyl_dir_new: "{{ pterodactyl_dir }}-new"
+pterodactyl_dir_previous: "{{ pterodactyl_dir }}-previous"
+pterodactyl_dir_failed: "{{ pterodactyl_dir }}-failed"
+pterodactyl_upgrade_backup: /var/backups/pterodactyl-upgrade
+# The files host_files places on the host, whose NGINX site an upgrade places
+# as it switches releases.
+pterodactyl_files_dir: "{{ inventory_dir }}/../files/{{ inventory_hostname }}"
+# The page an upgrade and its cleanup ask for on the host, under the name in
+# the .env's APP_URL.
+pterodactyl_health_url: http://127.0.0.1/auth/login
 # The panel's .env, from the host's host_vars. Its DB_DATABASE, DB_USERNAME
 # and DB_PASSWORD also create the database on a new install, and
 # maintenance.yml's pterodactyl-db-password sets DB_PASSWORD on the database
 # user.
 pterodactyl_env: ""
+# APP_URL's host, read from pterodactyl_env; derived, not set.
+pterodactyl_env_url_host: >-
+  {{ pterodactyl_env | regex_search('(?m)^APP_URL="?https?://([^"/\n]+)', '\1') | first }}
 # Those three, read from pterodactyl_env; derived, not set.
 pterodactyl_env_db: >-
   {{ dict(pterodactyl_env | regex_findall('(?m)^(DB_DATABASE|DB_USERNAME|DB_PASSWORD)=(.*)$')) }}

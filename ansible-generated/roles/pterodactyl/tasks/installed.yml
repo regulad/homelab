@@ -1,0 +1,13 @@
+---
+# The installed panel's release, as pterodactyl_installed, which update.yml,
+# upgrade.yml and upgrade_cleanup.yml compare with pterodactyl_version.
+- name: Read the installed panel version
+  ansible.builtin.slurp:
+    src: "{{ pterodactyl_dir }}/config/app.php"
+  register: pterodactyl_app_config
+
+- name: The installed release
+  ansible.builtin.set_fact:
+    pterodactyl_installed: >-
+      {{ pterodactyl_app_config.content | b64decode
+         | regex_search("'version' => '([^']+)'", '\1') | first }}

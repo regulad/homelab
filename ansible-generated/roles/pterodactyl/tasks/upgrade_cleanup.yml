@@ -1,0 +1,32 @@
+---
+# Finish what upgrade.yml leaves, once the new release has proven itself: the
+# replaced release's directory, one a failed run set aside, and the database
+# dump and copies, all removed. It refuses while the panel does not run the
+# declared release or answer, as they are then still the way back.
+- name: Read the installed panel version
+  ansible.builtin.import_tasks: installed.yml
+
+- name: The declared release runs
+  ansible.builtin.assert:
+    that: pterodactyl_installed == pterodactyl_version
+    fail_msg: >-
+      The panel runs {{ pterodactyl_installed }}, not the declared {{ pterodactyl_version }}, so its
+      copies may still be needed.
+    quiet: true
+
+- name: The panel answers
+  ansible.builtin.uri:
+    url: "{{ pterodactyl_health_url }}"
+    headers:
+      Host: "{{ pterodactyl_env_url_host }}"
+  check_mode: false
+
+- name: The upgrade's leftovers removed
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ pterodactyl_dir_previous }}"
+    - "{{ pterodactyl_dir_failed }}"
+    - "{{ pterodactyl_dir_new }}"
+    - "{{ pterodactyl_upgrade_backup }}"

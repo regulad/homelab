@@ -1,19 +1,20 @@
 ---
-# Upgrade an installed panel to pterodactyl_version by Pterodactyl's documented
-# procedure, in maintenance mode, which is always lifted at the end. Run from
+# Update an installed panel to pterodactyl_version, a release of the same
+# major, by Pterodactyl's documented procedure, in maintenance mode, which is
+# always lifted at the end. A new major release is upgrade.yml's. Run from
 # playbooks/maintenance.yml.
 - name: Read the installed panel version
-  ansible.builtin.slurp:
-    src: "{{ pterodactyl_dir }}/config/app.php"
-  register: pterodactyl_app_config
+  ansible.builtin.import_tasks: installed.yml
 
-- name: Compare with the declared release
-  ansible.builtin.set_fact:
-    pterodactyl_installed: >-
-      {{ pterodactyl_app_config.content | b64decode
-         | regex_search("'version' => '([^']+)'", '\1') | first }}
+- name: A release of the installed major
+  ansible.builtin.assert:
+    that: pterodactyl_installed.split('.')[0] == pterodactyl_version.split('.')[0]
+    fail_msg: >-
+      The panel runs {{ pterodactyl_installed }}; pterodactyl_version {{ pterodactyl_version }} is another
+      major release, which maintenance.yml's pterodactyl-upgrade installs.
+    quiet: true
 
-- name: Upgrade the panel
+- name: Update the panel
   when: pterodactyl_installed != pterodactyl_version
   block:
     - name: Maintenance mode

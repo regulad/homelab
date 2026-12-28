@@ -1,0 +1,349 @@
+---
+# Upgrade an installed 1.x panel to pterodactyl_version, a 2.x release, by
+# Pterodactyl's "Upgrading From 1.x", which update.yml's unpacking over the
+# install cannot do. The new release is unpacked and its dependencies installed
+# beside the old one while that still serves, and takes its place once the
+# database is migrated, so the old directory is the way back for the files and
+# a dump of the database for what the migrations change. A failure once the
+# panel is down puts both back. A check run ends after the preconditions. Run
+# through maintenance.yml's pterodactyl-upgrade, and finish with
+# pterodactyl-upgrade-cleanup.
+- name: Read the installed panel version
+  ansible.builtin.import_tasks: installed.yml
+
+- name: Stop here where the declared release runs
+  ansible.builtin.meta: end_host
+  when: pterodactyl_installed == pterodactyl_version
+
+# 1.12.0 is the oldest release the migrations start from.
+- name: A 1.x panel, to a 2.x release
+  ansible.builtin.assert:
+    that:
+      - pterodactyl_installed is version('1.12.0', '>=')
+      - pterodactyl_installed is version('2.0.0', '<')
+      - pterodactyl_version is version('2.0.0', '>=')
+      - pterodactyl_version is version('3.0.0', '<')
+    fail_msg: >-
+      The panel runs {{ pterodactyl_installed }} and pterodactyl_version is {{ pterodactyl_version }};
+      this takes a panel from 1.12.0 or newer to a 2.x release.
+    quiet: true
+
+- name: PHP 8.3 or newer, with intl
+  ansible.builtin.command:
+    argv: [php, -r, "exit(PHP_VERSION_ID >= 80300 && extension_loaded('intl') ? 0 : 1);"]
+  changed_when: false
+  check_mode: false
+
+- name: Look for a previous upgrade's copy of the panel
+  ansible.builtin.stat:
+    path: "{{ pterodactyl_dir_previous }}"
+  register: pterodactyl_previous
+
+- name: No previous upgrade's copy of the panel
+  ansible.builtin.assert:
+    that: not pterodactyl_previous.stat.exists
+    fail_msg: "{{ pterodactyl_dir_previous }} exists; run pterodactyl-upgrade-cleanup first."
+    quiet: true
+
+# Every step below depends on what the one before it really did.
+- name: What a run without --check does
+  ansible.builtin.debug:
+    msg: The panel runs {{ pterodactyl_installed }}, and would be upgraded to {{ pterodactyl_version }}.
+  when: ansible_check_mode
+
+- name: A check run ends with the preconditions
+  ansible.builtin.meta: end_host
+  when: ansible_check_mode
+
+# The new release, prepared beside the old one, which keeps serving: a failure
+# here leaves the panel as it was.
+- name: Nothing left of an earlier attempt
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: ["{{ pterodactyl_dir_new }}", "{{ pterodactyl_dir_failed }}"]
+
+- name: Directory for the new release
+  ansible.builtin.file:
+    path: "{{ pterodactyl_dir_new }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download and extract the new release
+  ansible.builtin.unarchive:
+    src: https://github.com/pterodactyl/panel/releases/download/v{{ pterodactyl_version }}/panel.tar.gz
+    dest: "{{ pterodactyl_dir_new }}"
+    remote_src: true
+
+# The archive's own "./" entry may carry another owner.
+- name: The new directory's ownership
+  ansible.builtin.file:
+    path: "{{ pterodactyl_dir_new }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Unchanged, as upstream has it: its APP_KEY decrypts what the panel
+# stored encrypted.
+- name: The .env, as the panel has it
+  ansible.builtin.copy:
+    src: "{{ pterodactyl_dir }}/.env"
+    dest: "{{ pterodactyl_dir_new }}/.env"
+    remote_src: true
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  diff: false
+
+- name: Storage and cache permissions
+  ansible.builtin.shell:
+    cmd: chmod -R 755 storage/* bootstrap/cache/
+    chdir: "{{ pterodactyl_dir_new }}"
+  changed_when: true
+
+- name: Composer dependencies
+  ansible.builtin.command:
+    argv: [composer, install, --no-dev, --optimize-autoloader, --no-interaction]
+    chdir: "{{ pterodactyl_dir_new }}"
+  environment:
+    COMPOSER_ALLOW_SUPERUSER: "1"
+  changed_when: true
+
+- name: PHP has what the new release requires
+  ansible.builtin.command:
+    argv: [composer, check-platform-reqs, --no-dev, --no-interaction]
+    chdir: "{{ pterodactyl_dir_new }}"
+  environment:
+    COMPOSER_ALLOW_SUPERUSER: "1"
+  changed_when: false
+
+# The panel is down from here, and a failure rolls back.
+- name: Swap the releases, or roll back
+  block:
+    - name: Maintenance mode
+      ansible.builtin.command:
+        argv: [php, artisan, down]
+        chdir: "{{ pterodactyl_dir }}"
+      changed_when: true
+
+    - name: The queue worker stopped
+      ansible.builtin.systemd_service:
+        name: pteroq.service
+        state: stopped
+
+    - name: Directory for the backup
+      ansible.builtin.file:
+        path: "{{ pterodactyl_upgrade_backup }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    # Named for the run: a run after a dropped connection may find the database
+    # already migrated, and must not write over the earlier dump.
+    - name: The dump's name
+      ansible.builtin.set_fact:
+        pterodactyl_upgrade_dump: >-
+          {{ pterodactyl_upgrade_backup }}/panel-{{ now(utc=true, fmt='%Y%m%dT%H%M%SZ') }}.sql
+
+    # Restoring it drops and recreates the database.
+    - name: Dump of the database
+      ansible.builtin.command:
+        argv:
+          - mariadb-dump
+          - --single-transaction
+          - --routines
+          - --triggers
+          - --add-drop-database
+          - --result-file={{ pterodactyl_upgrade_dump }}
+          - --databases
+          - "{{ pterodactyl_env_db.DB_DATABASE }}"
+      changed_when: true
+
+    - name: Copy of the .env
+      ansible.builtin.copy:
+        src: "{{ pterodactyl_dir }}/.env"
+        dest: "{{ pterodactyl_upgrade_backup }}/env"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      diff: false
+
+    - name: Copy of the panel's files
+      community.general.archive:
+        path: "{{ pterodactyl_dir }}"
+        dest: "{{ pterodactyl_upgrade_backup }}/files.tar.gz"
+        format: gz
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: The new release in maintenance mode too
+      ansible.builtin.command:
+        argv: [php, artisan, down]
+        chdir: "{{ pterodactyl_dir_new }}"
+      changed_when: true
+
+    # From here a failure restores the dump, however far the migrations got.
+    - name: The database is about to change
+      ansible.builtin.set_fact:
+        pterodactyl_upgrade_migrating: true
+
+    - name: Database migrations and default eggs
+      ansible.builtin.command:
+        argv: [php, artisan, migrate, --seed, --force]
+        chdir: "{{ pterodactyl_dir_new }}"
+      changed_when: true
+
+    - name: The new release's ownership
+      ansible.builtin.shell:
+        cmd: chown -R www-data:www-data {{ pterodactyl_dir_new }}/*
+      changed_when: true
+
+    - name: The old release moved aside
+      ansible.builtin.command:
+        argv: [mv, --no-target-directory, "{{ pterodactyl_dir }}", "{{ pterodactyl_dir_previous }}"]
+      changed_when: true
+
+    - name: The old release is aside
+      ansible.builtin.set_fact:
+        pterodactyl_upgrade_moved: true
+
+    - name: The new release in its place
+      ansible.builtin.command:
+        argv: [mv, --no-target-directory, "{{ pterodactyl_dir_new }}", "{{ pterodactyl_dir }}"]
+      changed_when: true
+
+    # host_files' file: 2.x serves /assets/, where extensions publish, as plain
+    # files.
+    - name: NGINX's site with the /assets/ block
+      ansible.builtin.copy:
+        src: "{{ pterodactyl_files_dir }}/etc/nginx/sites-available/pterodactyl.conf"
+        dest: /etc/nginx/sites-available/pterodactyl.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: NGINX accepts its configuration
+      ansible.builtin.command:
+        argv: [nginx, -t]
+      changed_when: false
+
+    - name: NGINX reloaded
+      ansible.builtin.systemd_service:
+        name: nginx.service
+        state: reloaded
+
+    - name: Caches cleared
+      ansible.builtin.command:
+        argv: [php, artisan, optimize:clear]
+        chdir: "{{ pterodactyl_dir }}"
+      changed_when: true
+
+    - name: PHP-FPM restarted
+      ansible.builtin.systemd_service:
+        name: php{{ php_fpm_version }}-fpm.service
+        state: restarted
+
+    - name: The queue worker started
+      ansible.builtin.systemd_service:
+        name: pteroq.service
+        state: started
+
+    - name: Out of maintenance mode
+      ansible.builtin.command:
+        argv: [php, artisan, up]
+        chdir: "{{ pterodactyl_dir }}"
+      changed_when: true
+
+    - name: The panel answers
+      ansible.builtin.uri:
+        url: "{{ pterodactyl_health_url }}"
+        headers:
+          Host: "{{ pterodactyl_env_url_host }}"
+      register: pterodactyl_health
+      until: pterodactyl_health.status | default(0) == 200
+      retries: 12
+      delay: 5
+
+    - name: The queue worker stays up
+      ansible.builtin.command:
+        argv: [systemctl, is-active, pteroq.service]
+      changed_when: false
+
+    - name: Report the upgrade
+      ansible.builtin.debug:
+        msg: >-
+          The panel runs {{ pterodactyl_version }}, from {{ pterodactyl_installed }}. The way back is
+          {{ pterodactyl_dir_previous }} and {{ pterodactyl_upgrade_backup }}. Check the panel and each egg's
+          tags, then run pterodactyl-upgrade-cleanup.
+
+  rescue:
+    - name: Maintenance mode, for the rollback
+      ansible.builtin.command:
+        argv: [php, artisan, down]
+        chdir: "{{ pterodactyl_dir }}"
+      changed_when: true
+      failed_when: false
+
+    - name: The queue worker stopped, for the rollback
+      ansible.builtin.systemd_service:
+        name: pteroq.service
+        state: stopped
+
+    - name: The failed release set aside
+      ansible.builtin.command:
+        argv: [mv, --no-target-directory, "{{ pterodactyl_dir }}", "{{ pterodactyl_dir_failed }}"]
+        removes: "{{ pterodactyl_dir }}"
+      changed_when: true
+      when:
+        - pterodactyl_upgrade_moved | default(false)
+
+    - name: The old release back in its place
+      ansible.builtin.command:
+        argv: [mv, --no-target-directory, "{{ pterodactyl_dir_previous }}", "{{ pterodactyl_dir }}"]
+      changed_when: true
+      when: pterodactyl_upgrade_moved | default(false)
+
+    - name: The database restored from the dump
+      ansible.builtin.shell:
+        cmd: mariadb < {{ pterodactyl_upgrade_dump | quote }}
+      changed_when: true
+      when: pterodactyl_upgrade_migrating | default(false)
+
+    - name: Caches cleared on the old release
+      ansible.builtin.command:
+        argv: [php, artisan, "{{ item }}"]
+        chdir: "{{ pterodactyl_dir }}"
+      loop: [cache:clear, config:clear, view:clear]
+      changed_when: true
+
+    - name: PHP-FPM restarted on the old release
+      ansible.builtin.systemd_service:
+        name: php{{ php_fpm_version }}-fpm.service
+        state: restarted
+
+    - name: The queue worker started on the old release
+      ansible.builtin.systemd_service:
+        name: pteroq.service
+        state: started
+
+    - name: Out of maintenance mode on the old release
+      ansible.builtin.command:
+        argv: [php, artisan, up]
+        chdir: "{{ pterodactyl_dir }}"
+      changed_when: true
+
+    - name: Report the rollback
+      ansible.builtin.fail:
+        msg: >-
+          The upgrade to {{ pterodactyl_version }} failed, and the panel runs {{ pterodactyl_installed }}
+          again{{ ', its database from the dump' if pterodactyl_upgrade_migrating | default(false) else '' }}.
+          pterodactyl_version still declares {{ pterodactyl_version }}: fix the cause and run this
+          again, or set it back.
