@@ -1,8 +1,8 @@
 #jinja2: variable_start_string: '<<', variable_end_string: '>>'
 id: instagram
 url: http://localhost:29319
-as_token: << matrix_bridge_secrets['mautrix-meta'].as_token >>
-hs_token: << matrix_bridge_secrets['mautrix-meta'].hs_token >>
+as_token: << matrix_appservice_tokens.meta.as_token >>
+hs_token: << matrix_appservice_tokens.meta.hs_token >>
 sender_localpart: EmXhjeZmRByiS033Ks09V3gz2Flb29sU
 rate_limited: false
 namespaces:

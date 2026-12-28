@@ -4,11 +4,11 @@ id: doublepuppet
 # push events anywhere for this extra appservice. If you use a
 # non-spec-compliant server, you may need to put some fake URL here.
 url:
-# The tokens are tofu/gonkputer's matrix_doublepuppet_tokens. Only the as_token
+# The tokens are tofu/gonkputer's matrix_appservice_tokens. Only the as_token
 # really matters: hs_token is never used because there's no url, and the default
 # user (sender_localpart) is never used either.
-as_token: {{ synapse_doublepuppet_tokens.as_token }}
-hs_token: {{ synapse_doublepuppet_tokens.hs_token }}
+as_token: {{ matrix_appservice_tokens.doublepuppet.as_token }}
+hs_token: {{ matrix_appservice_tokens.doublepuppet.hs_token }}
 sender_localpart: ijLgi5DEZ6U4vrGZ7FSxZdcVvfQWZWnwfRbw
 # Bridges don't like ratelimiting. This should only apply when using the
 # as_token, normal user tokens will still be ratelimited.

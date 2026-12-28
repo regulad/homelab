@@ -1,8 +1,8 @@
 #jinja2: variable_start_string: '<<', variable_end_string: '>>'
 id: messenger
 url: http://localhost:29919
-as_token: << matrix_bridge_secrets['mautrix-messenger'].as_token >>
-hs_token: << matrix_bridge_secrets['mautrix-messenger'].hs_token >>
+as_token: << matrix_appservice_tokens.messenger.as_token >>
+hs_token: << matrix_appservice_tokens.messenger.hs_token >>
 sender_localpart: 5EJR1WDNVznQhkLSsvt64D0hALdLPehn
 rate_limited: false
 namespaces:

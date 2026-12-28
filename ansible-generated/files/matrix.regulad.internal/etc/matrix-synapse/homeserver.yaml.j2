@@ -112,7 +112,7 @@ modules:
            validate: true
     - module: shared_secret_authenticator.SharedSecretAuthProvider
       config:
-          shared_secret: {{ synapse_secrets.shared_secret | to_json }}
+          shared_secret: {{ matrix_shared_secret_auth_secret | to_json }}
           # By default, only login requests of type `com.devture.shared_secret_auth` are supported.
           # Below, we explicitly enable support for the old `m.login.password` login type,
           # which was used in v1 of matrix-synapse-shared-secret-auth and still widely supported by external software.

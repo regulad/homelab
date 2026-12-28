@@ -40,12 +40,16 @@ synapse_recaptcha_public_key: >-
             project_path=inventory_dir ~ '/../../tofu/gcp',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu')).matrix }}
 
-# The double puppet appservice's tokens, tofu/gonkputer's
-# matrix_doublepuppet_tokens output, read by the stage's tofu-gonkputer, which
-# needs tofu/gonkputer/prepare.sh run first. Most bridges log in with the
-# as_token.
-synapse_doublepuppet_tokens: >-
-  {{ lookup('cloud.terraform.tf_output', 'matrix_doublepuppet_tokens',
+# Each appservice's tokens and the shared-secret login module's secret:
+# tofu/gonkputer's outputs of the same names, read by the stage's tofu-gonkputer,
+# which needs tofu/gonkputer/prepare.sh run first. The bridges log their users in
+# with the double puppet's as_token.
+matrix_appservice_tokens: >-
+  {{ lookup('cloud.terraform.tf_output', 'matrix_appservice_tokens',
+            project_path=inventory_dir ~ '/../../tofu/gonkputer',
+            binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
+matrix_shared_secret_auth_secret: >-
+  {{ lookup('cloud.terraform.tf_output', 'matrix_shared_secret_auth_secret',
             project_path=inventory_dir ~ '/../../tofu/gonkputer',
             binary_path=lookup('ansible.builtin.pipe', 'command -v tofu-gonkputer')) }}
 
@@ -117,7 +121,7 @@ host_files_list:
   - path: /etc/matrix-synapse/heisenbridge.yaml
     group: matrix-synapse
     mode: "0640"
-    content: "{{ synapse_heisenbridge_registration }}\n"
+    template: true
     secret: true
     restarts: [matrix-synapse.service, heisenbridge.service]
   # Each mautrix bridge's config and registration, which Synapse reads too. The

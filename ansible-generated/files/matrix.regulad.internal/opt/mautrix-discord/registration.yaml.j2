@@ -1,8 +1,8 @@
 #jinja2: variable_start_string: '<<', variable_end_string: '>>'
 id: discord
 url: http://localhost:29334
-as_token: << matrix_bridge_secrets['mautrix-discord'].as_token >>
-hs_token: << matrix_bridge_secrets['mautrix-discord'].hs_token >>
+as_token: << matrix_appservice_tokens.discord.as_token >>
+hs_token: << matrix_appservice_tokens.discord.hs_token >>
 sender_localpart: spqNbAoOPrAS5XVLHCfZqTeySWDRqj5e
 rate_limited: false
 namespaces:

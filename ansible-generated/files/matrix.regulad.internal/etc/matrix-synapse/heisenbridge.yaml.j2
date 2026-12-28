@@ -1,0 +1,14 @@
+# heisenbridge's registration, which Synapse and heisenbridge both read. The
+# tokens are tofu/gonkputer's matrix_appservice_tokens.
+id: heisenbridge
+url: http://127.0.0.1:9898
+as_token: {{ matrix_appservice_tokens.heisenbridge.as_token }}
+hs_token: {{ matrix_appservice_tokens.heisenbridge.hs_token }}
+rate_limited: false
+sender_localpart: heisenbridge
+namespaces:
+  users:
+  - regex: '@irc_.*'
+    exclusive: true
+  aliases: []
+  rooms: []

@@ -1,8 +1,8 @@
 #jinja2: variable_start_string: '<<', variable_end_string: '>>'
 id: slack
 url: http://localhost:29335
-as_token: << matrix_bridge_secrets['mautrix-slack'].as_token >>
-hs_token: << matrix_bridge_secrets['mautrix-slack'].hs_token >>
+as_token: << matrix_appservice_tokens.slack.as_token >>
+hs_token: << matrix_appservice_tokens.slack.hs_token >>
 sender_localpart: lIuv2EEPCJ6fKs9bNME9lSdZJfGDJTvk
 rate_limited: false
 namespaces:

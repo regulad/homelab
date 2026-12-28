@@ -1,8 +1,8 @@
 #jinja2: variable_start_string: '<<', variable_end_string: '>>'
 id: whatsapp
 url: http://localhost:29318
-as_token: << matrix_bridge_secrets['mautrix-whatsapp'].as_token >>
-hs_token: << matrix_bridge_secrets['mautrix-whatsapp'].hs_token >>
+as_token: << matrix_appservice_tokens.whatsapp.as_token >>
+hs_token: << matrix_appservice_tokens.whatsapp.hs_token >>
 sender_localpart: KjiA2kooiffHdVeTqR3aHp04aMPOp3mD
 rate_limited: false
 namespaces:

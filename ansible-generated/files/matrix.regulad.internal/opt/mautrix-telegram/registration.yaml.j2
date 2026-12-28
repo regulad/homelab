@@ -1,7 +1,7 @@
 #jinja2: variable_start_string: '<<', variable_end_string: '>>'
 id: telegram
-as_token: << matrix_bridge_secrets['mautrix-telegram'].as_token >>
-hs_token: << matrix_bridge_secrets['mautrix-telegram'].hs_token >>
+as_token: << matrix_appservice_tokens.telegram.as_token >>
+hs_token: << matrix_appservice_tokens.telegram.hs_token >>
 namespaces:
     users:
     - exclusive: true
