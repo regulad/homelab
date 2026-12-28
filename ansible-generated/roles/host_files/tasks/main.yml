@@ -195,6 +195,21 @@
     state: absent
   loop: "{{ host_files_removed_files }}"
 
+# Forced, as a service a later play removes, such as a Quadlet, can still be
+# running as the user.
+- name: Users removed
+  ansible.builtin.user:
+    name: "{{ item }}"
+    state: absent
+    force: true
+  loop: "{{ host_files_removed_users }}"
+
+- name: Their groups removed
+  ansible.builtin.group:
+    name: "{{ item }}"
+    state: absent
+  loop: "{{ host_files_removed_users }}"
+
 - name: Host links
   ansible.builtin.file:
     path: "{{ item.path }}"

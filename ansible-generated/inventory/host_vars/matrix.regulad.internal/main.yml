@@ -15,7 +15,6 @@ matrix_synapse_modules:
 matrix_postgres_locales: [en_US.UTF-8]
 matrix_bridge_users:
   - {name: mautrix-discord, home: /opt/mautrix-discord, uid: 999, gid: 988}
-  - {name: mautrix-gmessages, home: /opt/mautrix-gmessages, uid: 995, gid: 985}
   - {name: mautrix-messenger, home: /opt/mautrix-messenger, uid: 994, gid: 984}
   - {name: mautrix-meta, home: /opt/mautrix-meta, uid: 993, gid: 983}
   - {name: mautrix-slack, home: /opt/mautrix-slack, uid: 992, gid: 982}
@@ -54,10 +53,6 @@ host_files_directories:
   - path: /opt/mautrix-discord
     owner: mautrix-discord
     group: mautrix-discord
-    mode: "0755"
-  - path: /opt/mautrix-gmessages
-    owner: mautrix-gmessages
-    group: mautrix-gmessages
     mode: "0755"
   - path: /opt/mautrix-messenger
     owner: mautrix-messenger
@@ -142,7 +137,6 @@ host_files_removed_units:
   - mautrix-whatsapp.service
 host_files_removed_files:
   - /opt/mautrix-discord/mautrix-discord
-  - /opt/mautrix-gmessages/mautrix-gmessages
   - /opt/mautrix-messenger/mautrix-meta
   - /opt/mautrix-meta/mautrix-meta
   - /opt/mautrix-slack/mautrix-slack
@@ -150,7 +144,11 @@ host_files_removed_files:
   - /opt/mautrix-whatsapp/mautrix-whatsapp
   - /usr/local/bin/heisenbridge
   - /opt/pipx
+  - /opt/mautrix-gmessages
 host_files_removed_packages: [pipx]
+# The Google Messages bridge, which is no longer used: its folder, with its
+# config and database, and its user.
+host_files_removed_users: [mautrix-gmessages]
 
 # ClamAV's weekly scan also reads the container's data disk, its RBD mount
 # point (tofu/gonkputer's lxc-matrix.tf).

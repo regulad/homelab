@@ -32,13 +32,6 @@ matrix_mautrix_bridges:
     environment:
       UID: "{{ matrix_bridge['mautrix-discord'].uid }}"
       GID: "{{ matrix_bridge['mautrix-discord'].gid }}"
-  - name: mautrix-gmessages
-    description: mautrix-gmessages, the Google Messages bridge
-    image: dock.mau.dev/mautrix/gmessages:latest
-    volumes: [/opt/mautrix-gmessages:/data]
-    environment:
-      UID: "{{ matrix_bridge['mautrix-gmessages'].uid }}"
-      GID: "{{ matrix_bridge['mautrix-gmessages'].gid }}"
   - name: mautrix-messenger
     description: mautrix-meta, the Facebook Messenger bridge
     image: dock.mau.dev/mautrix/meta:latest
@@ -98,4 +91,5 @@ matrix_heisenbridge_quadlet:
 
 quadlet_services: >-
   {{ matrix_mautrix_bridges | map('combine', matrix_mautrix_quadlet) | list
-     + [matrix_heisenbridge_quadlet] }}
+     + [matrix_heisenbridge_quadlet]
+     + [{'name': 'mautrix-gmessages', 'state': 'absent'}] }}

@@ -70,6 +70,9 @@ host_files_trees: []
 # Paths the host must not have, such as a file an entry above wrote under a
 # name it no longer has, each removed where it exists.
 host_files_removed_files: []
+# Users the host must not have, by name, such as a retired service's, each
+# removed with the group of its name, though a process still runs as it.
+host_files_removed_users: []
 # Native units the host must not run, by name, such as ones a Quadlet of the
 # same name replaces, which a unit file in /etc/systemd/system would shadow.
 # Each with a file there is stopped and disabled, and the file removed.
