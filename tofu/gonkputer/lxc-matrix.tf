@@ -2,6 +2,21 @@
 # and its bridges, moved here from the matrix VM (vm-matrix.tf), behind Caddy on
 # ingress.
 
+locals {
+  # Synapse's appservices: the double puppet, heisenbridge and each mautrix
+  # bridge.
+  matrix_appservices = toset([
+    "discord",
+    "doublepuppet",
+    "heisenbridge",
+    "messenger",
+    "meta",
+    "slack",
+    "telegram",
+    "whatsapp",
+  ])
+}
+
 resource "proxmox_virtual_environment_container" "matrix" {
   node_name = "prodingus"
   # HA starts the container, not Proxmox's own start on boot.
@@ -140,20 +155,44 @@ resource "ansible_host" "matrix" {
   }
 }
 
-# The double puppet appservice's tokens, which ansible-generated writes into
-# Synapse's registration of it and into the bridges' configs that log in with
-# the as_token, from the matrix_doublepuppet_tokens output. Synapse never sends
-# the hs_token, as the registration has no url, but requires one. Replacing
-# either rotates it: apply, then site.yml --tags host_files on matrix, which
-# restarts Synapse and those bridges.
-resource "random_password" "matrix_doublepuppet" {
-  for_each = toset(["as_token", "hs_token"])
+# Each appservice's tokens, which ansible-generated writes into Synapse's
+# registration of it and into the bridge's own config, from the
+# matrix_appservice_tokens output. The bridges also log their users in with the
+# double puppet's as_token; Synapse never sends its hs_token, as its
+# registration has no url, but requires one. Replacing a token rotates it: apply,
+# then site.yml --tags host_files on matrix, which restarts what reads it.
+resource "random_password" "matrix_as_token" {
+  for_each = local.matrix_appservices
 
   length  = 64
   special = false
 }
 
-output "matrix_doublepuppet_tokens" {
-  value     = { for name, password in random_password.matrix_doublepuppet : name => password.result }
+resource "random_password" "matrix_hs_token" {
+  for_each = local.matrix_appservices
+
+  length  = 64
+  special = false
+}
+
+# The secret of Synapse's shared-secret login module, which lets its holder log
+# in as any user.
+resource "random_password" "matrix_shared_secret_auth" {
+  length  = 128
+  special = false
+}
+
+output "matrix_appservice_tokens" {
+  value = {
+    for name in local.matrix_appservices : name => {
+      as_token = random_password.matrix_as_token[name].result
+      hs_token = random_password.matrix_hs_token[name].result
+    }
+  }
+  sensitive = true
+}
+
+output "matrix_shared_secret_auth_secret" {
+  value     = random_password.matrix_shared_secret_auth.result
   sensitive = true
 }
