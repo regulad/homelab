@@ -175,13 +175,6 @@ resource "random_password" "matrix_hs_token" {
   special = false
 }
 
-# The secret of Synapse's shared-secret login module, which lets its holder log
-# in as any user.
-resource "random_password" "matrix_shared_secret_auth" {
-  length  = 128
-  special = false
-}
-
 output "matrix_appservice_tokens" {
   value = {
     for name in local.matrix_appservices : name => {
@@ -189,10 +182,5 @@ output "matrix_appservice_tokens" {
       hs_token = random_password.matrix_hs_token[name].result
     }
   }
-  sensitive = true
-}
-
-output "matrix_shared_secret_auth_secret" {
-  value     = random_password.matrix_shared_secret_auth.result
   sensitive = true
 }
