@@ -85,6 +85,24 @@
   loop_control:
     label: "{{ item.name }}"
 
+# Synapse loads each bridge's registration, which only its bridge may write. A
+# bridge that has not started yet has none.
+- name: Find the bridges' registrations
+  ansible.builtin.stat:
+    path: "{{ item.home }}/registration.yaml"
+  loop: "{{ matrix_bridge_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: matrix_registrations
+
+- name: Bridges' registrations' mode
+  ansible.builtin.file:
+    path: "{{ item.stat.path }}"
+    mode: "0644"
+  loop: "{{ matrix_registrations.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
 - name: State compressor build tools
   ansible.builtin.apt:
     name: [cargo, make, pkg-config, libssl-dev]
