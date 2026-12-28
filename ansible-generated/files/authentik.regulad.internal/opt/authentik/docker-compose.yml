@@ -1,9 +1,9 @@
 name: authentik
 
-# From authentik 2026.8's compose.yml (lifecycle/container/compose.yml), run by
+# From authentik 2026.11's compose.yml (lifecycle/container/compose.yml), run by
 # podman-compose through podman-compose@authentik.service. Changed from
 # upstream: every service carries podman-auto-update's label, the server tracks
-# its release's tag (2026.8) instead of a patch release, /data and /templates
+# its release's tag (2026.11) instead of a patch release, /data and /templates
 # are named volumes, the worker has no Docker socket (only the embedded outpost
 # runs, with no service connection) or /certs, the stack is not a pod, and every
 # container is read-only; only the worker's entrypoint writes outside the
@@ -53,7 +53,7 @@ services:
       AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS}
       AUTHENTIK_POSTGRESQL__USER: ${PG_USER:-authentik}
       AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?secret key required}
-    image: ${AUTHENTIK_IMAGE:-ghcr.io/goauthentik/server}:${AUTHENTIK_TAG:-2026.8}
+    image: ${AUTHENTIK_IMAGE:-ghcr.io/goauthentik/server}:${AUTHENTIK_TAG:-2026.11}
     labels:
       io.containers.autoupdate: registry
     ports:
@@ -78,7 +78,7 @@ services:
       AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS}
       AUTHENTIK_POSTGRESQL__USER: ${PG_USER:-authentik}
       AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?secret key required}
-    image: ${AUTHENTIK_IMAGE:-ghcr.io/goauthentik/server}:${AUTHENTIK_TAG:-2026.8}
+    image: ${AUTHENTIK_IMAGE:-ghcr.io/goauthentik/server}:${AUTHENTIK_TAG:-2026.11}
     labels:
       io.containers.autoupdate: registry
     read_only: true

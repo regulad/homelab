@@ -4074,7 +4074,7 @@
     authentik_postgres_upgrade_major: "{{ authentik_postgres_upgrade_tag.split('-') | first }}"
     authentik_postgres_upgrade_mount: "{{ authentik_stack_compose_data.services.postgresql.volumes | first }}"
     authentik_postgres_upgrade_volume: "{{ authentik_stack_project }}_{{ authentik_postgres_upgrade_mount.split(':') | first }}"
-    # The newest PostgreSQL major authentik supports: 14 to 18, its 2026.8
+    # The newest PostgreSQL major authentik supports: 14 to 18, its 2026.11
     # configuration docs say. Raise it as authentik's releases do.
     authentik_postgres_upgrade_newest: 18
     authentik_postgres_upgrade_backup: /var/backups/authentik-postgres-upgrade
