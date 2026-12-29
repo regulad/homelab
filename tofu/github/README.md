@@ -8,7 +8,8 @@ srtrelay-sync-frontend's, 30rock's and winget-regulad's, whose runs sign as `tof
 winget-regulad's and flatpak-regulad's GitHub Pages sites, with the `github-pages` environments that
 deploy them; flatpak-regulad's `release` environment, which holds its signing job's age key; and
 the webhooks that tell Jenkins of each release of the packages winget-regulad carries; and lime's
-`nexus` environment, which admits `v*` tags alone and holds its Nexus upload login. A repository whose environments are defined here declares
+`nexus` environment, which admits `v*` tags alone and holds its Nexus upload login, with the
+`PACKAGE_REPOSITORIES` variable that turns the upload on. A repository whose environments are defined here declares
 none in its own `.github/settings.yml`. Probot Settings, which applies that file, deletes
 every environment the file does not list, and replaces an environment's deployment
 policies whenever they differ from the file's.
@@ -19,7 +20,7 @@ here; one whose last secret goes leaves it.
 
 | Location | Configuration |
 |---|---|
-| `repo-<id>.tf` | One file per repository with secrets, by its GitHub repository ID: its Actions secrets, Dependabot secrets and environment secrets, and any environments defined here with their deployment policies |
+| `repo-<id>.tf` | One file per repository with secrets, by its GitHub repository ID: its Actions secrets, Dependabot secrets and environment secrets, any environments defined here with their deployment policies, and any Actions variables |
 | `locals.tf` | Whether the selected workspace manages regulad's repositories, and Nexus's users and ingress's kodi publisher, read from `ansible-generated`'s data |
 | `tailscale.tf` | `tofu/tailscale`'s outputs |
 | `azure.tf` | `tofu/azure`'s outputs |
@@ -107,11 +108,11 @@ In each workspace OpenTofu authenticates as its account's own GitHub App, owned 
 account and created by hand: `personal` as `regulad-homelab`, and `bot` as
 `regubot-homelab`. Each App's repository
 permissions are Secrets, Dependabot secrets, Environments and Administration at
-Read and write, and Actions and Metadata at Read; `regulad-homelab` also has Pages and
-Webhooks at Read and write. Administration creates environments and
+Read and write, and Actions and Metadata at Read; `regulad-homelab` also has Pages,
+Variables and Webhooks at Read and write. Administration creates environments and
 their deployment policies, and also covers every other repository setting, deleting a
 repository included; Actions reads environments. Pages, with Administration, creates a Pages
-site, and Webhooks a repository's webhooks. Each is installed on all of its
+site, Variables a repository's Actions variables, and Webhooks its webhooks. Each is installed on all of its
 account's repositories, including those created later: an App cannot change its own installation, so a narrower one would need a
 hand-made change for each repository's first secret. Its ID and installation ID are in
 `providers.tf`; its private key is in `provider.sops.env` as

@@ -1,6 +1,6 @@
 # Repository 1403621188, named lime when written: the Sentry token its release workflow creates releases with,
-# and the token its Dependabot auto-merge merges with; and its nexus environment, which admits v* tags alone,
-# with the Nexus login release.yml uploads its packages with there.
+# and the token its Dependabot auto-merge merges with; its nexus environment, which admits v* tags alone,
+# with the Nexus login release.yml uploads its packages with there; and the variable that turns that upload on.
 locals {
   # Its current name, which GitHub's API takes. The settings bot owns the name.
   repository_1403621188 = local.personal ? jsondecode(data.github_rest_api.repository_1403621188.body).name : ""
@@ -79,4 +79,15 @@ resource "github_actions_environment_secret" "repository_1403621188" {
   # After the policy, so that the login is never in an environment any ref can
   # deploy to.
   depends_on = [github_repository_environment_deployment_policy.repository_1403621188]
+}
+
+# release.yml runs its upload job only while this is true.
+resource "github_actions_variable" "repository_1403621188" {
+  repository    = local.repository_1403621188
+  variable_name = "PACKAGE_REPOSITORIES"
+  value         = "true"
+
+  lifecycle {
+    enabled = local.personal
+  }
 }
