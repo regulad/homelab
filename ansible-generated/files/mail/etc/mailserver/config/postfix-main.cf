@@ -4,6 +4,12 @@ myorigin = regulad.xyz
 maximal_queue_lifetime = 1d
 bounce_queue_lifetime = 1d
 
+# Port 25 takes mail from any server, so its opportunistic TLS offers Postfix's
+# default grade of ciphers, not DMS_TLS_LEVEL's, which would leave an old sender
+# to send in the clear, or not at all. 587 and 465, whose TLS is mandatory, keep
+# DMS_TLS_LEVEL's.
+smtpd_tls_ciphers = medium
+
 smtp_address_preference = ipv6
 smtp_connect_timeout = 10s
 smtp_fallback_relay = [smtp.email.us-ashburn-1.oci.oraclecloud.com]:587 [smtp.gmail.com]:587
