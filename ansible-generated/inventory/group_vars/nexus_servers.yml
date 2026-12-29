@@ -54,6 +54,9 @@ nexus_secrets_file:
 #   FiniteSingularity/obs-composite-blur pipeline uploads, may likewise read,
 #   browse, add and edit in Composite Blur's APT repository (below), and nothing
 #   else.
+# - svc-lime-ci, with which regulad/lime's release workflow uploads from its
+#   nexus environment, may read, browse, add and edit in lime's hosted
+#   repositories (below), and nothing else. Nexus's upload API asks for edit.
 # - nx-dotfiles, with which regulad/dotfiles' machines deploy their Maven
 #   artifacts and fetch through Nexus, may read, browse, add and edit in the
 #   maven-releases and maven-snapshots hosted repositories, and read and browse
@@ -143,6 +146,18 @@ nexus_security_roles:
       {%- endfor -%}
       {{ out }}
     roles: []
+  - id: svc-lime-ci
+    name: svc-lime-ci
+    description: Uploads lime's packages
+    privileges: >-
+      {%- set out = [] -%}
+      {%- for repository in nexus_lime_repositories if repository.type == 'hosted' -%}
+      {%- for action in ['add', 'browse', 'edit', 'read'] -%}
+      {%- set _ = out.append('nx-repository-view-' ~ repository.format ~ '-' ~ repository.name ~ '-' ~ action) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out }}
+    roles: []
   - id: nx-dotfiles
     name: nx-dotfiles
     description: Deploys regulad/dotfiles' Maven artifacts and reads the proxy it builds with
@@ -224,6 +239,13 @@ nexus_security_users:
     password: "{{ nexus_svc_obs_composite_blur_ci_password }}"
     status: active
     roles: [svc-obs-composite-blur-ci]
+  - userId: svc-lime-ci
+    firstName: lime
+    lastName: CI
+    emailAddress: svc-lime-ci@regulad.xyz
+    password: "{{ nexus_ci_passwords['svc-lime-ci'] }}"
+    status: active
+    roles: [svc-lime-ci]
   - userId: nx-dotfiles
     firstName: Dotfiles
     lastName: Machines
@@ -337,10 +359,11 @@ nexus_repositories_maven:
 
 # Every repository the nexus_repositories role creates where missing and
 # converges: the proxies above, maven-public and maven-snapshots,
-# keys, and pam_rssh's, Bitwarden's and Composite Blur's (below).
+# keys, and pam_rssh's, Bitwarden's, Composite Blur's and lime's (below).
 nexus_repositories_managed: >-
   {{ nexus_repositories_proxies + nexus_repositories_maven + nexus_repositories_keys
-     + nexus_pam_rssh_repositories + nexus_bitwarden_clients_repositories + nexus_obs_composite_blur_repositories }}
+     + nexus_pam_rssh_repositories + nexus_bitwarden_clients_repositories + nexus_obs_composite_blur_repositories
+     + nexus_lime_repositories }}
 
 # keys: each signed repository's public key, at
 # <nexus_url>/repository/keys/<repository>.asc, which the nexus_repositories
@@ -468,3 +491,32 @@ nexus_obs_composite_blur_repositories:
       apt: {distribution: stable}
       storage: {blobStoreName: default, strictContentTypeValidation: true, writePolicy: ALLOW_ONCE}
     signing: "{{ nexus_signing_keys['obs-composite-blur-apt'] }}"
+
+# lime's packages, which regulad/lime's release workflow uploads as svc-lime-ci:
+# the .deb to the APT repository and the .rpm to the YUM one. As Bitwarden's,
+# neither writes over a file, each signed repository has a key and passphrase of
+# its own, and clients use the YUM group, whose metadata Nexus signs.
+nexus_lime_repositories:
+  - format: apt
+    type: hosted
+    name: lime-apt
+    settings:
+      online: true
+      apt: {distribution: stable}
+      storage: {blobStoreName: default, strictContentTypeValidation: true, writePolicy: ALLOW_ONCE}
+    signing: "{{ nexus_signing_keys['lime-apt'] }}"
+  - format: yum
+    type: hosted
+    name: lime-rpm-hosted
+    settings:
+      online: true
+      storage: {blobStoreName: default, strictContentTypeValidation: true, writePolicy: ALLOW_ONCE}
+      yum: {repodataDepth: 0, deployPolicy: STRICT}
+  - format: yum
+    type: group
+    name: lime-rpm
+    settings:
+      online: true
+      storage: {blobStoreName: default, strictContentTypeValidation: true}
+      group: {memberNames: [lime-rpm-hosted]}
+    signing: "{{ nexus_signing_keys['lime-rpm'] }}"

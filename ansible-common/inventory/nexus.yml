@@ -15,7 +15,8 @@ all:
     # The signed repositories' public keys, by repository. pam_rssh's are Ed25519
     # keys made 2026-11-19 with GnuPG 2.4.9, whose private halves are
     # nexus_signing_keys in ansible-generated's group_vars/nexus_servers.sops.yml.
-    # Bitwarden's are alike, made 2026-12-22, and Composite Blur's, 2026-12-23.
+    # Bitwarden's are alike, made 2026-12-22, Composite Blur's, 2026-12-23, and
+    # lime's, 2026-12-28.
     nexus_public_keys:
       # Parker Wahle (iOS apt repository) <regulad@regulad.xyz>, an RSA 4096 key,
       # fingerprint 0372A2434FB7030C9294AA20EE8592B68FF8E3F5. The ios repository signs
@@ -220,4 +221,28 @@ all:
         J+VCmP3iBsEA/jNl4ImFpNLHbpcHsc3yw8itt/C6nqtywmypBxa6vULBAP9BbbbG
         ThvckgK4iRDPipQBwRgDWkwtbfoMziQj3LRdDg==
         =4HBw
+        -----END PGP PUBLIC KEY BLOCK-----
+      # lime-apt at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 998EB51B81A77996FD0B1028E5F48611BE66944C.
+      lime-apt: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEazMQJBYJKwYBBAHaRw8BAQdAFDuewMYdyNoCVU1v6HIdjazCwUcedBY4uhNs
+        /zk7vI20MmxpbWUtYXB0IGF0IHJlcG8ucmVndWxhZC54eXogPHJlZ3VsYWRAcmVn
+        dWxhZC54eXo+iJMEExYKADsWIQSZjrUbgad5lv0LECjl9IYRvmaUTAUCazMQJAIb
+        AwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRDl9IYRvmaUTEa9AQCiYWrE
+        N83MO/b+mqRoPeU6tgPN7JZ314jrI/py0mCpSAD/YkweU65WEoKvzFRG7C4nQ2fQ
+        T8fNlepF6GSuAD/mBg4=
+        =qxaK
+        -----END PGP PUBLIC KEY BLOCK-----
+      # lime-rpm at repo.regulad.xyz <regulad@regulad.xyz>, fingerprint 07C7FC70591F948FDDAE1DE54A28556DABE3A8E2.
+      lime-rpm: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEazMQJRYJKwYBBAHaRw8BAQdALr/y9AqNcilT+esQs2RSdli+3WeR+5wv/pUu
+        iOaTiya0MmxpbWUtcnBtIGF0IHJlcG8ucmVndWxhZC54eXogPHJlZ3VsYWRAcmVn
+        dWxhZC54eXo+iJMEExYKADsWIQQHx/xwWR+Uj92uHeVKKFVtq+Oo4gUCazMQJQIb
+        AwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRBKKFVtq+Oo4j9hAP9aKKeZ
+        sPOUEu2xqg4hpj204a4EeTxMtU6w6+7pZQGaqwEAxPdVPR0RudNp0Jtd2QOdj18c
+        1OM2Y8ArZ659gFrsRwc=
+        =2VJ+
         -----END PGP PUBLIC KEY BLOCK-----

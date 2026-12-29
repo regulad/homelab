@@ -7,7 +7,8 @@ root's credentials trust, with the refs each admits: Warlock's, Koala's, ChronoT
 srtrelay-sync-frontend's, 30rock's and winget-regulad's, whose runs sign as `tofu/azure`'s applications;
 winget-regulad's and flatpak-regulad's GitHub Pages sites, with the `github-pages` environments that
 deploy them; flatpak-regulad's `release` environment, which holds its signing job's age key; and
-the webhooks that tell Jenkins of each release of the packages winget-regulad carries. A repository whose environments are defined here declares
+the webhooks that tell Jenkins of each release of the packages winget-regulad carries; and lime's
+`nexus` environment, which admits `v*` tags alone and holds its Nexus upload login. A repository whose environments are defined here declares
 none in its own `.github/settings.yml`. Probot Settings, which applies that file, deletes
 every environment the file does not list, and replaces an environment's deployment
 policies whenever they differ from the file's.
@@ -61,13 +62,15 @@ Every value is derived; none is typed into GitHub.
   [`tofu/figma`](../figma/README.md)'s `secrets.sops.yaml`, by their names in Figma, and which
   `prepare.sh` reads as `figma_pats`. A token several repositories use is one key. Issued values carry no provenance
   comment; generated ones do. Fill or change one with `sops edit`, then apply.
-- **Ansible's Nexus data:** the Nexus CI logins, `svc-redroid` for redroid-script and
-  `nx-aaoracled` for aaoracled's `nexus-ios` environment, take their names from
+- **Ansible's Nexus data:** the Nexus CI logins, `svc-redroid` for redroid-script,
+  `nx-aaoracled` for aaoracled's `nexus-ios` environment, `svc-doppelganger-ci` for
+  doppelganger and `svc-lime-ci` for lime's `nexus` environment, take their names from
   `nexus_security_users` in `ansible-generated/inventory/group_vars/nexus_servers.yml`.
-  Their passwords come from `nexus_servers.sops.yml`, which `prepare.sh` reads. A password
-  rotated there reaches Nexus through `site.yml --tags nexus_security`, and these
-  repositories through an apply here; run the two together. kodi-plugins' SSH user and web
-  root likewise come from ingress's `host_files_login_users` and `host_files_directories`.
+  Their passwords are generated in `nexus.tf` and read from the personal workspace's
+  `nexus_ci_passwords` output by `ansible-generated`, so replacing one rotates it: apply
+  here, then `site.yml --tags nexus_security`; run the two together. kodi-plugins' SSH user
+  and web root likewise come from ingress's `host_files_login_users` and
+  `host_files_directories`.
 - **tofu/tailscale:** the federated identities' client IDs and audiences, `TS_OAUTH_ID`
   and `TS_AUDIENCE`, come from `tofu/tailscale`'s outputs, read in `tailscale.tf`;
   `prepare.sh` adds that root's state passphrase.

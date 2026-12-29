@@ -3,7 +3,7 @@
 # sets them on Nexus from the nexus_ci_passwords output. Replacing one rotates
 # it: apply this workspace, then nexus_servers' nexus_security.
 resource "random_password" "nexus_ci" {
-  for_each = local.personal ? toset(["svc-redroid", "nx-aaoracled", "svc-doppelganger-ci"]) : toset([])
+  for_each = local.personal ? toset(["svc-redroid", "nx-aaoracled", "svc-doppelganger-ci", "svc-lime-ci"]) : toset([])
 
   length  = 32
   special = false
