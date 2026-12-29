@@ -1,9 +1,9 @@
 ---
-# Install lime's release lime_version, from the archive for this host's
-# architecture, checked against its pinned SHA-256, and run it under systemd to
-# unlock each Mac in lime_macs at macOS's pre-boot SSH unlock. Each Mac's
-# password is a systemd credential sealed to this host's TPM. Runs on the
-# generated Ubuntu hosts in the lime group.
+# Install lime's package from Nexus's lime-apt repository, which lime's release
+# workflow publishes to, and run it under systemd to unlock each Mac in
+# lime_macs at macOS's pre-boot SSH unlock. The host's automatic updates take
+# each new release. Each Mac's password is a systemd credential sealed to this
+# host's TPM. Runs on the generated Ubuntu hosts in the lime group.
 - name: Check every Mac has a password
   ansible.builtin.assert:
     that: item.name in lime_passwords
@@ -21,7 +21,8 @@
   changed_when: false
   check_mode: false
 
-# amd64's archive is built for x86-64-v3, as the dynamic loader reports it.
+# amd64's package is built for x86-64-v3, which apt does not check; the
+# dynamic loader reports the CPU's levels.
 - name: Read the CPU's x86-64 levels from the dynamic loader
   ansible.builtin.command:
     argv: [/lib64/ld-linux-x86-64.so.2, --help]
@@ -30,115 +31,86 @@
   check_mode: false
   when: lime_machine.stdout == 'x86_64'
 
-- name: Check there's an archive for this host
+- name: Check this host can run lime's package
   ansible.builtin.assert:
     that:
       - lime_machine.stdout in ['x86_64', 'aarch64']
       - lime_machine.stdout != 'x86_64' or lime_loader.stdout is search('(?m)^\s+x86-64-v3 \(supported')
-    fail_msg: lime's releases are built for x86-64-v3 and arm64; this host is {{ lime_machine.stdout }}, without x86-64-v3.
+      - lime_nexus_url | length > 0
+      - lime_apt_key | length > 0
+    fail_msg: >-
+      lime is built for x86-64-v3 and arm64 (this host: {{ lime_machine.stdout }}), and needs
+      lime_nexus_url and lime_apt_key.
     quiet: true
 
-- name: Pick this host's archive
-  ansible.builtin.set_fact:
-    lime_suffix: "{{ lime_machine_suffix }}"
-    lime_archive: lime-{{ lime_version }}-linux-{{ lime_machine_suffix }}
-  vars:
-    lime_machine_suffix: "{{ 'amd64-v3' if lime_machine.stdout == 'x86_64' else 'arm64' }}"
-
-- name: Cache directory
-  ansible.builtin.file:
-    path: "{{ lime_cache_dir }}"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
-- name: Archive
-  ansible.builtin.get_url:
-    url: https://github.com/regulad/lime/releases/download/v{{ lime_version }}/{{ lime_archive }}.tar.gz
-    dest: "{{ lime_cache_dir }}/{{ lime_archive }}.tar.gz"
-    checksum: sha256:{{ lime_sha256[lime_suffix] }}
+- name: APT key for lime
+  ansible.builtin.copy:
+    dest: /etc/apt/keyrings/lime.asc
+    content: "{{ lime_apt_key }}"
     owner: root
     group: root
     mode: "0644"
-  register: lime_downloaded
+  register: lime_key
 
-# A check run neither downloads an archive nor unpacks one, so it can't unpack
-# or install from one that isn't there yet.
-- name: Unpack it
-  ansible.builtin.unarchive:
-    src: "{{ lime_cache_dir }}/{{ lime_archive }}.tar.gz"
-    dest: "{{ lime_cache_dir }}"
-    remote_src: true
-    creates: "{{ lime_cache_dir }}/{{ lime_archive }}/lime"
-  register: lime_unpacked
-  when: not (ansible_check_mode and lime_downloaded is changed)
+- name: APT repository for lime
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/lime.sources
+    content: |
+      Types: deb
+      URIs: {{ lime_nexus_url }}/repository/lime-apt/
+      Suites: stable
+      Components: main
+      Signed-By: /etc/apt/keyrings/lime.asc
+    owner: root
+    group: root
+    mode: "0644"
+  register: lime_sources
 
-- name: Install
-  when: not (ansible_check_mode and (lime_downloaded is changed or lime_unpacked is changed))
-  block:
-    - name: Binary
-      ansible.builtin.copy:
-        src: "{{ lime_cache_dir }}/{{ lime_archive }}/lime"
-        dest: /usr/local/bin/lime
-        remote_src: true
-        owner: root
-        group: root
-        mode: "0755"
-      notify: Restart lime
+# Before the install, which a handler would come after.
+- name: Read the APT repository for lime  # noqa: no-handler
+  ansible.builtin.apt:
+    update_cache: true
+  when: lime_key is changed or lime_sources is changed
 
-    - name: Unit
-      ansible.builtin.copy:
-        src: "{{ lime_cache_dir }}/{{ lime_archive }}/lime.service"
-        dest: /etc/systemd/system/lime.service
-        remote_src: true
-        owner: root
-        group: root
-        mode: "0644"
-      notify: Restart lime
+# A check run cannot install from a repository still to be added.
+- name: Install lime
+  ansible.builtin.apt:
+    name: lime
+    state: present
+  when: not (ansible_check_mode and (lime_key is changed or lime_sources is changed))
 
-    # The unit's Documentation=, and the archive's other documents.
-    - name: Documentation directory
-      ansible.builtin.file:
-        path: /usr/local/share/doc/lime
-        state: directory
-        owner: root
-        group: root
-        mode: "0755"
+# What earlier versions of this role put on the host in place of the package: a
+# binary, unit and documents copied from a release archive. Removed after the
+# install, so that a failed one leaves the old copy running.
+- name: Find the unit an earlier version installed
+  ansible.builtin.stat:
+    path: /etc/systemd/system/lime.service
+  register: lime_old_unit
 
-    - name: Documentation
-      ansible.builtin.copy:
-        src: "{{ lime_cache_dir }}/{{ lime_archive }}/{{ item }}"
-        dest: /usr/local/share/doc/lime/{{ item }}
-        remote_src: true
-        owner: root
-        group: root
-        mode: "0644"
-      loop: [README.md, PRIVACY.md, THIRD-PARTY-NOTICES.txt, LICENSE.md]
+# Disabled before its file goes, so that the link that enables it goes too, and
+# the package's unit, which that file shadows, is enabled afresh below.
+- name: Disable the earlier unit
+  ansible.builtin.systemd_service:
+    name: lime
+    enabled: false
+  when: lime_old_unit.stat.exists
 
-# What earlier versions of this role kept to build lime from source.
-- name: No source build
+# Each file is named before its directory, as AIDE's refresh takes in only the
+# paths recorded.
+- name: No copy from before the package
   ansible.builtin.file:
     path: "{{ item }}"
     state: absent
   loop:
-    - /usr/local/src/lime
-    - "{{ lime_cache_dir }}/cargo"
-
-# Earlier releases' archives and their unpacked directories.
-- name: Find older archives
-  ansible.builtin.find:
-    paths: "{{ lime_cache_dir }}"
-    patterns: lime-*
-    file_type: any
-    excludes: ["{{ lime_archive }}", "{{ lime_archive }}.tar.gz"]
-  register: lime_old_archives
-
-- name: No older archives
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop: "{{ lime_old_archives.files | map(attribute='path') }}"
+    - /etc/systemd/system/lime.service
+    - /usr/local/bin/lime
+    - /usr/local/share/doc/lime/README.md
+    - /usr/local/share/doc/lime/PRIVACY.md
+    - /usr/local/share/doc/lime/THIRD-PARTY-NOTICES.txt
+    - /usr/local/share/doc/lime/LICENSE.md
+    - /usr/local/share/doc/lime
+    - /var/cache/lime
+  notify: Restart lime
 
 - name: Configuration directory
   ansible.builtin.file:

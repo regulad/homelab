@@ -8,21 +8,19 @@ on each Mac.
 
 ## What the role does
 
-- **Installs lime's release** `lime_version`, from GitHub, as the archive for
-  the host's architecture: `linux-amd64-v3` on an x86-64 CPU with
-  x86-64-v3, which the role checks, or `linux-arm64`. `get_url` checks it
-  against its SHA-256 in `lime_sha256`, copied from the `.sha256` published
-  beside it. The archive is kept and unpacked in `lime_cache_dir`, below
-  `/var/cache`, which AIDE leaves out; older releases' are removed, as is the
-  source checkout and cargo cache that earlier versions of the role built
-  from. The service restarts when the binary or the unit changes.
+- **Installs lime's package** from Nexus's `lime-apt` repository, which lime's
+  release workflow publishes to, adding the repository with its key. The host's
+  automatic updates take each new release, and the package restarts a running
+  lime. amd64's package is built for x86-64-v3, which the role checks, and
+  either architecture's needs systemd 258 and the glibc of Ubuntu 26.04, or
+  later.
+- **Removes what earlier versions of the role installed** from GitHub's release
+  archives, once the package is there.
 - **The release reports to Sentry,** as lime's PRIVACY.md sets out: a
   session per start and a count of each password sent at the pre-boot
-  unlock, nothing about the Macs. Its binary links the host's OpenSSL 3
-  (`libssl3`), and needs the glibc of Ubuntu 26.04, which built it, or later.
-- **Installs upstream's unit and documentation** from the same archive, and
-  writes `/etc/lime/lime.toml` from `lime_interfaces` and `lime_macs`, out of
-  logs and diffs, as it names each Mac's unlock account, which hosts keep in
+  unlock, nothing about the Macs.
+- **Writes `/etc/lime/lime.toml`** from `lime_interfaces` and `lime_macs`, out
+  of logs and diffs, as it names each Mac's unlock account, which hosts keep in
   SOPS.
 - **Seals each Mac's password**, from `lime_passwords` in SOPS, as the
   credential `lime.<name>` in `/etc/credstore.encrypted`, encrypted

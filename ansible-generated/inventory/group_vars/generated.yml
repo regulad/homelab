@@ -10,6 +10,10 @@
 pam_rssh_nexus_url: "{{ nexus_url }}"
 pam_rssh_public_keys: "{{ nexus_public_keys }}"
 
+# lime's repository on Nexus, lime-apt, and its public key.
+lime_nexus_url: "{{ nexus_url }}"
+lime_apt_key: "{{ nexus_public_keys['lime-apt'] }}"
+
 # Each host's FreeIPA mail account, null-<short hostname> by convention; a
 # host_vars mail_relay_account overrides it where two hosts share a name.
 mail_relay_account: null-{{ inventory_hostname | split('.') | first }}
