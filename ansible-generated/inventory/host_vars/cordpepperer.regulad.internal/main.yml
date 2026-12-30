@@ -11,6 +11,37 @@ peppercord_prefix: "?"
 # determined.
 peppercord_compliant: "0"
 
+# yt-dlp's cookies, from the Syncthing mesh's folder of its state (below), where
+# regulad's own downloads keep theirs: the file in the mounted folder.
+peppercord_ytdl_cookies: /run/yt-dlp-state/cookies.txt
+
+# A member of the Syncthing mesh (syncthing_member), through the tag that the
+# tailnet's policy lets reach the hub, aboriginal, on Syncthing's port alone,
+# offering the hub yt-dlp's state, as dotfiles' syncthing.toml names it. Its
+# user has the UID of the bot's in the image, so the bot can write what
+# Syncthing writes, and Syncthing what the bot does. The hub's device ID and the
+# REST API key are in secrets.sops.yml.
+tailscale_tags: [ci-server-peppercord, syncthing]
+syncthing_member_user: peppercord
+syncthing_member_uid: 1008
+syncthing_member_folders:
+  - id: local-state_yt-dlp
+    label: yt-dlp state
+    path: /opt/peppercord/yt-dlp-state
+
+# Syncthing's state, which Syncthing rewrites as it works, and the synced folder, which Syncthing and the bot
+# write: not checked by AIDE, and bound noexec so that nothing put there can run, as AIDE.md sets out. The
+# state path is the role's syncthing_member_home, /var/lib/syncthing-member by default, below /syncthing
+# (STHOMEDIR). Syncthing keeps its config.xml in that directory and saves it there itself, so the
+# configuration is excluded with the data; the rest of the home stays watched. systemd makes each mount
+# point before the member's tasks set its owner, and each service requires the binds it uses, so that
+# neither starts on the directory underneath.
+noexec_paths_host: [/var/lib/syncthing-member/syncthing, /opt/peppercord/yt-dlp-state]
+noexec_services_host:
+  syncthing@peppercord.service: [/var/lib/syncthing-member/syncthing, /opt/peppercord/yt-dlp-state]
+  podman-compose@peppercord.service: [/opt/peppercord/yt-dlp-state]
+aide_exclude_paths_host: "{{ noexec_paths_host }}"
+
 # The CordPepperer application's bot token, from tofu/discord.
 peppercord_token: >-
   {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',

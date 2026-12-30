@@ -1,0 +1,31 @@
+---
+# A Syncthing member: a node of regulad's mesh that dotfiles does not set up,
+# such as a server. It runs the syncthing package's system unit as one user,
+# makes the hub its introducer, as dotfiles does on every workstation, and
+# offers the folders below to it. The hub's joining service (syncthing_hub)
+# accepts it by its tailnet tag and shares them back.
+# The user whose Syncthing it is, and its UID, fixed so that the files it syncs
+# belong to whatever reads and writes them: a container's user, for instance.
+syncthing_member_user: ""
+syncthing_member_uid: 0
+# Where Syncthing keeps its own state, under the user's home.
+syncthing_member_home: /var/lib/syncthing-member
+# The hub, as dotfiles' syncthing.toml has it: its name, its tailnet address
+# alone, without `dynamic`, since the joining service accepts only connections
+# from the tailnet, and its device ID, from the host's secrets.sops.yml.
+syncthing_member_hub_name: aboriginal
+syncthing_member_hub_address: tcp://aboriginal.tail11540.ts.net:22000
+syncthing_member_hub_id: ""
+# Syncthing's REST API key, from the host's secrets.sops.yml.
+syncthing_member_api_key: ""
+# The folders it offers. Each has its `id` and `label`, as dotfiles declares
+# them for every other node; its absolute `path`; and the `mode` of its
+# directory, which is 0700 where it is not set.
+syncthing_member_folders: []
+# The .stignore of each folder, as dotfiles' syncthing.toml has them: what a
+# file manager leaves in a folder it shows.
+syncthing_member_ignores: ["(?d).DS_Store", "(?d)._*", "(?d)Thumbs.db", "(?d)desktop.ini"]
+# Syncthing's options, set through its REST API.
+syncthing_member_options:
+  urAccepted: -1
+  crashReportingEnabled: false

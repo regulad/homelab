@@ -10,6 +10,9 @@ peppercord_prefix: "!"
 # determined.
 peppercord_compliant: "1"
 
+# No cookie file: compliant mode does not load yt-dlp's extensions.
+peppercord_ytdl_cookies: ""
+
 # The PepperCord application's bot token, from tofu/discord.
 peppercord_token: >-
   {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',

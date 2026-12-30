@@ -215,6 +215,16 @@
   roles:
     - syncthing_hub
 
+# The nodes of that mesh that dotfiles does not set up, which offer the hub the
+# folders their host_vars list.
+- name: Syncthing members
+  hosts: syncthing_members
+  gather_facts: false
+  become: true
+  tags: [syncthing_member]
+  roles:
+    - syncthing_member
+
 # Installs the panel where none exists and keeps its .env; upgrades are
 # playbooks/maintenance.yml.
 - name: Pterodactyl panel

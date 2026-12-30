@@ -1,0 +1,252 @@
+---
+# A Syncthing member. The syncthing package's system unit runs as one user,
+# whose UID is fixed so that what it syncs belongs to whatever reads and writes
+# it, with its REST API key from SOPS. syncthing-member-apply then makes the
+# hub its introducer and offers it each folder, as dotfiles' 155-syncthing does
+# on a workstation; the hub's joining service accepts it by its tailnet tag and
+# shares the folders back.
+- name: Check the user, hub, API key and folders are set
+  ansible.builtin.assert:
+    that:
+      - syncthing_member_user | length > 0
+      - syncthing_member_uid | int > 0
+      - syncthing_member_hub_id is match('^([A-Z2-7]{7}-){7}[A-Z2-7]{7}$')
+      - syncthing_member_api_key | length >= 32
+      - syncthing_member_folders | length > 0
+      - syncthing_member_folders | rejectattr('id', 'defined') | list | length == 0
+      - syncthing_member_folders | rejectattr('label', 'defined') | list | length == 0
+      - syncthing_member_folders | rejectattr('path', 'defined') | list | length == 0
+    fail_msg: >-
+      A syncthing_member variable is unset or malformed: the user and its UID, the hub's device ID or the API key
+      (both in the host's secrets.sops.yml), or the id, label and path of a folder. A failed assertion prints the
+      condition, never a variable's value.
+    quiet: true
+
+- name: Package
+  ansible.builtin.apt:
+    name: syncthing
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+# The files belong to a UID that something else already knows, so a different
+# user holding it is an error to read, not one to work around.
+- name: Passwd
+  ansible.builtin.getent:
+    database: passwd
+
+- name: The UID is free or the user's
+  ansible.builtin.assert:
+    that:
+      - >-
+        ansible_facts.getent_passwd | dict2items
+        | selectattr('value.1', 'equalto', syncthing_member_uid | string)
+        | rejectattr('key', 'equalto', syncthing_member_user) | list | length == 0
+    fail_msg: UID {{ syncthing_member_uid }} belongs to another user than {{ syncthing_member_user }}.
+    quiet: true
+
+- name: The user's group
+  ansible.builtin.group:
+    name: "{{ syncthing_member_user }}"
+    gid: "{{ syncthing_member_uid }}"
+    system: true
+
+- name: The user
+  ansible.builtin.user:
+    name: "{{ syncthing_member_user }}"
+    uid: "{{ syncthing_member_uid }}"
+    group: "{{ syncthing_member_user }}"
+    system: true
+    shell: /sbin/nologin
+    home: "{{ syncthing_member_home }}"
+    create_home: true
+
+# A host that binds Syncthing's state noexec (noexec_paths_host) has systemd make the mount point below the home
+# first, as root, and useradd leaves a home that exists as it finds it.
+- name: The user's home
+  ansible.builtin.file:
+    path: "{{ syncthing_member_home }}"
+    state: directory
+    owner: "{{ syncthing_member_user }}"
+    group: "{{ syncthing_member_user }}"
+    mode: "0750"
+
+- name: Syncthing's state directory
+  ansible.builtin.file:
+    path: "{{ syncthing_member_home }}/syncthing"
+    state: directory
+    owner: "{{ syncthing_member_user }}"
+    group: "{{ syncthing_member_user }}"
+    mode: "0700"
+
+- name: Folder directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ syncthing_member_user }}"
+    group: "{{ syncthing_member_user }}"
+    mode: "{{ item.mode | default('0700') }}"
+  loop: "{{ syncthing_member_folders }}"
+  loop_control:
+    label: "{{ item.id }}"
+
+# Written before Syncthing has the folder, so that nothing is scanned that the
+# patterns would keep out. A .stignore is never synced: each node keeps its own.
+- name: Folder ignores
+  ansible.builtin.copy:
+    dest: "{{ item.path }}/.stignore"
+    content: "{{ syncthing_member_ignores | join('\n') }}\n"
+    owner: "{{ syncthing_member_user }}"
+    group: "{{ syncthing_member_user }}"
+    mode: "0644"
+  loop: "{{ syncthing_member_folders }}"
+  loop_control:
+    label: "{{ item.id }}"
+
+- name: API key directory
+  ansible.builtin.file:
+    path: /etc/syncthing-member
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Read by systemd, as root, for the unit's environment.
+- name: API key
+  ansible.builtin.copy:
+    dest: /etc/syncthing-member/api-key.env
+    content: "STGUIAPIKEY={{ syncthing_member_api_key }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart syncthing member
+
+- name: Drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/syncthing@{{ syncthing_member_user }}.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Syncthing's state directory and API key from the environment
+  ansible.builtin.template:
+    src: syncthing-member.conf.j2
+    dest: /etc/systemd/system/syncthing@{{ syncthing_member_user }}.service.d/syncthing-member.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart syncthing member
+
+- name: Applier directory
+  ansible.builtin.file:
+    path: /usr/local/lib/syncthing-member
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Applier
+  ansible.builtin.copy:
+    src: syncthing-member-apply
+    dest: /usr/local/lib/syncthing-member/syncthing-member-apply
+    owner: root
+    group: root
+    mode: "0755"
+
+# A check run has not installed the package, so there is no unit to start.
+- name: Syncthing
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: syncthing@{{ syncthing_member_user }}.service
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# A new drop-in is read before the REST calls, not after them.
+- name: Pending restarts
+  ansible.builtin.meta: flush_handlers
+
+# no_log keeps the API key out of the module's arguments, and with it the reason a call failed:
+# the rescue says what to look at instead.
+- name: Its REST API answers
+  when: not ansible_check_mode
+  block:
+    - name: Ping
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8384/rest/system/ping
+        headers:
+          X-API-Key: "{{ syncthing_member_api_key }}"
+      register: syncthing_member_ping
+      until: syncthing_member_ping.status | default(0) == 200
+      retries: 30
+      delay: 2
+      changed_when: false
+      no_log: true
+  rescue:
+    - name: Not answering
+      ansible.builtin.fail:
+        msg: >-
+          Syncthing's REST API did not answer on 127.0.0.1:8384 within a minute. Look at
+          journalctl -u syncthing@{{ syncthing_member_user }} on the host: the unit may have failed to start, or
+          STGUIAPIKEY (/etc/syncthing-member/api-key.env) may not have reached it.
+
+# The hub's ID goes in on stdin, which a process list does not show; the API key
+# goes in the environment.
+- name: The hub and the folders
+  when: not ansible_check_mode
+  ansible.builtin.command:
+    argv:
+      - /usr/local/lib/syncthing-member/syncthing-member-apply
+      - http://127.0.0.1:8384
+    stdin: >-
+      {{ {'hub': {'id': syncthing_member_hub_id, 'name': syncthing_member_hub_name,
+                  'addresses': [syncthing_member_hub_address]},
+          'folders': syncthing_member_folders,
+          'options': syncthing_member_options} | to_json }}
+  environment:
+    ST_APIKEY: "{{ syncthing_member_api_key }}"
+  register: syncthing_member_applied
+  failed_when: false
+  changed_when: "'notice:' in syncthing_member_applied.stderr"
+  no_log: true
+
+# no_log hides the task's result, the hub's ID in its stdin among it, and with it the applier's own error:
+# its stderr has no ID or key in it, so it is shown here.
+- name: The applier failed
+  when: not ansible_check_mode and syncthing_member_applied.rc | default(1) != 0
+  ansible.builtin.fail:
+    msg: "{{ syncthing_member_applied.stderr_lines | default(['the applier did not run']) }}"
+
+# What it changed, without the hub's ID or the API key, which are not in it.
+- name: What the applier did
+  when: not ansible_check_mode and syncthing_member_applied.stderr | length > 0
+  ansible.builtin.debug:
+    msg: "{{ syncthing_member_applied.stderr_lines }}"
+
+- name: The hub accepts it
+  when: not ansible_check_mode
+  block:
+    - name: Connected to the hub
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8384/rest/system/connections
+        headers:
+          X-API-Key: "{{ syncthing_member_api_key }}"
+        return_content: true
+      register: syncthing_member_connections
+      until: >-
+        (syncthing_member_connections.json.connections | default({})).get(syncthing_member_hub_id, {})
+        .get('connected', false)
+      retries: 30
+      delay: 10
+      changed_when: false
+      no_log: true
+  rescue:
+    - name: Not connected
+      ansible.builtin.fail:
+        msg: >-
+          Syncthing did not connect to {{ syncthing_member_hub_name }} in five minutes. The hub's joining service
+          accepts a node by its tailnet tag (syncthing_hub_tag), and the policy lets that tag reach the hub on 22000
+          alone: check that this host carries the tag, and the hub's journal (journalctl --user -u syncthing-join,
+          as the hub's user) for the decision it made.

@@ -1,0 +1,8 @@
+# Managed by Ansible: the syncthing_member role.
+[Service]
+# STGUIAPIKEY, which overrides config.xml's key.
+EnvironmentFile=/etc/syncthing-member/api-key.env
+Environment=STHOMEDIR={{ syncthing_member_home }}/syncthing
+Environment=STGUIADDRESS=127.0.0.1:8384
+# No "Default Folder" in the home on the first start: the folders are the role's alone.
+Environment=STNODEFAULTFOLDER=1

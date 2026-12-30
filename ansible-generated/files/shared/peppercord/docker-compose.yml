@@ -75,6 +75,8 @@ services:
       - backend
       - frontend
     volumes:
+      # yt-dlp's state, with the cookies, which the bot may rewrite: PEPPERCORD_YTDL_COOKIES names the file.
+      - "/opt/peppercord/yt-dlp-state:/run/yt-dlp-state"
       - "/etc/default/locale:/etc/default/locale:ro"
       - "/usr/share/locale:/usr/share/locale:ro"
       - "/usr/lib/locale:/usr/lib/locale:ro"

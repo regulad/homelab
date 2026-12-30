@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Make the hub a Syncthing member's introducer, and offer the hub its folders.
+
+Adapted from regulad/dotfiles' .chezmoitemplates/syncthing-apply.py, which does this on a workstation, with the same
+REST calls: the hub becomes this node's introducer, at its tailnet address; each folder exists at its path and is
+shared with the hub; the options are set. It adds and updates, and never removes anything, so devices and folders
+added in the GUI stay. A folder's .stignore is not touched: Ansible writes it before Syncthing has the folder.
+
+argv: the REST base URL. stdin: the desired state, as JSON, with the hub's device ID in it, which a process's
+arguments, readable by every user, would give away:
+
+    {"hub": {"id": ..., "name": ..., "addresses": [...]},
+     "folders": [{"id": ..., "label": ..., "path": ...}], "options": {...}}
+
+The API key comes in ST_APIKEY. It prints one "notice: ..." line on stderr for each change it makes, which the role
+counts as the task's change, and nothing for a configuration that is already as asked.
+
+Syncthing's REST API (docs.syncthing.net/dev/rest.html) is "subject to change" but stable in what this uses, the same on
+1.29 (Ubuntu's) and 2.x. PATCH replaces lists whole, so a folder's devices are read, extended and written back.
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+base = sys.argv[1].rstrip("/")
+desired = json.load(sys.stdin)
+api_key = os.environ["ST_APIKEY"]
+
+
+def say(level, message):
+    print("{}: {}".format(level, message), file=sys.stderr)
+
+
+def call(method, path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(base + path, data=data, method=method)
+    request.add_header("X-API-Key", api_key)
+    if data is not None:
+        request.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as err:
+        if method == "GET" and err.code == 404:
+            return None
+        detail = err.read().decode("utf-8", "replace").strip()
+        say("error", "Syncthing answered {} {} with HTTP {}: {}".format(method, path, err.code, detail))
+        sys.exit(1)
+    return json.loads(raw) if raw.strip() else None
+
+
+hub = desired["hub"]
+hub_id = hub["id"]
+want = {"name": hub["name"], "addresses": hub["addresses"], "introducer": True}
+current = call("GET", "/rest/config/devices/" + hub_id)
+if current is None:
+    device = call("GET", "/rest/config/defaults/device")
+    device.update(want)
+    device["deviceID"] = hub_id
+    call("POST", "/rest/config/devices", device)
+    say("notice", "Syncthing: added {} as this node's introducer, at {}".format(hub["name"], ", ".join(hub["addresses"])))
+else:
+    patch = {k: v for k, v in want.items() if current.get(k) != v}
+    if patch:
+        call("PATCH", "/rest/config/devices/" + hub_id, patch)
+        say("notice", "Syncthing: set {} of {}".format(", ".join(sorted(patch)), hub["name"]))
+
+for folder in desired["folders"]:
+    folder_id = folder["id"]
+    current = call("GET", "/rest/config/folders/" + folder_id)
+    if current is None:
+        new = call("GET", "/rest/config/defaults/folder")
+        new.update({"id": folder_id, "label": folder["label"], "path": folder["path"]})
+        devices = [d for d in new.get("devices") or [] if d.get("deviceID")]
+        if hub_id not in [d["deviceID"] for d in devices]:
+            devices.append({"deviceID": hub_id})
+        new["devices"] = devices
+        call("POST", "/rest/config/folders", new)
+        say("notice", "Syncthing: added folder {} at {}, shared with {}".format(folder_id, folder["path"], hub["name"]))
+        continue
+    if os.path.normpath(current.get("path", "")) != os.path.normpath(folder["path"]):
+        say("warning", "Syncthing: folder {} is at {}, not {}; its path is left as it is".format(folder_id, current.get("path"), folder["path"]))
+    patch = {}
+    if current.get("label") != folder["label"]:
+        patch["label"] = folder["label"]
+    devices = current.get("devices") or []
+    if hub_id not in [d.get("deviceID") for d in devices]:
+        patch["devices"] = devices + [{"deviceID": hub_id}]
+    if patch:
+        call("PATCH", "/rest/config/folders/" + folder_id, patch)
+        say("notice", "Syncthing: folder {}: {}".format(folder_id, ", ".join("shared with " + hub["name"] if k == "devices" else k for k in sorted(patch))))
+
+options = call("GET", "/rest/config/options")
+patch = {k: v for k, v in desired.get("options", {}).items() if options.get(k) != v}
+if patch:
+    call("PATCH", "/rest/config/options", patch)
+    say("notice", "Syncthing: set {}".format(", ".join("{}={}".format(k, json.dumps(v)) for k, v in sorted(patch.items()))))
+
+if (call("GET", "/rest/config/restart-required") or {}).get("requiresRestart"):
+    say("notice", "Syncthing wants a restart to finish applying its configuration")

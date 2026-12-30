@@ -1,0 +1,10 @@
+---
+# The members of regulad's Syncthing mesh that dotfiles does not set up
+# (syncthing_member): each offers the hub the folders its host_vars list. A
+# static group, not one of tofu/gonkputer's, since it says nothing about the
+# machine: a new member is a line here, its host_vars, and no OpenTofu apply.
+all:
+  children:
+    syncthing_members:
+      hosts:
+        cordpepperer.regulad.internal:
