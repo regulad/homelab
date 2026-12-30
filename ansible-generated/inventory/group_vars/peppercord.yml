@@ -10,9 +10,9 @@
 # once, as its daily timer would, through a sudo rule for that command alone.
 
 # PepperCord's settings, which its .env.example documents: the stack's .env,
-# one KEY=value line for each, in this order. Each mirror's command prefix is
-# in its host_vars, and so is its bot token, the one secret, which it reads
-# from tofu/discord's secrets.sops.yaml.
+# one KEY=value line for each, in this order, then peppercord_env_extra's. Each
+# mirror's command prefix is in its host_vars, and so is its bot token, the one
+# secret, which it reads from tofu/discord's secrets.sops.yaml.
 peppercord_env:
   LC_ALL: en_US.UTF-8
   TZ: America/New_York
@@ -24,6 +24,9 @@ peppercord_env:
   # The peppercord project's DSN, from tofu/sentry's output, in place of the
   # one built into the bot.
   PEPPERCORD_SENTRY_DSN: "{{ sentry_dsns.peppercord }}"
+
+# Further settings for one mirror's .env alone, by name: its host_vars sets them.
+peppercord_env_extra: {}
 
 host_files_users: [webhookd]
 host_files_directories:
@@ -44,7 +47,7 @@ host_files_list:
     restarts: [podman-compose@peppercord.service]
   - path: /opt/peppercord/.env
     mode: "0600"
-    content: "{% for name, value in peppercord_env.items() %}{{ name }}={{ value }}\n{% endfor %}"
+    content: "{% for name, value in (peppercord_env | combine(peppercord_env_extra)).items() %}{{ name }}={{ value }}\n{% endfor %}"
     secret: true
     restarts: [podman-compose@peppercord.service]
   - path: /etc/systemd/system/webhookd.service
