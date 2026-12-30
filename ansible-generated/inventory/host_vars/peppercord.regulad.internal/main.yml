@@ -6,9 +6,9 @@ avahi_enabled: true
 # The prefix of PepperCord's message commands on this mirror.
 peppercord_prefix: "!"
 
-# Set on both mirrors: 1 here, 0 on cordpepperer.
-peppercord_env_extra:
-  PEPPERCORD_COMPLIANT: "1"
+# This mirror's PEPPERCORD_COMPLIANT: 1 here, 0 on cordpepperer, as Parker
+# determined.
+peppercord_compliant: "1"
 
 # The PepperCord application's bot token, from tofu/discord.
 peppercord_token: >-
