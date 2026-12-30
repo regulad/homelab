@@ -9,4 +9,4 @@ peppercord_prefix: "!"
 # The PepperCord application's bot token, from tofu/discord.
 peppercord_token: >-
   {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
-            extract='["bot_tokens"]["peppercord"]') }}
+            extract='["bot_tokens"]["839264035756310589"]') }}

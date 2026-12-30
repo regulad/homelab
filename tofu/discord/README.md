@@ -39,9 +39,9 @@ them creates an application or issues its credentials.
 ## Credentials
 
 Each bot token or client secret is copied from the Portal into `secrets.sops.yaml` here, a bot
-token under `bot_tokens` by its application's name, and its consumers read it from there with a
-`community.sops.sops` lookup. To rotate one, reset it in the Portal, put the new value in that
-file, and deliver it to its service.
+token under `bot_tokens` by its application's ID (a string, so quoted), and its consumers read it
+from there with a `community.sops.sops` lookup. To rotate one, reset it in the Portal, put the new
+value in that file, and deliver it to its service.
 
 ## Webhooks
 
@@ -56,8 +56,8 @@ one, put the new URL there, then apply uptime and `tofu/oracle`.
 
 PepperCord (`839264035756310589`) and its mirror CordPepperer (`890394048228122715`) both run
 regulad/PepperCord (`ansible-generated/inventory/group_vars/peppercord.yml`), each with its bot
-token, `bot_tokens.peppercord` and `bot_tokens.cordpepperer`, which its host's `main.yml` reads
-as `peppercord_token`. Both are public, and both set their
+token under its own application ID in `bot_tokens`, which its host's `main.yml` reads as
+`peppercord_token`. Both are public, and both set their
 Terms of Service and Privacy Policy URLs, in the Portal, to the repository's own files:
 
 - `https://github.com/regulad/PepperCord/blob/main/TOS.md`
@@ -66,3 +66,6 @@ Terms of Service and Privacy Policy URLs, in the Portal, to the repository's own
 The Portal accepts a policy URL only while its page loads: a page that doesn't exist yet is
 refused with "The Terms of Service URL provided is not allowed", whatever its domain. Publish a
 policy before setting its URL.
+
+PepperDev (`842815038871830568`) is PepperCord's test bot. No host runs it, so nothing reads its
+`bot_tokens` entry yet; the token is kept here with the others.
