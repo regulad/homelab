@@ -6,7 +6,7 @@ avahi_enabled: true
 # The prefix of PepperCord's message commands on this mirror.
 peppercord_prefix: "!"
 
-# Set on this mirror alone: cordpepperer's .env has no such line.
+# Set on both mirrors: 1 here, 0 on cordpepperer.
 peppercord_env_extra:
   PEPPERCORD_COMPLIANT: "1"
 

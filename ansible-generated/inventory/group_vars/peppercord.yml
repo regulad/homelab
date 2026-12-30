@@ -25,7 +25,7 @@ peppercord_env:
   # one built into the bot.
   PEPPERCORD_SENTRY_DSN: "{{ sentry_dsns.peppercord }}"
 
-# Further settings for one mirror's .env alone, by name: its host_vars sets them.
+# Further settings for a mirror's .env, by name: its host_vars sets them.
 peppercord_env_extra: {}
 
 host_files_users: [webhookd]

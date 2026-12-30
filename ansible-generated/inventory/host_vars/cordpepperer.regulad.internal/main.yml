@@ -7,6 +7,10 @@ avahi_enabled: true
 # default.
 peppercord_prefix: "?"
 
+# Set on both mirrors: 0 here, 1 on peppercord.
+peppercord_env_extra:
+  PEPPERCORD_COMPLIANT: "0"
+
 # The CordPepperer application's bot token, from tofu/discord.
 peppercord_token: >-
   {{ lookup('community.sops.sops', inventory_dir ~ '/../../tofu/discord/secrets.sops.yaml',
