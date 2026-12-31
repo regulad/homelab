@@ -90,10 +90,10 @@ UPSes.
     them; there is no setting.
 - **NUT**: the UPSes on USB; Home Assistant's `nut` integration reads upsd.
   upsd runs alone: nothing is to act on a power cut for now, so upsmon is
-  masked, as `nut.target` would start it to fail. The APC's section in
-  `ups.conf` is commented out while it is under maintenance. Its
-  configuration is host files; NUT keeps hass's password in plain text in
-  `upsd.users`, so it is in SOPS.
+  masked, as `nut.target` would start it to fail. `ups.conf` names the two
+  UPSes, `cyberpower` and `cp1500`, both CyberPower's, which `usbhid-ups`
+  tells apart by their USB product IDs. Its configuration is host files; NUT
+  keeps hass's password in plain text in `upsd.users`, so it is in SOPS.
 - **lime**, which unlocks overture's FileVault at its pre-boot SSH unlock:
   the `lime` role installs its package from Nexus's `lime-apt` and runs it at
   boot, and the automatic updates upgrade it. Its credential
