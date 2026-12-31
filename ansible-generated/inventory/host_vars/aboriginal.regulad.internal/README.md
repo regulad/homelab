@@ -13,6 +13,12 @@ What ties a service to this VM is the hardware passed through to it or the
 mounts of the restic `nas` archive. Services with neither move to containers
 of their own.
 
+The VM passes through three PCI devices: the RX 6800, the AX200's Wi-Fi and a
+USB card (a Renesas uPD720201). Its only USB passthrough is the AX200's
+Bluetooth, which is wired to the motherboard; every other USB device it uses
+plugs into the card: TubesZB's Zigbee stick, a second Bluetooth adapter and the
+UPSes.
+
 ## Staying
 
 - **jellyfin and llama-server**: the passed-through RX 6800 (`renderD129`),
@@ -85,9 +91,9 @@ of their own.
 - **NUT**: the UPSes on USB; Home Assistant's `nut` integration reads upsd.
   upsd runs alone: nothing is to act on a power cut for now, so upsmon is
   masked, as `nut.target` would start it to fail. The APC's section in
-  `ups.conf` is commented out while it is under maintenance, its passthrough
-  removed with it. Its configuration is host files; NUT keeps hass's password
-  in plain text in `upsd.users`, so it is in SOPS.
+  `ups.conf` is commented out while it is under maintenance. Its
+  configuration is host files; NUT keeps hass's password in plain text in
+  `upsd.users`, so it is in SOPS.
 - **lime**, which unlocks overture's FileVault at its pre-boot SSH unlock:
   the `lime` role installs its package from Nexus's `lime-apt` and runs it at
   boot, and the automatic updates upgrade it. Its credential

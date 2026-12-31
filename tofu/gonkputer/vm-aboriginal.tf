@@ -90,6 +90,15 @@ EOT
     rombar  = true
   }
 
+  # The standalone USB card: every USB device VM 100 uses plugs into it, but the
+  # AX200's Bluetooth, which is wired to the motherboard.
+  hostpci {
+    device  = "hostpci2"
+    mapping = proxmox_hardware_mapping_pci.upd720201.name
+    pcie    = true
+    rombar  = true
+  }
+
   memory {
     dedicated      = 32768
     hugepages      = "1024"
@@ -117,33 +126,6 @@ EOT
   usb {
     mapping = proxmox_hardware_mapping_usb.ax200.name
   }
-
-  usb {
-    mapping = proxmox_hardware_mapping_usb.tubeszb.name
-  }
-
-  # FIXME(#8): the ASUS BT400 (BCM20702A0) stopped enumerating on 2026-11-01, a
-  # minute after the W5500 died, and Proxmox starts no VM whose USB mapping
-  # matches no device. Revisit when it is replaced: restore this block.
-  # usb {
-  #   mapping = proxmox_hardware_mapping_usb.bcm20702a0.name
-  # }
-
-  # The APC UPS is under maintenance; restore this block when it is back. Its
-  # [apc] section in aboriginal's /etc/nut/ups.conf is commented out with it,
-  # so restore that too.
-  # usb {
-  #   mapping = proxmox_hardware_mapping_usb.back_ups.name
-  # }
-
-  # The CyberPower UPS, usb4 while live. Its USB device left prodingus at the
-  # node's reset of 2026-11-27, and Proxmox starts no VM whose USB mapping
-  # matches no device; restore this block when it is back. NUT's [cps]
-  # section in aboriginal's /etc/nut/ups.conf stays, its driver failing until
-  # then.
-  # usb {
-  #   mapping = proxmox_hardware_mapping_usb.cps.name
-  # }
 
   # FIXME(#7): software-rendered virtio, as the host GPU that virtio-gl rendered on,
   # prodingus's Radeon Pro W5500, died on 2026-11-01. Revisit when it is replaced.
